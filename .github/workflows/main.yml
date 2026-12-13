@@ -174,8 +174,8 @@ jobs:
           grep -n 'XITEM_IV_ATK' "$GITHUB_WORKSPACE/game_extras.h"
           grep -n 'XITEM_GOLD_CROWN' "$GITHUB_WORKSPACE/game_extras.h"
           grep -n 'XITEM_SHINY_BERRY' "$GITHUB_WORKSPACE/game_extras.h"
-          grep -n 'random(100) < 16 ? 8' "$GITHUB_WORKSPACE/game_extras.cpp"
-          grep -n 'random(100) < 8 ? XITEM_GOLD_CROWN' "$GITHUB_WORKSPACE/game_extras.cpp"
+          # Simplified exploration rewards are exercised by the real C++ host regression.
+          python3 "$GITHUB_WORKSPACE/tools/verify_simple_v31123.py"
           grep -n 'uint16_t A = effStat(atk, SI_ATK)' "$GITHUB_WORKSPACE/battle.cpp"
           ! grep -q 'idx >= TRAINER_COUNT || pet.isEgg()' "$GITHUB_WORKSPACE/TamaPoke.ino"
 

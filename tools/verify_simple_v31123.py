@@ -3,6 +3,10 @@
 from pathlib import Path
 import subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
+workflow=(root/'.github/workflows/main.yml').read_text(encoding='utf-8')
+assert workflow==(root/'GITHUB_WORKFLOW_COPY.txt').read_text(encoding='utf-8'), 'workflow mirror differs'
+for obsolete in ('random(100) < 16 ? 8','random(100) < 8 ? XITEM_GOLD_CROWN'):
+ assert obsolete not in workflow, 'obsolete exploration reward grep returned: '+obsolete
 arduino='''#pragma once
 #include <stdint.h>
 #include <stddef.h>
@@ -55,6 +59,23 @@ int main(){
  Combatant c;c.dex=1;for(auto &v:c.base)v=100;e.applyWeatherToCombatant(c,WEATHER_RAIN);for(auto v:c.base)assert(v==100);
  pet.ageMinutes=300;e.update(pet,true);assert(e.hasEvent());assert(!e.resolveEvent(1,pet,nullptr,0));assert(e.resolveEvent(0,pet,nullptr,0));pet.ageMinutes+=180;e.update(pet,true);assert(e.hasEvent());assert(e.resolveEvent(0,pet,nullptr,0));pet.ageMinutes+=180;e.update(pet,true);assert(!e.hasEvent());
  GameExtras restored;restored.begin();assert(restored.challengeStage()==2&&restored.itemCount(XITEM_EXP)==19&&restored.totalTmCount()==5);pet.ageMinutes+=180;restored.update(pet,true);assert(!restored.hasEvent());pet.lastSeenEpoch+=86400;restored.update(pet,true);assert(restored.hasEvent());
+ // Exercise every possible initial exploration roll for each region. The old
+ // map/chest probability greps in CI are no longer valid gameplay contracts.
+ for(uint8_t region=0;region<3;++region){
+   for(long r=0;r<100;++r){
+     Preferences::data.clear(); GameExtras fresh;fresh.begin();
+     Pet p2;p2.speciesId=1;p2.ageMinutes=100;p2.lastSeenEpoch=100*86400UL;
+     roll=r;assert(fresh.startExploration(region,p2));
+     assert(fresh.explorationMinutesLeft(p2)==(15U<<region));
+     p2.lastSeenEpoch+=(15U<<region)*60;
+     assert(fresh.claimExploration(p2));assert(fresh.itemCount(XITEM_EXP)==region+1);
+     assert(!fresh.claimExploration(p2));
+     if(region==0) assert(fresh.itemCount(XITEM_CARE)==(r<25));
+     else if(region==1){assert(fresh.itemCount(XITEM_TRAIN)==(r<25&&r%2!=0));assert(fresh.itemCount(XITEM_IV)==(r<25&&r%2==0));}
+     else {assert(fresh.itemCount(XITEM_SHINY)==(r<25&&r%10==0));assert(fresh.totalTmCount()==(r<25&&r%10!=0));}
+   }
+ }
+ printf("PASS: all 300 region/initial reward rolls, guaranteed EXP and no double claim.\n");
  printf("PASS: actual GameExtras legacy record migration, candy +1 and blocked states, all three expeditions and bonus, unified streak, generic TM, visual weather, two events/day and reboot persistence.\n");
 }'''
 with tempfile.TemporaryDirectory() as d:
