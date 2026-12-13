@@ -25,6 +25,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check required tracked Digimon catalog metadata
+        run: |
+          set -euxo pipefail
+          git ls-files --error-unmatch data/digimon/types.json
+          test -s data/digimon/types.json
+          python3 tools/generate_digimon_types.py --check
+          python3 tools/verify_digimon_catalog_v3930.py
+
       - name: Install Python sprite tools
         run: |
           python3 -m pip install --quiet pillow

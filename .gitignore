@@ -10,3 +10,8 @@ sprite_private/
 spirte.zip
 *.dgi
 
+
+# Required public catalog metadata, not private sprite payloads.
+!/data/digimon/
+/data/digimon/*
+!/data/digimon/types.json

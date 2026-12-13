@@ -1,0 +1,14 @@
+TamaPoke v3.110.7 신규 저장소 빌드 오류 수정
+
+원인: .gitignore의 digimon/ 규칙이 data/digimon/types.json까지 제외함.
+기존 저장소 루트에 이 ZIP을 풀고 덮어쓰십시오.
+GitHub Desktop: 변경 사항 확인 → Commit → Push origin → Actions → Run workflow.
+명령줄: git add .gitignore data/digimon/types.json .github/workflows/main.yml GITHUB_WORKFLOW_COPY.txt
+         git commit -m "Fix required Digimon catalog tracking"
+         git push
+GitHub 웹에서 data/digimon/types.json 존재 확인.
+웹 업로드 사용 시 .gitignore와 .github/workflows/main.yml도 직접 편집 가능.
+개인용 디지몬 PNG/DGI 파일 제외 규칙은 그대로 유지.
+펌웨어 소스 및 알 스프라이트는 변경하지 않음.
+검증: git add --all 및 추적 파일 확인, 도감/타입/융합 정책/알 모션 검사 통과.
+원격 Actions 및 ESP32 전체 빌드 미실행.
