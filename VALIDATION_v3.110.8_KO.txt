@@ -1,0 +1,340 @@
+32/32 selected local tests passed.
+ESP32 full build/hardware audio/display not run.
+
+PASS verify_egg_motion_v31106
+PASS: 29 themes / 232 frames (40x40, 16 palette slots), three squash states, fixed anchors, both region layouts, timer rollover, C++11 header, source/workflow mirrors, actual renderer at 24/40/120/168px
+
+PASS verify_home_motion_audio_v31108
+PASS: 120px egg / HUD clearance, elapsed-time walks, mirrored PMD renderer, one-slot audio policy, quiet passive events, touch text
+/tmp/tmptbv8s2i6/check.cpp:51:13: warning: ‘void homeFallbackMotion(uint32_t, bool)’ defined but not used [-Wunused-function]
+   51 | static void homeFallbackMotion(uint32_t now, bool mobile) {
+      |             ^~~~~~~~~~~~~~~~~~
+
+PASS verify_digimon_pmd_motion
+PASS version
+PASS dgi3 retained
+PASS no DGI4
+PASS idle
+PASS walk
+PASS eat 9-8
+PASS sleep 11-12
+PASS hurt 13-14
+PASS attack 6-7
+PASS pose 1-2
+PASS refuse 10
+PASS walk direction
+PASS pokemon-like scheduler
+PASS battle attack
+PASS battle hurt
+PASS battle orientation
+PASS save unchanged
+
+PASS verify_finish_polish_v31080
+ASS: FW 3.108.0+
+PASS: SAVE_VERSION remains 2
+PASS: C565 declared before use
+PASS: shared UI chrome uiGamePageBase
+PASS: shared UI chrome uiGameCard
+PASS: shared UI chrome uiGameButton
+PASS: shared UI chrome uiGameBackHint
+PASS: battle hub uses shared chrome
+PASS: wild encounter uses shared chrome
+PASS: party/box detail uses shared chrome
+PASS: collection page uses shared cards
+PASS: expedition and its region selector use shared chrome
+PASS: boss/tower use shared chrome
+PASS: treasure is available in exploration and rival uses shared chrome
+PASS: bag uses shared chrome
+PASS: wild reveal timing state
+PASS: wild reveal silhouette and scan
+PASS: wild reveal hides identity
+PASS: wild battle disabled during reveal
+PASS: wild repeated frame uses partial present
+PASS: evolution result transient state
+PASS: evolution result armed on falling edge
+PASS: evolution result card exists
+PASS: evolution result tap dismiss
+PASS: evolution result forces safe home present
+PASS: SFX definitions have per-effect mix
+PASS: mixedVolume helper exists
+PASS: music mixed below SFX
+PASS: UI press is async queue-first
+PASS: touch gesture handler remains
+PASS: training press-down fast paths remain
+PASS: animated scheduler includes wild reveal
+PASS: animated scheduler includes evolution
+PASS: root and firmware mirror exact
+PASS: workflow runs v3.108 verifier
+PASS: installer marker 3.108+
+
+36/36 checks passed
+
+PASS verify_runtime_stability
+runtime stability audit OK
+ - Battle Tower hub closes only after successful start
+ - boss/tower/rival result exit stops BGM
+ - training screen/touch priority consistent
+ - training NVS writes are batched/deferred and staggered
+ - frame cadence remains 85/100 ms
+
+PASS verify_runtime_stabilization_v3962
+v3.110.8 runtime stabilization OK: evolution status, persistence, modal input, DGI fallback, compile-CI guard
+
+PASS verify_save_compatibility
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 142 current fields
+Backup serial cap=8192 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+
+PASS verify_digimon_behavior_declaration_order
+Digimon behavior declaration order OK: prototype < beh global < function definition
+
+PASS verify_sprite_upgrade_v31040
+PASS: firmware 3.104.0+
+PASS: 24x24 sprite geometry
+PASS: 4bpp frame size
+PASS: indexed sprite struct
+PASS: 8-shade palettes
+PASS: 4bpp run renderer
+PASS: attack training detail
+PASS: defense training detail
+PASS: speed two-frame animation
+PASS: vitality detailed heart
+PASS: event eight props
+PASS: treasure burst animation
+PASS: three themed treasure chests
+PASS: six item icons
+PASS: egg frames
+PASS: wild PMD preserved
+PASS: save schema unchanged
+PASS: source mirror exact
+PASS: generator present
+PASS: preview present
+PASS: all sprite arrays exactly 288 bytes
+OK: 21 enhanced sprite checks; arrays=46
+
+PASS verify_motion_fx_v31050
+PASS: firmware v3.105.0+
+PASS: fx sprites packed
+PASS: training fx state
+PASS: defense fx hookup
+PASS: sack fx hookup
+PASS: speed fx hookup
+PASS: vitality fx hookup
+PASS: training fx renders
+PASS: item use fx state
+PASS: compact edible item fx removed
+PASS: shiny charm item fx retained
+PASS: item fx home
+PASS: item fx bag
+PASS: treasure reveal fx
+PASS: shiny hatch fx
+PASS: shiny battle fx
+PASS: battle session reset
+PASS: save schema unchanged
+PASS: source mirror exact
+PASS: generator present
+PASS: preview present
+PASS: workflow runs verifier
+PASS: all packed arrays 288 bytes
+OK: 23 motion-FX checks; arrays=46
+
+PASS verify_collection_rarity_fx_v31070
+PASS: FW 3.107.0+
+PASS: SAVE_VERSION remains 2
+PASS: wild rarity enum has 3 tiers
+PASS: wild fixed 72/23/5 roll
+PASS: wild tier sampler unregistered only
+PASS: wild tier fallback exists
+PASS: Pokemon rarity uses dex rarity
+PASS: Digimon rarity uses evolution stage
+PASS: rarity labels visible
+PASS: rare discovery feedback
+PASS: player pages add collection page
+PASS: Pokemon dex progress
+PASS: Digimon dex progress
+PASS: Shiny progress
+PASS: wild Jogress material progress
+PASS: count helpers exist
+PASS: collection next goal shown
+PASS: transient evolution kind exists
+PASS: normal evolution marks kind 1
+PASS: Jogress marks kind 2
+PASS: Jogress distinct sound
+PASS: evolution transition overlay exists
+PASS: normal EVOLUTION presentation
+PASS: Jogress fusion presentation
+PASS: transition reaches PMD/DGI/fallbacks
+PASS: new sound enums
+PASS: new sound note tables
+PASS: critical cue wired
+PASS: new dex discovery cue wired
+PASS: feedback module present
+PASS: stock haptic defaults disabled
+PASS: optional haptic is nonblocking
+PASS: feedback lifecycle wired
+PASS: root and firmware mirror exact
+PASS: workflow runs 3.107 verifier
+PASS: installer marker 3.107+
+
+36/36 checks passed
+
+PASS verify_care_slots_v3980
+v3.110.8 five-care-slot regression OK: UI span=302px, portable care0..care4, A/B c0..c4, v2 guard migration
+
+PASS verify_digimon_catalog_v3930
+v3.110.8 catalog OK: legacy IDs 0..332 fixed, new IDs 333..457 appended, total=458, CAP=2048
+
+PASS verify_digimon_type_variety
+Digimon explicit typing OK: 421/458 dual typed, all 18 types covered, Jogress material mixing guarded
+
+PASS verify_sd_serial_protocol
+SD/WebSerial protocol regression OK: fw=3.110.8 proto=4 framed exact-read + CRC + numbered retry ACK + atomic commit
+
+PASS verify_training_rewards
+Training reward regression OK: compact IV berries, 5 guaranteed, 30% total x9, 30% current-Shiny berry
+
+PASS verify_digimon_system
+unified Digimon system OK: 458 species, shared Pet/party/box/battle IDs, DMC/Pendulum + 7 DMUL DigiTama, separate dex
+
+PASS verify_digimon_normal_evolution_v31094
+Digimon normal evolution v3.109.4 OK: Paildramon Lv45 -> Imperialdramon DM + Digimon dialog dispatch restored; save/jogress/Pokemon paths preserved
+
+PASS verify_roster_battle_picker
+v3.109.5 roster picker OK: care slots 1..5 + party/box tabs; gym/boss/wild/tower/rival unified; LAN legacy preserved
+
+PASS verify_battle_team_picker_v31095
+v3.109.5 battle-team picker OK: five care slots visible, all main local battle entries select first, save/party/box layouts untouched
+
+PASS verify_digimon_fixed_branches
+fixed Digimon branches OK: 205 legacy sources; DMC/Pendulum preserved; DMUL uses dominant ATK/DEF/SPE/HP
+
+PASS verify_pendulum_color
+Pendulum COLOR OK: P0-P5 preserved; device picker extended safely for seven DMUL DigiTama
+
+PASS verify_digimon_capacity
+DIGIMON CAPACITY OK: roster=458, cap=2048, free=1590
+RAM reserve arrays: best=2048 B + registry=256 B per owner; two owners ~= 4608 B
+Persistence today follows roster: best=458 B, registry=58 B; old cap=352 prefix migration preserved
+
+PASS verify_local_includes
+PASS: every quoted firmware include exists in the project root
+
+PASS verify_backup_fields
+BACKUP VERIFY OK: 142 SAVE_FIELDS cover 132 literal tamapoke writes
+Portable mirrors cover party/box and all five care slots; A/B journals rebuild after import.
+
+PASS verify_battle_qol_v31060
+PASS: firmware v3.106.0+
+PASS: damage popup uses TurnLog damage
+PASS: critical/effect tags
+PASS: fresh wild dex card
+PASS: digimon material confirmation
+PASS: party lock append only
+PASS: lock sanitization
+PASS: legacy lock padding migration
+PASS: lock blocks release
+PASS: box compact filters
+PASS: deposit forces all filter
+PASS: five slot summary
+PASS: summary is view only
+PASS: jogress visual preview
+PASS: jogress keeps touch boxes
+PASS: battle retry helper
+PASS: wild retry only after loss
+PASS: shared result hub exit
+PASS: protection marker portable
+PASS: save schema unchanged
+PASS: source mirror exact
+PASS: workflow runs verifier
+OK: 22 v3.106.0 battle/QoL checks
+
+PASS verify_hotfix_v31081
+PASS: FW v3.108.1+
+PASS: root/mirror exact
+PASS: rival cooldown constant 30
+PASS: rival age remainder bounded
+PASS: rival epoch remainder bounded
+PASS: rival stale future unlocks
+PASS: reported 6625-min skew falls back to sane age clock
+PASS: both stale clocks cannot lock player
+PASS: normal fresh cooldown remains 30
+PASS: LAN label removed from battle hub
+PASS: battle hub uses the adventure and challenges lists
+PASS: battle hub cannot open LAN
+PASS: touch active poll <=12ms
+PASS: touch read uses bounded Stream timeout
+PASS: latency releaseCandidate removed
+PASS: 18ms second-release wait removed
+PASS: tap still resolves on release for gestures
+PASS: training remains immediate press-down
+PASS: installer v3.108.1+ marker
+PASS: workflow runs hotfix verifier twice
+
+20/20 checks passed
+
+PASS verify_battlehub_training_ui_v31082
+PASS: FW v3.108.2+
+PASS: root/mirror exact
+PASS: adventure and challenges use separate lists
+PASS: adventure cards have at least 44px touch height
+PASS: adventure cards use the same layout for drawing and taps
+PASS: adventure back button matches its touch bounds
+PASS: explore opens directly from the front page
+PASS: LAN remains absent from hub
+PASS: training feedback no longer uses success ring/check sprites
+PASS: training overlay feedback is disabled or compact
+PASS: training success scoring unchanged
+PASS: installer v3.108.2+ marker
+PASS: workflow runs v3.108.2 verifier twice
+
+13/13 checks passed
+
+PASS verify_training_assets_v31084
+88 bytes
+PASS: TRAIN_SACK_HIT_R_PX 288 bytes
+PASS: TRAIN_SACK_CRIT_PX 288 bytes
+PASS: TRAIN_SHIELD_IDLE_PX 288 bytes
+PASS: TRAIN_SHIELD_BLOCK_PX 288 bytes
+PASS: TRAIN_SHIELD_GOOD_PX 288 bytes
+PASS: TRAIN_SHIELD_PERFECT_PX 288 bytes
+PASS: TRAIN_BOLT_A_PX 288 bytes
+PASS: TRAIN_BOLT_B_PX 288 bytes
+PASS: TRAIN_HEART_IDLE_PX 288 bytes
+PASS: TRAIN_HEART_PULSE_PX 288 bytes
+PASS: TRAIN_HEART_PERFECT_PX 288 bytes
+PASS: sandbag state frames stable
+PASS: shield state frames stable
+PASS: bolt animation frames stable
+PASS: heart feedback frames stable
+PASS: sandbag is elongated
+PASS: TRAIN_SHIELD_IDLE_PX readable bbox
+PASS: TRAIN_BOLT_A_PX readable bbox
+PASS: TRAIN_HEART_IDLE_PX readable bbox
+PASS: sack supplied frame in bounded 144px area
+PASS: defense supplied shield stays 96px
+PASS: speed target keeps adaptive scale
+PASS: heart supplied art stays 96px
+PASS: training menu uses same four icons
+PASS: training menu text/bar shifted for icons
+PASS: source asset attack_sandbag.png
+PASS: runtime asset attack_sandbag_24.png
+PASS: source asset defense_shield.png
+PASS: runtime asset defense_shield_24.png
+PASS: source asset speed_bolt.png
+PASS: runtime asset speed_bolt_24.png
+PASS: source asset vitality_heart.png
+PASS: runtime asset vitality_heart_24.png
+PASS: training sprite generator bundled
+PASS: installer version matches firmware
+PASS: workflow runs training verifier twice
+
+42/42 checks passed
+
+PASS verify_casual_energy
+casual energy OK: 15-min awake drain, 30-min overweight surcharge, lower activity/event costs, 10/min sleep recovery
+
+PASS verify_dgi48_format
+DGI3 OK: 48x48, 3/15 frames, black-safe transparency, validation, DGI1/DGI2 compatibility
+
+PASS verify_sd_digimon_isolation
+SD isolation OK: no format, separate folders, separate NVS namespaces

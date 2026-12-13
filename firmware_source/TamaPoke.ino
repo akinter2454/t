@@ -57,7 +57,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.110.7"
+#define FW_VERSION "3.110.8"
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
 #define CX 233
@@ -578,7 +578,47 @@ struct {
   uint32_t t0 = 0;      // inicio de la animacion en curso
   uint32_t until = 0;   // fin del estado actual
   float x = 233, targetX = 233;
+  uint32_t stepAt = 0;
+  bool faceRight = false;
 } beh;
+
+static void homeWalkBegin(uint32_t now) {
+  // Choose the opposite half, not a random nearby point. Retain the same safe
+  // center limits used by the original home scene.
+  beh.targetX = (beh.x < 233) ? (282 + random(40)) : (145 + random(40));
+  beh.stepAt = now;
+  beh.mode = 1;
+  beh.t0 = now;
+  beh.until = now + 12000;
+}
+static bool homeWalkStep(uint32_t now) {
+  uint32_t dt = now - beh.stepAt;
+  beh.stepAt = now;
+  if (dt > 120) dt = 120; // no jumps after opening a menu or reading SD
+  float d = beh.targetX - beh.x;
+  float step = dt * 0.065f; // about 65 display pixels/sec
+  beh.faceRight = d > 0;
+  if (fabsf(d) <= step || fabsf(d) < 0.5f) {
+    beh.x = beh.targetX;
+    beh.mode = 0;
+    beh.t0 = now;
+    beh.until = now + 900 + random(1200);
+    return false;
+  }
+  beh.x += d > 0 ? step : -step;
+  return true;
+}
+static void homeRest(uint32_t now) {
+  beh.mode = 0;
+  beh.t0 = now;
+  beh.until = now + 900;
+  beh.stepAt = now;
+}
+static void homeFallbackMotion(uint32_t now, bool mobile) {
+  if (!mobile) { homeRest(now); return; }
+  if ((int32_t)(now-beh.until) >= 0) homeWalkBegin(now);
+  if (beh.mode == 1) homeWalkStep(now);
+}
 
 // Same high-level home-screen scheduler as Pokemon:
 // walk ~35%, expressive pose ~25%, otherwise idle.
@@ -586,11 +626,9 @@ static void digiBehNext(){
   uint32_t now=millis();
   beh.t0=now;
   int r=random(100);
-  if(r<35){
-    beh.mode=1;
-    beh.targetX=150+random(176);
-    beh.until=now+15000;
-  }else if(r<60){
+  if(r<65){
+    homeWalkBegin(now);
+  }else if(r<78){
     beh.mode=2;
     beh.until=now+1800;
   }else{
@@ -1261,6 +1299,9 @@ int flashIdxForDex(int16_t dex) {
 
 // v3.98.0: five live raising tabs. They sit between the status line and the
 // sprite; small enough not to cover the pet, large enough for the round touch UI.
+#define HOME_EGG_SIZE 120
+#define HOME_EGG_CY 220
+#define HOME_EGG_AURA_R 66
 #define CARE_TAB_Y 112
 #define CARE_TAB_W 54
 #define CARE_TAB_H 24
@@ -1493,6 +1534,8 @@ void ensureMon() {
   beh.x = beh.targetX = 233;
   beh.mode = 0;
   beh.until = 0;
+  beh.faceRight = false;
+  beh.stepAt = 0;
   // DEX_ENABLED is authoritative. Even if an older microSD still contains a
   // retired/temporarily-disabled p<ID>.bin, never render it from stale media.
   if (pet.speciesId >= 1 && pet.speciesId <= DEX_COUNT && speciesHasArt(pet.speciesId)) {
@@ -1521,12 +1564,7 @@ void loop() {
 
   // avisa con un sonido cuando el bicho pasa a estar listo para evolucionar
   // (incluye el caso de cumplir al despertar). canEvolveNow es false durmiendo.
-  static bool wasEvoReady = false, wasJogressReady = false;
-  bool evoReady = pet.wantEvolveButton();
-  bool jogressReady = pet.canJogressNow();
-  if ((evoReady && !wasEvoReady || jogressReady && !wasJogressReady) && !screenOff) sfxPlay(SFX_MEDAL);
-  wasEvoReady = evoReady;
-  wasJogressReady = jogressReady;
+  // v3.110.8: evolution readiness is visual only; no unsolicited audio.
   // One haptic event at the start of a transformation. The stock 1.75-B build
   // has no motor, so feedbackPulse() is a no-op unless an external haptic pin
   // is explicitly defined in a hardware fork.
@@ -1548,12 +1586,10 @@ void loop() {
   }
   wasTransforming = transforming;
   // aviso sombrio cuando el bicho esta a punto de escaparse por abandono
-  static bool wasRunReady = false;
-  bool runReady = pet.canRunawayNow();
-  if (runReady && !wasRunReady && !screenOff) sfxPlay(SFX_DENY);
-  wasRunReady = runReady;
+  // Neglect readiness is also visual only.
 
   handleTouch();
+  if (!battleOpen) audioMusic(MUS_NONE); // no battle music in home/menus
   handleSerial();
   ensureMon();
 
@@ -1596,7 +1632,7 @@ void loop() {
                pet.endedMon.nick[0] ? pet.endedMon.nick : creatureName(pet.endedMon.dex));
       partyBannerUntil = now + 3500;
       pet.endedKind = CER_NONE;
-      if (!screenOff) sfxPlay(SFX_MEDAL);
+      // Party arrival banner is visual only.
     } else {
       partyPick = true;
       partyOpen = true;
@@ -3192,7 +3228,7 @@ bool careTabTap(int16_t x, int16_t y) {
     confirmUntil = 0;
     monFor = -2;                 // force sprite resync even if same species
     sdDirty = true;
-    beh.mode = 0; beh.until = 0; beh.x = beh.targetX = CX;
+    beh.mode = 0; beh.until = 0; beh.x = beh.targetX = CX; beh.faceRight=false; beh.stepAt=0;
     sfxPlay(SFX_TAP);
     return true;
   }
@@ -4373,15 +4409,16 @@ void render() {
                        C565(0xf2,0xe7,0xc9);
     // The egg used to float 18 px above the same ground line used by the
     // creature sprites. Lower it so its shell visually rests on PET_GROUND.
-    const int eggCy = PET_CY + 18;
+    const int eggCy = HOME_EGG_CY;
     if (pet.eggRarity() >= R_RARO) {
-      gfx->fillCircle(CX, eggCy, 96, lerp565(eggAura, gNight ? UI_BG_NIGHT : UI_BG_DAY, 11, 16));
+      gfx->drawCircle(CX, eggCy, HOME_EGG_AURA_R, lerp565(eggAura, gNight ? UI_BG_NIGHT : UI_BG_DAY, 5, 16));
+      gfx->drawCircle(CX, eggCy, HOME_EGG_AURA_R-1, eggAura);
     }
-    if (eggFrame.px) drawEggArt(&eggFrame, CX - 84, eggCy - 84, 168);
-    else drawUiSprite4bpp(eggSpr, CX - 84, eggCy - 84, 7);
+    if (eggFrame.px) drawEggArt(&eggFrame, CX - HOME_EGG_SIZE/2, eggCy - HOME_EGG_SIZE/2, HOME_EGG_SIZE);
+    else drawUiSprite4bpp(eggSpr, CX - 60, eggCy - 60, 5);
     if (pet.eggRarity() >= R_RARO) {
       const char *rar = (pet.eggRarity() == R_LEGENDARIO) ? T(S_EGG_LEGEND) : T(S_EGG_RARE);
-      gfx->setTextColor(pet.eggRarity() == R_LEGENDARIO ? UI_BAR_WARN : 0x4C98);
+      gfx->setTextColor(pet.eggRarity() == R_LEGENDARIO ? UI_BAR_WARN : (gNight ? UI_WHITE : 0x4C98));
       uiSetTextSize(2);
       uiSetCursor(CX - uiTextHalfWidth(rar, 2), 316);
       gfx->print(rar);
@@ -4423,20 +4460,22 @@ void render() {
         const bool compressed = leftFx > 800UL;
         if (!compressed) {
           uint16_t glow = (leftFx & 0x80U) ? UI_WHITE : UI_BAR_WARN;
-          gfx->fillCircle(CX, PET_CY + 18, 96, lerp565(glow, UI_BG_DAY, 8, 16));
+          gfx->drawCircle(CX, HOME_EGG_CY, HOME_EGG_AURA_R, glow);
+          gfx->drawCircle(CX, HOME_EGG_CY, HOME_EGG_AURA_R-1, glow);
         }
         const UiSprite4bpp hatchFrame = eggThemeSprite(uiEggThemeLast, compressed ? 7 : 3);
-        if (hatchFrame.px) drawEggArt(&hatchFrame, CX - 84, PET_CY + 18 - 84, 168);
-        else drawUiSprite4bpp(&EGG_GLOW, CX - 84, PET_CY + 18 - 84, 7);
+        if (hatchFrame.px) drawEggArt(&hatchFrame, CX - HOME_EGG_SIZE/2, HOME_EGG_CY - HOME_EGG_SIZE/2, HOME_EGG_SIZE);
+        else drawUiSprite4bpp(&EGG_GLOW, CX - 60, HOME_EGG_CY - 60, 5);
       } else {
         drawPet();
         // The original PenC frame has a specific baby. Draw the real hatch result
         // instead, then composite only the themed shell and fragments.
         const UiSprite4bpp shellFrame = eggThemeSprite(uiEggThemeLast, 4);
-        if (shellFrame.px) drawEggArt(&shellFrame, CX - 84, PET_CY + 18 - 84, 168);
-        else drawUiSprite4bpp(&EGG_SHELL, CX - 84, PET_CY + 18 - 84, 7);
+        if (shellFrame.px) drawEggArt(&shellFrame, CX - HOME_EGG_SIZE/2, HOME_EGG_CY - HOME_EGG_SIZE/2, HOME_EGG_SIZE);
+        else drawUiSprite4bpp(&EGG_SHELL, CX - 60, HOME_EGG_CY - 60, 5);
         if (pet.shiny) drawShinyFxAt(CX, PET_CY - 12, uiHatchFxUntil);
       }
+      drawCareTabs(); // hatch art must not cover slot controls
       gfx->setTextColor(UI_BAR_WARN);
       uiDrawCenteredFit(creatureName(pet.speciesId), CX, 316, 330, 3, 1);
       gfx->flush();
@@ -6303,7 +6342,7 @@ static void btlLinkPoll() {
   if (lan.state == LINK_DONE && !btlOver) {
     btlOver = true;
     btlWon = lan.youWon;
-    audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+    audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
     if (btlWon) sfxPlay(SFX_VICTORY);
     btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE));
   }
@@ -6426,7 +6465,7 @@ static void btlResolve(uint8_t yourMove) {
     // Pokedex; Digimon also unlock a separate Jogress-partner ownership bit.
     // Losing keeps the same encounter available for a retry.
     if (btlWild) {
-      audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+      audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
       btlMsgCount = 0;
       if (btlWon) {
         bool fresh = pet.registerWildVictory(btlWildDex);
@@ -6445,7 +6484,7 @@ static void btlResolve(uint8_t yourMove) {
     // Persistent rival: no badge or tower streak. A win can award a map
     // fragment, TM or growth item; either result advances the rival's growth.
     if (btlRival) {
-      audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+      audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
       btlMsgCount = 0;
       extras.rivalResult(btlWon, pet);
       if (btlWon) {
@@ -6462,7 +6501,7 @@ static void btlResolve(uint8_t yourMove) {
     // Three-member type boss. It has no gym badge and no tower streak;
     // winning grants an adventure reward and returns to the boss hub.
     if (btlBoss) {
-      audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+      audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
       btlMsgCount = 0;
       if (btlWon) {
         extras.bossWin(btlBossType);
@@ -6477,7 +6516,7 @@ static void btlResolve(uint8_t yourMove) {
     // Battle Tower owns its streak/reward loop. It deliberately bypasses gym
     // badges and the gym victory sheet, then returns to the tower hub.
     if (btlTower) {
-      audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+      audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
       if (btlWon) {
         extras.towerWin(pet);
         sfxPlay(SFX_VICTORY);
@@ -6508,7 +6547,7 @@ static void btlResolve(uint8_t yourMove) {
       uint8_t amt = (btlHard ? 6 + random(5) : 3 + random(3)) + btlTrainer / 3;
       btlTrainGain = pet.rewardTraining(amt, btlTrainWhich);
     }
-    audioMusic(btlWon ? MUS_VICTORY : MUS_NONE);
+    audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
     if (btlWon) sfxPlay(SFX_VICTORY);
     // Tell the peer before anything else: if we stop here without sending, the
     // other device sits on a battle that will never take another turn.
@@ -10201,47 +10240,38 @@ static void drawDigiEgg(){
 static void drawDigiSprite() {
   uint32_t now=millis();
   uint8_t frame=0;
-  bool flip=false;
+  bool flip=beh.faceRight;
   int16_t x=(int16_t)beh.x;
   PetMood mood=pet.mood();
 
   // Pokemon-style priority: sleep/eat/hurt state overrides ambient behavior.
   if(mood==MOOD_SLEEPING){
-    beh.mode=0;
+    homeRest(now);
     frame=digiMotionFrame(DIGI_MOTION_SLEEP,now);
   }else if(mood==MOOD_EATING){
-    beh.mode=0;
+    homeRest(now);
     frame=digiMotionFrame(DIGI_MOTION_EAT,now);
   }else if(mood==MOOD_SAD){
     // Same source sprites as Hurt (13/14), but this is the calm home "Sick"
     // state: no battle jitter and a slower cadence like the other care loops.
     // Pet::mood() reaches MOOD_SAD when ANY of fullness/joy/energy/hygiene
     // falls below the existing care threshold (lowestStat() < 25).
-    beh.mode=0;
+    homeRest(now);
     frame=digiMotionFrame(DIGI_MOTION_SICK,now);
   }else if((int32_t)(digiActionUntil-now)>0){
     // Touch and post-training reactions use the same expressive role that
     // Pokemon uses for a short pose/gesture rather than inventing a new action.
+    homeRest(now);
     frame=digiMotionFrame(DIGI_MOTION_POSE,now);
   }else{
     if(now>beh.until)digiBehNext();
 
     if(beh.mode==1){
-      float d=beh.targetX-beh.x;
-      if(fabsf(d)<4.0f){
-        digiBehNext();
-        x=(int16_t)beh.x;
-        frame=digiMotionFrame(DIGI_MOTION_IDLE,now);
-      }else{
-        bool movingRight=d>0;
-        beh.x+=(movingRight?3.0f:-3.0f);
-        x=(int16_t)beh.x;
-        frame=digiMotionFrame(DIGI_MOTION_WALK,now-beh.t0);
-
-        // User-verified COLOR orientation: the source art faces LEFT.
-        // Left travel uses the source pixels; right travel mirrors them.
-        flip=movingRight;
-      }
+      bool walking=homeWalkStep(now);
+      x=(int16_t)beh.x;
+      bool movingRight=beh.faceRight;
+      flip=movingRight;
+      frame=digiMotionFrame(walking?DIGI_MOTION_WALK:DIGI_MOTION_IDLE,now-beh.t0);
     }else if(beh.mode==2){
       frame=digiMotionFrame(DIGI_MOTION_POSE,now-beh.t0);
     }else{
@@ -10264,7 +10294,7 @@ static void drawDigiSprite() {
   if(digiFrameCount<15){
     frame=(now/420u)%digiFrameCount;
     if(!loadDigiSprite(spriteId,frame))return;
-    if(beh.mode!=1){x=CX;flip=false;}
+    if(beh.mode!=1){x=(int16_t)beh.x;flip=beh.faceRight;}
   }
 
   int sc=digiSpriteW==16?8:2;
@@ -11913,8 +11943,9 @@ void drawPet() {
   }
   const Species &sp = SPECIES[fi];
   int s = sp.scale;
-  int x = CX - 16 * s;
-  int y = PET_CY - 16 * s;
+  homeFallbackMotion(millis(), pet.mood()==MOOD_HAPPY && !pet.evolving());
+  int x = (int)beh.x - 16 * s;
+  int y = PET_GROUND - 32 * s;
 
   // animacion de evolucion: alterna la silueta de la forma anterior y la nueva
   if (pet.evolving()) {
@@ -11931,7 +11962,7 @@ void drawPet() {
   }
 
   PetMood m = pet.mood();
-  if (m == MOOD_HAPPY && (millis() / 500) % 2) y -= 6;  // saltito
+  // Static fallback art strolls horizontally; no synthetic vertical bouncing.
 
   infoHomeBounds(x,y,32*s,32*s);
   drawMap(sp.sprite, SPRITE_H, x, y, s, false);
@@ -12053,7 +12084,7 @@ static uint8_t pmdVisibleH(const PmdAct &a) {
 // padded large-bodied sheets (Dragonite, etc.) toward the same on-screen body
 // size as a well-packed Venusaur sheet without maintaining species-by-species
 // exceptions.
-void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
+static void drawPmdActImpl(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS, bool mirror, bool homeGround) {
   const PmdAct &a = m.acts[actId];
   if (!a.frames) return;
 
@@ -12111,7 +12142,9 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   const int c0 = (a.frameL[fi] < a.w) ? a.frameL[fi] : ((a.visL < a.w) ? a.visL : 0);
   const int c1 = (a.frameR[fi] > c0 && a.frameR[fi] <= a.w) ? a.frameR[fi] :
                  ((a.visR > c0 && a.visR <= a.w) ? a.visR : a.w);
-  if(&m==&pmd)infoHomeBounds(x0+c0*s,y0+r0*s,(c1-c0)*s,(r1-r0)*s);
+  if (homeGround) y0 = groundY - r1*s; // remove in-place vertical hopping from padded art
+  if (mirror) x0 = cx - ((int)a.w*2-visCenter2)*s/2;
+  if(&m==&pmd)infoHomeBounds(x0+(mirror?a.w-c1:c0)*s,y0+r0*s,(c1-c0)*s,(r1-r0)*s);
   for (int r = r0; r < r1; r++) {
     const uint8_t *row = fr + r * a.w;
     int c = c0;
@@ -12121,11 +12154,14 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
       while (c + run < c1 && row[c + run] == idx) run++;
       if (idx != 0xFF) {
         uint16_t col = sil ? INK_K : homePetNightColor(m.pal[idx]);
-        canvasFillRectFast(x0 + c * s, y0 + r * s, run * s, s, col);
+        canvasFillRectFast(x0 + (mirror ? a.w-c-run : c) * s, y0 + r * s, run * s, s, col);
       }
       c += run;
     }
   }
+}
+void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
+  drawPmdActImpl(m,actId,cx,groundY,t,loop,sil,maxS,false,false);
 }
 void drawPmdAct(uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
   drawPmdActM(pmd, actId, cx, groundY, t, loop, sil, maxS);
@@ -12136,72 +12172,49 @@ void behNext() {
   uint32_t now = millis();
   beh.t0 = now;
   int r = random(100);
-  if (r < 35 && (pmd.has(PMD_WALKL) || pmd.has(PMD_WALKR))) {
-    beh.mode = 1;  // paseo
-    beh.targetX = 150 + random(176);
-    beh.until = now + 15000;
-  } else if (r < 60) {
-    // gesto aleatorio entre los disponibles
-    // (Hop fuera: salta demasiado alto; Sit fuera: mira hacia atras)
-    static const uint8_t flair[] = { PMD_POSE, PMD_NOD, PMD_BREATH };
-    uint8_t pick[3], n = 0;
-    for (uint8_t f : flair)
-      if (pmd.has(f)) pick[n++] = f;
-    if (n) {
-      beh.mode = 2;
-      beh.act = pick[random(n)];
-      beh.until = now + pmdActTotalMs(pmd.acts[beh.act]);
-      return;
-    }
-    beh.mode = 0;
-    beh.until = now + 2000 + random(3000);
+  if (r < 70) {
+    // Even packs with only idle art can move across the scene.
+    homeWalkBegin(now);
+  } else if (r < 82 && pmd.has(PMD_NOD)) {
+    beh.mode = 2;
+    beh.act = PMD_NOD;
+    beh.until = now + pmdActTotalMs(pmd.acts[beh.act]);
   } else {
-    beh.mode = 0;  // mirar al frente
-    beh.until = now + 2000 + random(3000);
+    beh.mode = 0;
+    beh.until = now + 1200 + random(1800);
   }
 }
 
 void drawPetPMD() {
   uint32_t now = millis();
-
-  if (pet.evolving()) {
-    drawEvolveFX(now);
-    return;
-  }
-  if (evoPmd.loaded) evoPmd.unload();  // termino la evolucion: libera la forma anterior
-
+  if (pet.evolving()) { drawEvolveFX(now); return; }
+  if (evoPmd.loaded) evoPmd.unload();
   PetMood m = pet.mood();
-  uint8_t act;
-  bool loop = true;
-  if (m == MOOD_SLEEPING && pmd.has(PMD_SLEEP)) {
-    act = PMD_SLEEP;
-    beh.mode = 0;
-  } else if (m == MOOD_EATING && pmd.has(PMD_EAT)) {
-    act = PMD_EAT;
-    beh.t0 = 0;
-  } else if (m == MOOD_SAD && pmd.has(PMD_HURT)) {
-    act = PMD_HURT;
+  uint8_t act = PMD_IDLE;
+  bool loop = true, mirror = false, ground = false;
+  if (m == MOOD_SLEEPING || m == MOOD_EATING || m == MOOD_SAD) {
+    uint8_t preferred = m==MOOD_SLEEPING ? PMD_SLEEP : m==MOOD_EATING ? PMD_EAT : PMD_HURT;
+    if (pmd.has(preferred)) act=preferred;
+    if (beh.mode==1) homeRest(now);
+    beh.mode=0;
+    beh.until=now+900;
   } else {
-    // contento: el planificador decide (idle / paseo / gesto)
-    if (now > beh.until) behNext();
-    if (beh.mode == 1) {
-      float d = beh.targetX - beh.x;
-      if (fabsf(d) < 4) {
-        behNext();
-        act = PMD_IDLE;
-      } else {
-        beh.x += (d > 0 ? 3.0f : -3.0f);
-        act = (d > 0) ? PMD_WALKR : PMD_WALKL;
-      }
+    if ((int32_t)(now-beh.until)>=0) behNext();
+    if (beh.mode==1 && homeWalkStep(now)) {
+      uint8_t wanted=beh.faceRight?PMD_WALKR:PMD_WALKL;
+      uint8_t opposite=beh.faceRight?PMD_WALKL:PMD_WALKR;
+      if (pmd.has(wanted)) act=wanted;
+      else if (pmd.has(opposite)) { act=opposite; mirror=true; }
+      // No directional asset: move using idle, never pretend to have walk art.
+      ground=true;
+    } else if (beh.mode==2 && pmd.has(beh.act)) {
+      act=beh.act; loop=false;
     } else {
-      act = (beh.mode == 2) ? beh.act : PMD_IDLE;
-      loop = false;
+      ground=true;
     }
-    if (!pmd.has(act)) act = PMD_IDLE;
   }
-
-  drawPmdAct(act, (int)beh.x, PET_GROUND, now - beh.t0, loop || act == PMD_IDLE, false, 5);
-
+  if (!pmd.has(act)) return;
+  drawPmdActImpl(pmd,act,(int)beh.x,PET_GROUND,now-beh.t0,loop,false,5,mirror,ground);
   if (pet.showHeart() && !gInfoCaptureHome) drawMap(SPR_HEART, 32, (int)beh.x + 50, PET_GROUND - 190, 2, false);
 }
 
@@ -12209,16 +12222,16 @@ void drawPetPMD() {
 void drawPetSD() {
   int s = mon.scale;
   int w = mon.w * s, h = mon.h * s;
-  int x = CX - w / 2;
-  int y = PET_CY - h / 2;
+  const bool mobile=pet.mood()==MOOD_HAPPY && !pet.evolving();
+  homeFallbackMotion(millis(), mobile);
+  int x = (int)beh.x - w / 2;
+  int y = PET_GROUND - h;
   infoHomeBounds(x,y,w,h);
 
   bool sil = false;
   if (pet.evolving()) {
     drawEvolutionTransitionOverlay(millis(), false);
     sil = (millis() / 300) % 2;
-  } else if (pet.mood() == MOOD_HAPPY && (millis() / 500) % 2) {
-    y -= 6;  // saltito
   }
 
   uint16_t fm = mon.frameMs ? mon.frameMs : 100;

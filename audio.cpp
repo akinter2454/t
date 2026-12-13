@@ -20,8 +20,8 @@
 
 static I2SClass i2s;
 static bool gReady = false;
-static bool gOn = true;
-static bool gBtnOn = true;
+static volatile bool gOn = true;
+static volatile bool gBtnOn = true;
 static QueueHandle_t gQ = nullptr;
 static SemaphoreHandle_t gAudioMutex = nullptr;
 static TaskHandle_t gAudioTaskHandle = nullptr;
@@ -141,6 +141,25 @@ static volatile uint8_t gMusic = MUS_NONE;
 static volatile uint8_t gVol = 7;
 static volatile uint8_t gBtnVol = 8;
 static volatile bool gUiTapResolving = false;
+static bool gUiActionSound = false; // owned by input/loop task
+struct AudioCue { uint8_t id; uint32_t at; };
+static volatile uint8_t gActiveEffect = 0xFF;
+static bool cueFresh(const AudioCue &cue, uint32_t now) {
+  return cue.id==AUDIO_SELFTEST_ID || now-cue.at<=350u;
+}
+// A single pending cue: no backlog of stale clicks or notifications.
+static void queueCue(uint8_t id) {
+  if (!gQ) return;
+  AudioCue cue = {id, millis()};
+  if (id == SFX_TAP) {
+    if (gActiveEffect != 0xFF) return;
+    // A tap must never replace a meaningful queued cue.
+    xQueueSendToFront(gQ, &cue, 0);
+  } else {
+    if (id == gActiveEffect && id != AUDIO_SELFTEST_ID) return;
+    xQueueOverwrite(gQ, &cue);
+  }
+}
 
 static int16_t buf[256 * 2];  // estéreo intercalado (L=R)
 static int16_t mono[256];
@@ -231,7 +250,7 @@ static void audioUnlock() {
 }
 
 static void audioTask(void *) {
-  uint8_t id;
+  AudioCue cue;
   // where each music channel has got to, and when its current note ends
   uint16_t mi1 = 0, mi2 = 0;
   uint32_t at1 = 0, at2 = 0, clock = 0;
@@ -250,7 +269,10 @@ static void audioTask(void *) {
 
     // An effect always wins the melody voice. SFX_TAP is mixed at the separate
     // button volume; every other cue follows the game-sound setting/volume.
-    if (xQueueReceive(gQ, &id, wantAudio ? 0 : pdMS_TO_TICKS(40)) == pdTRUE) {
+    if (xQueueReceive(gQ, &cue, wantAudio ? 0 : pdMS_TO_TICKS(40)) == pdTRUE) {
+      uint8_t id=cue.id;
+      // Never play an old queued touch/action long after the event.
+      if (!gScreenAwake || !cueFresh(cue,millis())) continue;
       // Settings self-test is deliberately forced even when sound toggles are
       // off. It verifies I2S -> ES8311 -> PA -> speaker as one path.
       if (id == AUDIO_SELFTEST_ID) {
@@ -261,7 +283,12 @@ static void audioTask(void *) {
             gAmpOn = true;
             playRawSquare(0, 20, 8);
           }
+          gActiveEffect=id;
+          gSyn.allOff();
           playAudioSelfTest();
+          gSyn.allOff();
+          at1=at2=clock;
+          gActiveEffect=0xFF;
           gAmpHoldUntil = millis() + 900;
           audioUnlock();
         }
@@ -272,6 +299,9 @@ static void audioTask(void *) {
       bool allowed = gReady && gScreenAwake && id < SFX_COUNT && (isButton ? gBtnOn : gOn);
       uint8_t effectVol = isButton ? gBtnVol : (id < SFX_COUNT ? mixedVolume(gVol, SFX[id].mix) : 0);
       if (allowed && effectVol && audioLock(500)) {
+        gActiveEffect=id;
+        // Stop BOTH music channels and the noise voice before every effect.
+        gSyn.allOff();
         if (!gAmpOn) {
           digitalWrite(PA, HIGH);
           // The board's PA needs real wake time. MISS was audible because DENY
@@ -288,7 +318,7 @@ static void audioTask(void *) {
           gAmpHoldUntil = millis() + 1200;
         } else {
           const SfxDef &d = SFX[id];
-          for (uint8_t i = 0; i < d.len; i++) {
+          for (uint8_t i = 0; i < d.len && gScreenAwake && gOn; i++) {
             uint16_t f = hzToGb(d.n[i].f);
             if (id == SFX_HIT || id == SFX_FAINT)
               gSyn.noise(13, -1, 2, d.n[i].ms, (uint16_t)(4 + i * 4));
@@ -302,6 +332,11 @@ static void audioTask(void *) {
           // so the next result tone does not pay the cold-start penalty again.
           gAmpHoldUntil = millis() + 900;
         }
+        gSyn.allOff();
+        if (gScreenAwake) pump(24, 0); // drain a short silent tail to I2S
+        at1=at2=clock; // restart next melody notes, never continue stale envelopes
+        gActiveEffect=0xFF;
+        if (!gScreenAwake) { digitalWrite(PA, LOW); gAmpOn=false; gAmpHoldUntil=0; }
         audioUnlock();
       }
       continue;
@@ -314,6 +349,7 @@ static void audioTask(void *) {
       // its current note/envelope naturally expired, which made boss BGM appear
       // to leak into the boss menu.
       if (playing != MUS_NONE) gSyn.allOff();
+      if (gSyn.busy()) gSyn.allOff();
       // Do not shut the PA down immediately after a UI click. Keeping it warm
       // briefly is what makes rapid consecutive presses audible on this board.
       if (gAmpOn && !gSyn.busy() && (int32_t)(millis() - gAmpHoldUntil) >= 0 && audioLock(20)) {
@@ -368,7 +404,11 @@ static void audioTask(void *) {
   }
 }
 
-void audioMusic(uint8_t id) { gMusic = (id < 3) ? id : MUS_NONE; }
+void audioMusic(uint8_t id) {
+  uint8_t next = (id < 3) ? id : MUS_NONE;
+  if (next==MUS_NONE && gMusic!=MUS_NONE && gQ) xQueueReset(gQ);
+  gMusic=next;
+}
 
 void audioSetVolume(uint8_t v) {
   gVol = v > 10 ? 10 : v;
@@ -469,7 +509,7 @@ void audioBegin() {
   Serial.printf("[audio] ready game=%d vol=%u button=%d btnvol=%u\n",
                 gOn ? 1 : 0, gVol, gBtnOn ? 1 : 0, gBtnVol);
   gAudioMutex = xSemaphoreCreateMutex();
-  gQ = xQueueCreate(24, sizeof(uint8_t));
+  gQ = xQueueCreate(1, sizeof(AudioCue));
   if (!gAudioMutex) Serial.println("[audio] mutex allocation failed; UI beep unavailable");
   if (!gQ) Serial.println("[audio] queue allocation failed; game SFX disabled, direct UI beep still available");
   if (gQ) {
@@ -480,7 +520,7 @@ void audioBegin() {
       gQ = nullptr;
     }
   }
-  if (gQ) sfxPlay(SFX_HATCH);  // startup cue when background audio task is alive
+  // Boot is silent; only explicit interactions request game effects.
 }
 
 void audioUiGestureStart() {
@@ -490,6 +530,7 @@ void audioUiGestureStart() {
   // safer than a time debounce: it cannot swallow the first hit of a minigame
   // that starts immediately after a menu tap.
   gUiTapResolving = true;
+  gUiActionSound = false;
 }
 
 void audioUiPress() {
@@ -499,16 +540,9 @@ void audioUiPress() {
   // the PA woke and I2S played. A front-of-queue button cue preserves the proven
   // PA/synth route without blocking touch/render responsiveness.
   gUiTapResolving = false;
-  if (!gReady || !gScreenAwake || !gBtnOn || !gBtnVol) return;
-  uint8_t id = SFX_TAP;
-  if (gQ) {
-    if (xQueueSendToFront(gQ, &id, 0) != pdTRUE) {
-      uint8_t stale;
-      xQueueReceive(gQ, &stale, 0);
-      xQueueSendToFront(gQ, &id, 0);
-    }
-    return;
-  }
+  // Feeding, petting, hatching, etc. already requested a semantic sound.
+  if (gUiActionSound || !gReady || !gScreenAwake || !gBtnOn || !gBtnVol) return;
+  if (gQ) { queueCue(SFX_TAP); return; }
 
   // Rare fallback when the worker task could not be created at boot. Keep the
   // old direct path so button feedback is still available on a degraded boot.
@@ -532,19 +566,9 @@ void sfxPlay(uint8_t id) {
   bool allowed = (id == SFX_TAP) ? gBtnOn : gOn;
   if (!allowed) return;
 
-  if (id == SFX_TAP) {
-    // During normal UI resolution the shared handler owns the tactile chirp.
-    // Outside that scope (for example a minigame hit using SFX_TAP) the legacy
-    // effect remains fully available and is never blocked by a time debounce.
-    if (gUiTapResolving) return;
-    if (xQueueSendToFront(gQ, &id, 0) != pdTRUE) {
-      uint8_t stale;
-      xQueueReceive(gQ, &stale, 0);
-      xQueueSendToFront(gQ, &id, 0);
-    }
-    return;
-  }
-  xQueueSend(gQ, &id, 0);  // non-UI cues may be dropped only if the queue is full
+  if (id == SFX_TAP && gUiTapResolving) return;
+  if (id != SFX_TAP && gUiTapResolving && gVol) gUiActionSound = true;
+  queueCue(id);
 }
 
 bool audioReady() { return gReady; }
@@ -559,11 +583,8 @@ bool audioSelfTest() {
     audioUnlock();
     return true;
   }
-  uint8_t id = AUDIO_SELFTEST_ID;
-  if (xQueueSendToFront(gQ, &id, 0) == pdTRUE) return true;
-  uint8_t stale;
-  xQueueReceive(gQ, &stale, 0);
-  return xQueueSendToFront(gQ, &id, 0) == pdTRUE;
+  AudioCue cue = {AUDIO_SELFTEST_ID,millis()};
+  return xQueueOverwrite(gQ, &cue) == pdTRUE;
 }
 
 void audioSetButtonEnabled(bool on) {

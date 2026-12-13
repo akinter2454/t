@@ -16,7 +16,7 @@ checks={
 "pose 1-2": "case DIGI_MOTION_POSE:   return 1u+((elapsed/300u)&1u);" in s,
 "refuse 10": "case DIGI_MOTION_REFUSE: return 10u;" in s,
 "walk direction": "flip=movingRight;" in s,
-"pokemon-like scheduler": "if(r<35)" in s and "else if(r<60)" in s,
+"pokemon-like scheduler": "if(r<65)" in s and "else if(r<78)" in s and "homeWalkStep(now)" in s,
 "battle attack": "DIGI_MOTION_ATTACK" in s and "btlLungeUntil" in s,
 "battle hurt": "DIGI_MOTION_HURT" in s and "btlHitUntil" in s,
 "battle orientation": "bool mirror=who==0;" in s,

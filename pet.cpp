@@ -464,9 +464,7 @@ void Pet::tick() {
 
   // v3.57.5: awake, non-frozen minutes count at the fast 2-min/level rate.
   if (!frozen) {
-    uint8_t beforeLv = level();
-    levelMinutes++;
-    if (level() > beforeLv) sfxPlay(SFX_LEVEL);
+    levelMinutes++; // passive progress stays silent
   }
 
   // v3.22: slower maintenance drain. Hunger lasts roughly four times longer
@@ -1198,7 +1196,7 @@ void Pet::checkMedals() {
     for (uint16_t m = gained; m; m &= (m - 1)) totalMedals++;
     newMedal = gained;
     medalUntil = millis() + 4000;
-    if (!sleeping) sfxPlay(SFX_MEDAL);
+    // Passive medal notification is visual only.
     save();
   }
 }
@@ -1616,8 +1614,7 @@ void Pet::hatch() {
   lastLearnLevel = 0;
   checkLearnGates();
   checkMedals();     // por si nace ya en forma final (legendario)
-  sfxPlay(SFX_HATCH);
-  save();
+  save(); // automatic/offline hatch stays silent
 }
 
 // ¿se dan ya las condiciones para evolucionar? Cada descuido retrasa la
@@ -2000,7 +1997,7 @@ void Pet::caress() {
 
 void Pet::eggTap() {
   if (!isEgg()) return;
-  if (++eggTaps >= 3) hatch();
+  if (++eggTaps >= 3) { hatch(); sfxPlay(SFX_HATCH); }
   else save();
 }
 
