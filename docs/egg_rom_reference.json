@@ -1,0 +1,30 @@
+{
+  "sha256": "33085dcdb95ee0437e8b8437f73d71a5eadebd8192b1fbfc961844a49fca8e90",
+  "header": "PCEGGS01 @ 0x60ee0",
+  "header_u16": [
+    22,
+    48,
+    48,
+    3
+  ],
+  "frames": [
+    {
+      "index": 143,
+      "offset": "0x45625c",
+      "bytes": 4608,
+      "native_pixel_grid": "16x16, stored as 48x48"
+    },
+    {
+      "index": 144,
+      "offset": "0x45745c",
+      "bytes": 4608,
+      "native_pixel_grid": "16x16, stored as 48x48"
+    },
+    {
+      "index": 145,
+      "offset": "0x45865c",
+      "bytes": 4608,
+      "native_pixel_grid": "16x16, stored as 48x48"
+    }
+  ]
+}

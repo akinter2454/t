@@ -1,0 +1,14 @@
+{
+  "version": "3.110.7",
+  "source": "generated eight-motif pixel-art sheet in this conversation",
+  "source_sha256": "85fa2d0ce926caecf1ad1068b69695eeddbde7e3416a37e6ed09d46aa4585dcf",
+  "geometry": [
+    40,
+    40
+  ],
+  "frames": 8,
+  "themes": 29,
+  "palette_slots": 16,
+  "packing": "low nibble first; index zero transparent",
+  "motion": "R3 PenC-inspired squash timing retained; original sprite art replaced"
+}
