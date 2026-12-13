@@ -24,7 +24,7 @@ assert 'P%u-%02u' in ino and 'digimonDeviceLabel' in ino
 for name in ('Omegamon','Mastemon','Proximamon','Mitamamon','Cernumon','Chaosdramon'):
     assert name in cpp
 assert 'pendulumFusionTarget' in cpp and 'best[material]' in cpp
-assert 'data[4]!==(id&255)' in html and 'folderVersion' in html
+assert 'id&255,d.v,d.s,frames,48,48,id>>8' in html and 'h.some((v,i)=>data[i]!==v)' in html and 'folderVersion' in html
 assert 'dmc1~5, p0~p5, DMUL' in html
 FW_VERSION = require_semver(root)
 print('Pendulum COLOR OK: P0-P5 preserved; device picker extended safely for seven DMUL DigiTama')

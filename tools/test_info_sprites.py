@@ -76,6 +76,8 @@ struct Pet {
  bool showMilestone()const{return false;}bool showHeart()const{return heart;}
  bool wantEvolveButton()const{return ready;}
  unsigned badgeCount(bool)const{return 3;}
+ bool allBadges=false;
+ bool hasBadge(int,int,bool)const{return allBadges;}
  bool isRegistered(int)const{return false;}
  bool isDigiRegistered(int)const{return false;}
 }pet;
@@ -97,7 +99,7 @@ enum{SI_ATK,SI_DEF,SI_SPA,SI_SPD,SI_SPE,SI_COUNT};
 struct Combatant{uint8_t ailment=0,confuseTurns=0;int8_t stage[SI_COUNT]={};uint16_t maxHp=9999,hp=9000;bool shiny=false;uint8_t level=99;int dex=1;};
 const char*localizedTypeName(uint8_t t){static const char *n[]={"노말","불꽃","물","전기","풀","얼음","격투","독","땅","비행","에스퍼","벌레","바위","고스트","드래곤","악","강철","페어리"};return t<18?n[t]:"?";}
 const char*btlDisplayName(const Combatant&){return "메탈그레이몬";}
-uint8_t creatureType1(int){return 1;}bool isCreatureId(int){return true;}
+uint8_t creatureType1(int){return 1;}bool isCreatureId(int id){return id>=0;}
 uint8_t btlSquadAt=0,btlFoeAt=0,btlSquadN=5;
 uint8_t btlFoeTeamCount(){return 3;}
 uint16_t btlHpShown[2]={9000,9000};
@@ -110,8 +112,13 @@ for name in ['eventTitleKo','eventTextKo']:
  part=ex[ex.index('const char *GameExtras::'+name):];m=re.search(r'N\[9\] = (\{.*?\});',part);tables[name]=m.group(1)
 base+='struct Extras { int id=1; uint8_t eventId()const{return id;}\n'
 for name,arr in tables.items():base+='const char* '+name+'()const{static const char*N[9]='+arr+';return N[id];}\n'
-base+='const char* eventChoiceKo(int i)const{static const char*A[]={"","상자를 연다","선물을 받는다","조각을 챙긴다","바로 먹는다","따라 훈련한다","기계를 켠다","지도 조각을 챙긴다","바로 사용한다"};static const char*B[]={"","같이 놀아준다","이야기한다","별빛을 바라본다","가방에 챙긴다","도구를 챙긴다","그냥 쉰다","산책을 계속한다","가방에 보관한다"};return i?B[id]:A[id];}\n'
+base+='const char* eventChoiceKo(int)const{return "보상 받기";}\n'
 base+=r'''
+ unsigned challengeStage()const{return stage;} unsigned stage=0;
+ bool rivalReady(const Pet&)const{return true;} int rivalSpecial()const{return 0;} void claimRivalGift(){} void dismissRivalSpecial(){}
+ unsigned towerBest()const{return 20;}
+ uint8_t eventRewardKind()const{return 0;} uint8_t eventRewardId()const{return 0;} uint8_t eventRewardCount()const{return 1;}
+ const char* explorationRegionKo(uint8_t t)const{static const char* names[]={"숲","동굴","유적"};return names[t%3];}
  int bossType(const Pet&)const{return 1;}
  unsigned towerStreak()const{return 12;}
  unsigned rivalMinutesLeft(const Pet&)const{return 0;}
@@ -134,17 +141,26 @@ base+=r'''
  uint8_t treasureRewardId()const{return 0;}
  uint8_t treasureRewardCount()const{return 1;}
  void updateExploration(Pet&){}
- bool startExploration(uint8_t type,const Pet&){selectedType=type;exploreActive=true;return true;}
- bool claimExploration(Pet&){exploreReady=false;return true;}
+ bool startExploration(uint8_t type,const Pet&p){if(p.isEgg()||exploreActive||exploreReady||type>=3)return false;selectedType=type;exploreActive=true;return true;}
+ unsigned claims=0;
+ bool claimExploration(Pet&){if(!exploreReady)return false;exploreReady=false;++claims;return true;}
  bool chooseTreasureChest(uint8_t,const Pet&){maps-=3;treasureReady=true;return true;}
  bool claimTreasure(){treasureReady=false;return true;}
 } extras;
+enum {PICK_BOSS=100,PICK_RIVAL,PICK_TOWER,RIVSPEC_GIFT,CER_NONE=0,REWARD_ITEM=1,XITEM_EXP=15};
+#define GYM_REGIONS 2
+#define TRAINER_COUNT 3
+#define TRAINER_TEAM_MAX 5
+uint8_t pickRegion=0,gymRegion=0,pickMode=255,pickCap=0;bool pickHard=false; unsigned rosterCount=3;
+unsigned localRosterAvailable(){return rosterCount;}
+void openLocalBattlePicker(uint8_t mode,uint8_t cap){pickMode=mode;pickCap=cap;}
+uint8_t squadCapForRegion(uint8_t,uint8_t,bool){return 3;}
 void extraRewardLabel(char*out,size_t n,uint8_t,uint8_t,uint8_t){snprintf(out,n,"회복사탕 x1");}
 '''
 for name in ['uiSetTextSize','uiSetCursor','utf8GlyphCount','uiTextWidth','uiTextHalfWidth','uiFitTextSize','uiEllipsize','uiRoundTextWidth','uiDrawCenteredFit','uiDrawLeftFit','uiFxActive','lerp565','drawInfoSprite','drawUiSprite4bpp','startTreasureFx','drawTreasureRevealFx','drawHomeInfoEmote','infoTypeChipWidth','drawTypeChip','drawInfoTypePair','drawBattleInfoIcons','uiGamePageBase','uiGameCard','uiGameButton','uiGameBackHint','eventSpriteFor','renderRandomEvent','btlHpBar']:
  base+=function(name)+'\n'
 base+=s[s.index('struct AdventureButton {'):s.index('static uint16_t wildRemainingPokemon()')]
-base+=s[s.index('static constexpr AdventureButton EXPLORE_START'):s.index('void renderBoss() {')]
+base+=s[s.index('static constexpr AdventureButton EXPLORE_COLLECT'):s.index('void renderBoss() {')]
 btl=function('btlSide');base+=btl[:btl.index('  // A small shadow')]+'}\n'
 base+=r'''
 static void saveTrace(const char*name){
@@ -174,22 +190,26 @@ int main(){
  renderBattleHub();saveTrace("hub");
  battleHubTap(220,100);assert(wildOpen&&!battleHubOpen);
  wildOpen=false;openBattleHub();
- battleHubTap(220,170);assert(gymOpen&&gymPick&&!battleHubOpen);
- gymOpen=gymPick=false;openBattleHub();
- battleHubTap(220,305);assert(battleHubOpen&&battleHubChallenges);
- renderBattleHub();saveTrace("hub_challenges");
- battleHubTap(220,100);assert(bossOpen&&!battleHubOpen);
- bossOpen=false;openBattleHub(true);battleHubTap(220,400);
- assert(battleHubOpen&&!battleHubChallenges);
+ battleHubTap(220,170);assert(pickMode==0&&pickCap==3&&!battleHubOpen);
+ extras.stage=2;openBattleHub();renderBattleHub();saveTrace("hub_challenges");
+ battleHubTap(220,170);assert(pickMode==PICK_RIVAL&&!battleHubOpen);
+ extras.stage=4;openBattleHub();battleHubTap(220,170);assert(pickMode==PICK_BOSS&&!battleHubOpen);
+ extras.stage=0;pet.allBadges=true;openBattleHub();battleHubTap(220,170);assert(pickMode==PICK_TOWER&&pickCap==TRAINER_TEAM_MAX&&!battleHubOpen);pet.allBadges=false;
+ rosterCount=0;openBattleHub();battleHubTap(220,170);assert(battleHubOpen);rosterCount=3;
  battleHubTap(220,235);assert(exploreOpen&&!battleHubOpen);
- renderExplore();saveTrace("explore_and_treasure");
- exploreTap(330,172);assert(exploreChoosingType);
- exploreTap(320,345);assert(explorePage==1);
- exploreTap(220,95);assert(extras.explorationActive()&&extras.selectedType==6&&!exploreChoosingType);
- exploreTap(220,320);assert(extras.treasureRewardReady()&&extras.mapPieces()==0);
- renderExplore();saveTrace("explore_with_treasure_reward");
- exploreTap(220,320);assert(!extras.treasureRewardReady()&&extras.explorationActive());
- exploreTap(220,400);assert(!exploreOpen&&battleHubOpen&&!battleHubChallenges);
+ renderExplore();saveTrace("explore_regions");
+ for(int region=0;region<3;++region){
+  extras.exploreActive=false;extras.exploreReady=false;exploreOpen=true;
+  exploreTap(220,110+67*region);assert(extras.explorationActive()&&extras.selectedType==region&&!exploreOpen&&!battleHubOpen);
+  exploreOpen=true;renderExplore();saveTrace(("explore_active_"+std::to_string(region)).c_str());
+  exploreTap(220,220);assert(extras.explorationActive());
+  extras.exploreActive=false;extras.exploreReady=true;renderExplore();saveTrace(("explore_reward_"+std::to_string(region)).c_str());
+  unsigned before=extras.claims;exploreTap(220,220);assert(!extras.explorationReady()&&extras.claims==before+1);
+  exploreTap(220,220);assert(extras.claims==before+1); extras.exploreActive=false;
+  exploreTap(220,400);assert(!exploreOpen&&battleHubOpen&&!battleHubChallenges);
+ }
+ battleHubTap(220,400);assert(!battleHubOpen);
+ pet.egg=true;pet.speciesId=-1;exploreOpen=true;renderExplore();saveTrace("explore_egg_blocked");exploreTap(220,110);assert(!extras.explorationActive()&&exploreOpen);pet=Pet{};exploreOpen=false;
  gfx->fillScreen(UI_BG_DAY);
  for(int i=0;i<18;++i)drawTypeChip(84+(i%3)*102,80+(i/3)*50,i);
  saveTrace("types");

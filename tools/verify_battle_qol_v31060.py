@@ -8,6 +8,7 @@ ph=(ROOT/'party.h').read_text(encoding='utf-8')
 pc=(ROOT/'party.cpp').read_text(encoding='utf-8')
 wf=(ROOT/'.github/workflows/main.yml').read_text(encoding='utf-8')
 saveh=(ROOT/'save.h').read_text(encoding='utf-8')
+leave=src.split("static void btlLeaveResultToHub() {",1)[1].split("static void btlRetryCurrent()",1)[0]
 checks={
  'firmware v3.106.0+': bool((m:=re.search(r'^#define\s+FW_VERSION\s+"(\d+)\.(\d+)\.(\d+)"',src,re.M))) and tuple(map(int,m.groups())) >= (3,106,0),
  'damage popup uses TurnLog damage':all(k in src for k in ['struct BattleDamagePopup','fx.amount = lg.damage','btlQueueDamageFx(targetWho, lg)','btlDrawDamageFx(1, 348, 126)','btlDrawDamageFx(0, 124, 238)']),
@@ -26,7 +27,7 @@ checks={
  'jogress keeps touch boxes':all(k in src for k in ['CONFIRM_B1_Y','CONFIRM_B2_Y','uiConfirmRects']),
  'battle retry helper':all(k in src for k in ['btlCanRetryNow','btlRetryCurrent','drawBattleResultButtons','"재도전"','"허브로"']),
  'wild retry only after loss':'if (btlWild) return !btlWon && isCreatureId(btlWildDex);' in src,
- 'shared result hub exit':all(k in src for k in ['btlLeaveResultToHub','audioMusic(MUS_NONE);','bossOpen = true;','towerOpen = true;']),
+ 'shared result hub exit':all(k in leave for k in ['btlFreeSprites();','audioMusic(MUS_NONE);','battleOpen = false;','btlTower=btlBoss=btlRival=false;','openBattleHub();','wildOpen = true;','lanOpen = true;']) and 'bossOpen = true;' not in leave and 'towerOpen = true;' not in leave,
  'protection marker portable': '{ "pmflgv", SK_U8 }' in (ROOT/'save.cpp').read_text(encoding='utf-8'),
  'save schema unchanged':'#define SAVE_VERSION 2' in saveh,
  'source mirror exact':src==mir,

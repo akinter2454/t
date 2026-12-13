@@ -1,6 +1,6 @@
-# TamaPoke v3.112.4 — 1.75인치 원형 AMOLED 육성 간소화
+# TamaPoke v3.112.5 — 1.75인치 원형 AMOLED 육성 간소화
 
-최신 변경 사항과 적용 순서는 [UPDATE_v3.112.4_KO.md](UPDATE_v3.112.4_KO.md)를 먼저 읽어 주세요. 이전 안정화 내용은 [UPDATE_v3.111.4_KO.md](UPDATE_v3.111.4_KO.md)에 보존했습니다.
+최신 변경 사항과 적용 순서는 [UPDATE_v3.112.5_KO.md](UPDATE_v3.112.5_KO.md)를 먼저 읽어 주세요. 이전 안정화 내용은 [UPDATE_v3.111.4_KO.md](UPDATE_v3.111.4_KO.md)에 보존했습니다.
 
 XA, XB, XC, XD를 개별 알과 진화 루트로 선택할 수 있습니다.
 
@@ -28,7 +28,7 @@ DXRP의 네 알 도트를 TamaPoke 40×40 프레임에 적용했습니다. 일�
 ```powershell
 git init -b main
 git add --all
-git commit -m "Initial TamaPoke v3.112.4"
+git commit -m "Initial TamaPoke v3.112.5"
 git remote add origin https://github.com/YOUR-ID/TamaPoke.git
 git push -u origin main
 ```
@@ -40,7 +40,7 @@ GitHub Desktop을 사용한다면 같은 로컬 폴더를 Git 저장소로 초�
 - 저장소 Settings → Pages → Build and deployment → Source → GitHub Actions.
 - Settings → Actions → General에서 Actions를 허용하고 필요한 경우 Workflow permissions에서 Read and write permissions를 선택합니다. 조직 정책에 따라 변경이 제한될 수 있습니다.
 - Actions 탭에서 `TamaPoke PMDCatalog - Reserved Species Guard + Training Rewards + Stability + GitHub Pages` 선택 → Run workflow → main → Run workflow.
-- workflow가 성공하면 마지막 Summary에 표시된 Pages URL을 Chrome 또는 Edge에서 열고 3.112.4인지 확인합니다. ESP32를 연결해 **세이브 유지 업데이트**만 선택합니다. 알 도트는 펌웨어에 내장되어 있습니다. 디지몬 도트는 DMX SD 팩을 복사하면 표시됩니다.
+- workflow가 성공하면 마지막 Summary에 표시된 Pages URL을 Chrome 또는 Edge에서 열고 3.112.5인지 확인합니다. ESP32를 연결해 **세이브 유지 업데이트**만 선택합니다. 알 도트는 펌웨어에 내장되어 있습니다. 디지몬 도트는 DMX SD 팩을 복사하면 표시됩니다.
 - Pages 또는 Release 단계가 실패해도 펌웨어 컴파일 및 HTML 생성 단계가 성공했다면 해당 실행의 Artifacts에서 `TamaPoke-firmware-and-installer`를 내려받을 수 있습니다. 내부 `index.html`은 기존 ESP Web Tools 기반 설치기입니다. 인터넷 연결이 필요하며 로컬 파일 실행이 제한되면 Pages 또는 localhost에서 열어야 합니다. ZIP에 들어 있는 원본 `TamaPoke-KO-OneClick-Installer.html`은 빌드용 템플릿으로, 새 펌웨어가 아직 포함되지 않습니다.
 
 ## 포함 내용과 제한

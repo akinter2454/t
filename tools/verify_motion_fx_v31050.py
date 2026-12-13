@@ -22,7 +22,7 @@ checks={
  'shiny charm item fx retained':('if(id==XITEM_SHINY)' in src and 'startItemFx(id,0)' in src),
  'item fx home':'drawItemUseFx(CX, PET_CY - 10)' in src,
  'item fx bag':src.count('drawItemUseFx(CX,') >= 3,
- 'treasure reveal fx':all(k in src for k in ['treasureFxUntil','startTreasureFx(i)','drawTreasureRevealFx(125, 281)']),
+ 'expedition reward replaces chest reveal':all(k in src for k in ['EXPLORE_COLLECT.draw("보상 받기"','EXPLORE_COLLECT.contains(x,y)','extras.claimExploration(pet)?SFX_MEDAL:SFX_DENY']) and 'startTreasureFx(i)' not in src,
  'shiny hatch fx':'if (pet.shiny) drawShinyFxAt(CX, PET_CY - 12, uiHatchFxUntil);' in src,
  'shiny battle fx':all(k in src for k in ['btlShinyFxUntil','btlShinyFxKey','drawShinyFxAt(348, 106','drawShinyFxAt(124, 224']),
  'battle session reset':src.count('btlResetVisualFx();') >= 6,
