@@ -9,7 +9,7 @@ PET = ROOT / 'pet.h'
 dex = DEX.read_text(encoding='utf-8')
 pet = PET.read_text(encoding='utf-8')
 
-m = re.search(r'#define\s+MAX_LEVEL\s+(\d+)', pet)
+m = re.search(r'#define\s+MAX_LEVEL\s+(\d+)', (ROOT / 'growth_clock.h').read_text(encoding='utf-8'))
 if not m:
     raise SystemExit('MAX_LEVEL not found')
 max_level = int(m.group(1))

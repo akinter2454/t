@@ -1,0 +1,59 @@
+Growth PASS: 995 legacy fraction cases, 522 live/offline/snapshot comparisons, mixed sleep, freeze, egg, max level, overflow and remaining-time checks.
+PASS: actual GameExtras legacy record migration, candy +1 and blocked states, all three expeditions and bonus, unified streak, generic TM, visual weather, two events/day and reboot persistence.
+DGI4 1212 valid headers + mismatch/size/edition rejection; DGI1/2/3 legacy; offline growth/freeze/egg/14-day cap PASS\nJS converter: 606 full ID headers + black pixel, XA/XB identity PASS
+DMX firmware checks: 1462 branch/gate cases, four egg slots, both directions of Jogress.
+BACKUP VERIFY OK: 143 SAVE_FIELDS cover 133 literal tamapoke writes
+Portable mirrors cover party/box and all five care slots; A/B journals rebuild after import.
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 143 current fields
+Backup serial cap=8192 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+PASS: adventure front page, grouped challenges, and shared expedition and treasure screen
+PASS: single-claim random nurture events with persistent cadence and feedback
+PASS: compact six-item inventory, one-time migration, selectable training/IV items
+Training reward regression OK: compact IV berries, 5 guaranteed, 30% total x9, 30% current-Shiny berry
+runtime stability audit OK
+ - Battle Tower hub closes only after successful start
+ - boss/tower/rival result exit stops BGM
+ - training screen/touch priority consistent
+ - training NVS writes are batched/deferred and staggered
+ - frame cadence remains 85/100 ms
+PASS: FW 3.108.0+
+PASS: SAVE_VERSION remains 2
+PASS: C565 declared before use
+PASS: shared UI chrome uiGamePageBase
+PASS: shared UI chrome uiGameCard
+PASS: shared UI chrome uiGameButton
+PASS: shared UI chrome uiGameBackHint
+PASS: battle hub uses shared chrome
+PASS: wild encounter uses shared chrome
+PASS: party/box detail uses shared chrome
+PASS: collection page uses shared cards
+PASS: expedition and its region selector use shared chrome
+PASS: boss/tower use shared chrome
+PASS: exploration reward is integrated and rival uses shared chrome
+PASS: bag uses shared chrome
+PASS: wild reveal timing state
+PASS: wild reveal silhouette and scan
+PASS: wild reveal hides identity
+PASS: wild battle disabled during reveal
+PASS: wild repeated frame uses partial present
+PASS: evolution result transient state
+PASS: evolution result armed on falling edge
+PASS: evolution result card exists
+PASS: evolution result tap dismiss
+PASS: evolution result forces safe home present
+PASS: SFX definitions have per-effect mix
+PASS: mixedVolume helper exists
+PASS: music mixed below SFX
+PASS: UI press is async queue-first
+PASS: touch gesture handler remains
+PASS: training press-down fast paths remain
+PASS: animated scheduler includes wild reveal
+PASS: animated scheduler includes evolution
+PASS: root and firmware mirror exact
+PASS: workflow runs v3.108 verifier
+PASS: installer marker 3.108+
+
+36/36 checks passed
+v3.109.5 battle-team picker OK: five care slots visible, all main local battle entries select first, save/party/box layouts untouched
+v3.109.5 roster picker OK: care slots 1..5 + party/box tabs; gym/boss/wild/tower/rival unified; LAN legacy preserved

@@ -1,0 +1,34 @@
+PASS: all four press-down paths, held finger/release isolation, immediate result exit, timed reward once, deadline and held-over-deadline cases
+runtime stability audit OK
+ - Battle Tower hub closes only after successful start
+ - boss/tower/rival result exit stops BGM
+ - training screen/touch priority consistent
+ - training NVS writes are batched/deferred and staggered
+ - frame cadence remains 85/100 ms
+/tmp/tmpjlh0gwc5/check.cpp:51:13: warning: ‘void homeFallbackMotion(uint32_t, bool)’ defined but not used [-Wunused-function]
+   51 | static void homeFallbackMotion(uint32_t now, bool mobile) {
+      |             ^~~~~~~~~~~~~~~~~~
+PASS: 120px egg / HUD clearance, elapsed-time walks, mirrored PMD renderer, one-slot audio policy, quiet passive events, touch text
+Training reward regression OK: compact IV berries, 5 guaranteed, 30% total x9, 30% current-Shiny berry
+PASS: four-stat training, faster gains, selectable compact IV berry and matched rewards verified
+PASS: six 48px frames, 1152 bytes each, distinct hit/success art, timer reset, all game hookups, source mirror
+PASS: FW v3.108.2+
+PASS: root/mirror exact
+PASS: adventure uses one compact list
+PASS: adventure cards have at least 44px touch height
+PASS: adventure cards use the same layout for drawing and taps
+PASS: adventure back button matches its touch bounds
+PASS: explore opens directly from the front page
+PASS: LAN remains absent from hub
+PASS: training feedback no longer uses success ring/check sprites
+PASS: training overlay feedback is disabled or compact
+PASS: training success scoring unchanged
+PASS: installer v3.108.2+ marker
+PASS: workflow runs v3.108.2 verifier twice
+
+13/13 checks passed
+Growth PASS: 995 legacy fraction cases, 522 live/offline/snapshot comparisons, mixed sleep, freeze, egg, max level, overflow and remaining-time checks.
+PASS: actual GameExtras legacy record migration, candy +1 and blocked states, all three expeditions and bonus, unified streak, generic TM, visual weather, two events/day and reboot persistence.
+BACKUP VERIFY OK: 143 SAVE_FIELDS cover 133 literal tamapoke writes
+Portable mirrors cover party/box and all five care slots; A/B journals rebuild after import.
+DMX firmware checks: 1462 branch/gate cases, four egg slots, both directions of Jogress.

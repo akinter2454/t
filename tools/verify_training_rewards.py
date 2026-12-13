@@ -37,7 +37,7 @@ need('defRound >= DEF_ROUNDS' in ino, 'defence requires proper completion')
 need('sackHits > 0' in ino and 'spdHits > 0' in ino and 'hpRound >= HP_ROUNDS' in ino,
      'training completion gates are incomplete')
 need('훈련 보상:' in ino and '희귀 보상:' in ino, 'result screen reward labels')
-need('const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_COUNT, XITEM_COUNT }' in ino, 'compact bag exposes Shiny items')
+need('const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_EXP, XITEM_COUNT }' in ino, 'compact bag exposes Shiny items')
 need('loadPrefixBlob(prefs, "xitem", _items, sizeof(_items));' in cpp,
      'older shorter xitem arrays migrate safely')
 need('{ "xitem", SK_BYTES }' in save, 'xitem inventory remains in serial backup whitelist')

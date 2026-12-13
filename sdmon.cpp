@@ -51,22 +51,26 @@ bool PmdMon::load(int16_t dexNum, bool shiny) {
 
   dex = dexNum;                  // what is actually in here, for the tests
   uint8_t nActs = blob[4];
+  if (!nActs || nActs > PMD_NACTS) { unload(); return false; }
   memcpy(&palCount, blob + 5, 2);
-  if (palCount > 256 || (uint32_t)7 + palCount * 2 > size) { unload(); return false; }
+  if (!palCount || palCount > 256 || (uint32_t)7 + palCount * 2 > size) { unload(); return false; }
   memcpy(pal, blob + 7, palCount * 2);
 
   const uint8_t *p = blob + 7 + palCount * 2;
   const uint8_t *end = blob + size;
-  for (uint8_t i = 0; i < nActs && p + 4 <= end; i++) {
+  uint16_t seenActs = 0;
+  for (uint8_t i = 0; i < nActs; i++) {
+    if (end-p < 4) { unload(); return false; }
     uint8_t id = p[0], w = p[1], h = p[2], nf = p[3];
     p += 4;
-    if (id >= PMD_NACTS || nf > 24) { unload(); return false; }
+    if (id >= PMD_NACTS || nf > 24 || (seenActs & (1u<<id))) { unload(); return false; }
+    seenActs |= 1u<<id;
     // TPK3 adds 4 bytes of exact visible bounds per frame before the timing
     // table. This removes a potentially multi-million-pixel scan every time a
     // large added Pokemon is loaded. TPK2 remains fully backward compatible.
     uint32_t boundBytes = tpk3 ? (uint32_t)nf * 4u : 0u;
     uint32_t bytes = boundBytes + (uint32_t)nf * 2u + (uint32_t)w * h * nf;
-    if (w == 0 || h == 0 || nf == 0 || p + bytes > end) { unload(); return false; }
+    if (w == 0 || h == 0 || nf == 0 || bytes > (size_t)(end-p)) { unload(); return false; }
     PmdAct &a = acts[id];
     a.w = w;
     a.h = h;
@@ -123,6 +127,7 @@ bool PmdMon::load(int16_t dexNum, bool shiny) {
       for (uint8_t k=0;k<nf;k++) { a.frameL[k]=0; a.frameR[k]=w; a.frameT[k]=0; a.frameB[k]=h; }
     }
   }
+  if (p != end || !(seenActs & (1u<<PMD_IDLE))) { unload(); return false; }
   loaded = true;
   Serial.printf("cargado %s (%u KB, %s)\n", path, size / 1024, tpk3 ? "TPK3" : "TPK2");
   return true;

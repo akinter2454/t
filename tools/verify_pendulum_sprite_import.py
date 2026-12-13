@@ -11,7 +11,7 @@ for token in (
     "let upload=s.match(/^([0-5])", "(?:vb|ns|ds|wg|me)", "pendulumOnly", "onlyDMUL",
     "scope=${scope}", "whamonperfect", "bakumon",
     "gatomon:'tailmon'", "omnimon:'omegamon'",
-    "DGI3", "15,48,48", "id&255", "d${String(id).padStart(3,'0')}.dgi",
+    "DGI4", "frames,48,48", "id&255", "d${String(id).padStart(3,'0')}.dgi",
 ):
     assert token in html, f"converter regression: missing {token!r}"
 
@@ -33,6 +33,6 @@ for token in (
     assert token in ino, f"firmware animation regression: missing {token!r}"
 
 assert standalone.exists(), "standalone Pendulum converter missing"
-assert standalone.read_bytes() == (ROOT / "tools/Digimon-SD-Pack-Maker.html").read_bytes(), \
-    "standalone converter is not synchronized"
-print("PASS: DMC/Pendulum/DMUL importer, DGI3 output and current Pokemon-style Digimon motion roles verified")
+assert standalone.read_bytes() == (ROOT / "tools/TamaPoke-Digimon-SD-Pack-Maker-v3.96.2-r18-458.html").read_bytes(), \
+    "legacy aliases drift"
+print("PASS: DMC/Pendulum/DMUL importer, DGI4 output and current Pokemon-style Digimon motion roles verified")

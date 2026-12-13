@@ -108,8 +108,7 @@ bool CareSlots::validateSnapshot(CareSnapshot &s) const {
     if (v < 0 || v > DEX_COUNT) v = 0;
     else if (v > 0) v = canonicalizeRetiredVariant(v);
   }
-  if (s.sleepLevelRemainder >= SLEEP_PROGRESS_QUANTUM)
-    s.sleepLevelRemainder %= SLEEP_PROGRESS_QUANTUM;
+  s.sleepLevelRemainder = GrowthClock::encode(GrowthClock::decode(s.sleepLevelRemainder));
   return true;
 }
 
@@ -254,6 +253,9 @@ void CareSlots::begin(Pet &pet, uint32_t nowEpoch) {
   if (ver == CARE_SLOT_VERSION && _safeLoaded[_active] && _valid[_active]) {
     pet.restoreCareSnapshot(_slots[_active], nowEpoch);
   } else {
+    // Legacy scalar save is the only clock source; do not catch up both scalar
+    // and CRC snapshot on the same boot.
+    pet.syncClock(nowEpoch);
     pet.captureCareSnapshot(_slots[_active], nowEpoch);
     _valid[_active] = true;
     writeSlot(_active);

@@ -1,0 +1,10 @@
+Growth PASS: 995 legacy fraction cases, 522 live/offline/snapshot comparisons, mixed sleep, freeze, egg, max level, overflow and remaining-time checks.
+DGI4 1212 valid headers + mismatch/size/edition rejection; DGI1/2/3 legacy; offline growth/freeze/egg/14-day cap PASS\nJS converter: 606 full ID headers + black pixel, XA/XB identity PASS
+DMX firmware checks: 1462 branch/gate cases, four egg slots, both directions of Jogress.
+evolution audit OK: dex_count=827, direct_max=64, extra_max=0, max_level=100, retire_penalty=0
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 142 current fields
+Backup serial cap=8192 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+BACKUP VERIFY OK: 142 SAVE_FIELDS cover 132 literal tamapoke writes
+Portable mirrors cover party/box and all five care slots; A/B journals rebuild after import.
+PASS: every quoted firmware include exists in the project root

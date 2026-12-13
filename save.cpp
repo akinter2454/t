@@ -36,7 +36,7 @@ const SaveField SAVE_FIELDS[] = {
   // v3.17 game extras: missions, earned items/TMs, research and battle tower
   { "xitem", SK_BYTES }, { "xtm", SK_BYTES }, { "xshb", SK_BOOL },
   { "xmd", SK_U32 }, { "xmk", SK_BYTES }, { "xmp", SK_BYTES }, { "xmc", SK_U8 },
-  { "xrewards", SK_BYTES },
+  { "xrewards", SK_BYTES }, { "xrew112", SK_BYTES },
   { "xres", SK_BYTES }, { "xobs", SK_I16 },
   { "xtws", SK_U16 }, { "xtwb", SK_U16 },
   { "xevt", SK_U8 }, { "xerk", SK_U8 }, { "xerid", SK_U8 }, { "xerc", SK_U8 }, { "xelast", SK_U32 },

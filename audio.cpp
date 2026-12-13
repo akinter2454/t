@@ -29,6 +29,7 @@ static volatile bool gAmpOn = false;
 static volatile bool gScreenAwake = true;  // transient power-state mute; never persisted
 static volatile uint32_t gAmpHoldUntil = 0;
 static const uint8_t AUDIO_SELFTEST_ID = 0xFE;
+static const uint8_t AUDIO_TRAIN_TAP_ID = 0xFD;
 
 // ---- I2C del códec ----
 static bool esW(uint8_t reg, uint8_t val) {
@@ -145,18 +146,34 @@ static bool gUiActionSound = false; // owned by input/loop task
 struct AudioCue { uint8_t id; uint32_t at; };
 static volatile uint8_t gActiveEffect = 0xFF;
 static bool cueFresh(const AudioCue &cue, uint32_t now) {
-  return cue.id==AUDIO_SELFTEST_ID || now-cue.at<=350u;
+  return cue.id==AUDIO_SELFTEST_ID || now-cue.at<=(cue.id==AUDIO_TRAIN_TAP_ID ? 180u : 350u);
+}
+static uint8_t cuePriority(uint8_t id){
+  if(id==AUDIO_SELFTEST_ID)return 3;
+  if(id==SFX_HATCH||id==SFX_EVOLVE||id==SFX_JOGRESS||id==SFX_VICTORY||id==SFX_FAINT||id==SFX_BYE)return 2;
+  return (id==SFX_TAP || id==AUDIO_TRAIN_TAP_ID)?0:1;
 }
 // A single pending cue: no backlog of stale clicks or notifications.
 static void queueCue(uint8_t id) {
   if (!gQ) return;
   AudioCue cue = {id, millis()};
-  if (id == SFX_TAP) {
+  if (id == AUDIO_TRAIN_TAP_ID) {
+    // A fast training click may have one pending successor, but never a
+    // backlog or priority over the training-completion/other semantic cue.
+    AudioCue queued;
+    if (gActiveEffect != 0xFF && cuePriority(gActiveEffect) > 0) return;
+    if (xQueuePeek(gQ,&queued,0)==pdTRUE && cueFresh(queued,cue.at) && cuePriority(queued.id)>0) return;
+    xQueueOverwrite(gQ, &cue);
+  } else if (id == SFX_TAP) {
     if (gActiveEffect != 0xFF) return;
     // A tap must never replace a meaningful queued cue.
     xQueueSendToFront(gQ, &cue, 0);
   } else {
     if (id == gActiveEffect && id != AUDIO_SELFTEST_ID) return;
+    AudioCue queued;
+    if(xQueuePeek(gQ,&queued,0)==pdTRUE && cueFresh(queued,cue.at)){
+      if(queued.id==id || cuePriority(queued.id)>cuePriority(id))return;
+    }
     xQueueOverwrite(gQ, &cue);
   }
 }
@@ -295,8 +312,9 @@ static void audioTask(void *) {
         continue;
       }
 
-      bool isButton = (id == SFX_TAP);
-      bool allowed = gReady && gScreenAwake && id < SFX_COUNT && (isButton ? gBtnOn : gOn);
+      bool isTrainingTap = (id == AUDIO_TRAIN_TAP_ID);
+      bool isButton = (id == SFX_TAP) || isTrainingTap;
+      bool allowed = gReady && gScreenAwake && (isButton || id < SFX_COUNT) && (isButton ? gBtnOn : gOn);
       uint8_t effectVol = isButton ? gBtnVol : (id < SFX_COUNT ? mixedVolume(gVol, SFX[id].mix) : 0);
       if (allowed && effectVol && audioLock(500)) {
         gActiveEffect=id;
@@ -314,7 +332,8 @@ static void audioTask(void *) {
 
         if (isButton) {
           gSyn.allOff();
-          playUiChirpDirect(effectVol);
+          if (isTrainingTap) playRawSquare(940, 42, effectVol);
+          else playUiChirpDirect(effectVol);
           gAmpHoldUntil = millis() + 1200;
         } else {
           const SfxDef &d = SFX[id];
@@ -559,6 +578,11 @@ void audioUiPress() {
   playRawSquare(1020, 68, gBtnVol);
   gAmpHoldUntil = millis() + 1800;
   audioUnlock();
+}
+
+void audioTrainingPress() {
+  if (!gReady || !gScreenAwake || !gQ || !gBtnOn || !gBtnVol) return;
+  queueCue(AUDIO_TRAIN_TAP_ID);
 }
 
 void sfxPlay(uint8_t id) {

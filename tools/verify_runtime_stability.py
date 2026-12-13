@@ -53,8 +53,8 @@ leave=body(ino,'btlLeaveResultToHub')
 need('if (btlOver)' in btap,'battle: btlOver result branch missing')
 need('btlLeaveResultToHub();' in btap,'battle: result branch does not use shared hub exit')
 need('audioMusic(MUS_NONE);' in leave,'battle: BGM not stopped on result exit')
-need('if (btlBoss)' in leave and 'bossOpen = true;' in leave,'boss: result does not return to boss hub')
-need('if (btlTower)' in leave and 'towerOpen = true;' in leave,'tower: result does not return to tower hub')
+need('btlTower || btlBoss || btlRival' in leave and 'openBattleHub();' in leave,'challenge result does not return to unified hub')
+
 need('if (playing != MUS_NONE) gSyn.allOff();' in audio,
      'audio: NONE transition does not silence existing synth envelope')
 
@@ -87,10 +87,9 @@ need('trainingPersistPhase' in ino and 'extras.flushPendingSave();' in ino,
 need('if (!trainingPersistPhase && pet.savePending()' in ino and
      'if (!trainingPersistPhase && extras.savePending()' in ino,
      'training: generic idle saver can bypass staggered persistence')
-need('bool trainingPersistSafe = (!gameOpen && !sackOpen && !spdOpen && !hpOpen)' in ino and
-     '(gameOpen && gameOverUntil)' in ino and '(sackOpen && sackOverUntil)' in ino and
-     '(spdOpen && spdOverUntil)' in ino and '(hpOpen && hpOverUntil)' in ino,
-     'training: static result screens are not eligible for early durable persistence')
+need('bool trainingPersistSafe = trainingClosed && !wasPressed && !trainingGesture' in ino and
+     'safeElapsedMs(now,lastInteract) >= 250UL' in ino,
+     'training: result input must remain free of NVS writes')
 
 # Preserve frame cadence; stabilization must not lower FPS.
 need('targetFrameMs = activeAnimated ? 85UL : 100UL' in ino,

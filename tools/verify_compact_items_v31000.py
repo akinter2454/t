@@ -13,14 +13,14 @@ enum=h.split('enum ExtraItemId', 1)[1].split('};', 1)[0]
 order=['XITEM_GOLD_CROWN','XITEM_SHINY_BERRY','XITEM_TRAIN','XITEM_CARE','XITEM_IV','XITEM_COUNT']
 pos=[re.search(r'\b'+re.escape(x)+r'\b', enum).start() for x in order]
 need(pos == sorted(pos) and len(set(pos)) == len(pos), 'compact items are not append-only after legacy IDs')
-need('migrateCompactItems = !hasRewards && itemStored > 0 && itemStored < sizeof(_items)' in cpp,
+need('migrateCompactItems = !hasRewards && itemStored > 0 && itemStored < XITEM_EXP' in cpp,
      'one-time blob-length migration missing')
 for tok in ['_items[XITEM_TRAIN]', '_items[XITEM_CARE]', '_items[XITEM_IV]']:
     need(tok in cpp, 'migration missing '+tok)
 need('case XITEM_TRAIN:' in cpp and 'case XITEM_CARE:' in cpp and 'case XITEM_IV:' in cpp, 'compact item effects missing')
 need('const uint8_t page0[4] = { XITEM_TRAIN, XITEM_CARE, XITEM_IV, XITEM_GOLD_CROWN }' in ino,
      'compact bag page 1 mapping missing')
-need('const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_COUNT, XITEM_COUNT }' in ino,
+need('const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_EXP, XITEM_COUNT }' in ino,
      'compact bag page 2 mapping missing')
 need('bagCompactChoice==1?XITEM_TRAIN:XITEM_IV' in ino, 'stat selector does not use consolidated items')
 need('uint8_t pages = bagTab == 0 ? 2 : 5;' in ino, 'earned item bag was not reduced to two pages')

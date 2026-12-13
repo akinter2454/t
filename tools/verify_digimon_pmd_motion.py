@@ -5,8 +5,8 @@ root=Path(__file__).resolve().parents[1]
 s=(root/"TamaPoke.ino").read_text(encoding="utf-8")
 checks={
 "version": bool(require_semver(root, "3.90.1")),
-"dgi3 retained": '"DGI3"',
-"no DGI4": '"DGI4"' not in s,
+"dgi3 retained": '"DGI3"' in (root/"digi_sprite_format.h").read_text(),
+"full-ID DGI4": '"DGI4"' in (root/"digi_sprite_format.h").read_text(),
 "idle": "case DIGI_MOTION_IDLE:   return (elapsed/450u)&1u;" in s,
 "walk": "case DIGI_MOTION_WALK:   return (elapsed/320u)&1u;" in s,
 "eat 9-8": "case DIGI_MOTION_EAT:    return ((elapsed/260u)&1u)?8u:9u;" in s,

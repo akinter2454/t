@@ -56,12 +56,13 @@ static void canvasFillRectFast(int x,int y,int w,int h,uint16_t c){
  for(int yy=y;yy<y+h;yy++)for(int xx=x;xx<x+w;xx++)pix[yy][xx]=c;
 }
 '''+render+r'''
-static const uint8_t SFX_TAP=0,SFX_EAT=1,SFX_HEART=3,AUDIO_SELFTEST_ID=0xfe;
+static const uint8_t SFX_TAP=0,SFX_EAT=1,SFX_HEART=3,SFX_HATCH=4,SFX_EVOLVE=5,SFX_BYE=8,SFX_FAINT=14,SFX_VICTORY=15,SFX_JOGRESS=18,AUDIO_SELFTEST_ID=0xfe,AUDIO_TRAIN_TAP_ID=0xfd;
 static uint32_t mockNow=0;static uint32_t millis(){return mockNow;}
-static int gQ=1;
+static int gQ=1;static const int pdTRUE=1;
 static bool pending=false;static uint8_t payload[16];
 static void xQueueSendToFront(int, const void *p,int){if(!pending){memcpy(payload,p,8);pending=true;}}
 static void xQueueOverwrite(int,const void*p){memcpy(payload,p,8);pending=true;}
+static int xQueuePeek(int,void*p,int){if(!pending)return 0;memcpy(p,payload,8);return pdTRUE;}
 '''+queue+r'''
 static AudioCue pop(){assert(pending);AudioCue c;memcpy(&c,payload,sizeof(c));pending=false;return c;}
 int main(){
@@ -100,6 +101,17 @@ int main(){
  queueCue(SFX_EAT);assert(pop().id==SFX_EAT);gActiveEffect=0xff;
  assert(cueFresh({SFX_TAP,0xfffffff0u},100));assert(!cueFresh({SFX_TAP,100},451));
  assert(cueFresh({AUDIO_SELFTEST_ID,1},10000));
+ queueCue(SFX_EVOLVE);queueCue(SFX_EAT);assert(pop().id==SFX_EVOLVE);
+ queueCue(SFX_EAT);queueCue(SFX_HATCH);assert(pop().id==SFX_HATCH);
+ queueCue(SFX_EAT);mockNow+=50;queueCue(SFX_EAT);assert(pop().at==mockNow-50);
+ // Training clicks are short, latest-only, and never replace result cues.
+ mockNow=1000;queueCue(AUDIO_TRAIN_TAP_ID);mockNow+=40;queueCue(AUDIO_TRAIN_TAP_ID);
+ auto tap=pop();assert(tap.id==AUDIO_TRAIN_TAP_ID&&tap.at==1040);
+ gActiveEffect=AUDIO_TRAIN_TAP_ID;queueCue(AUDIO_TRAIN_TAP_ID);assert(pop().id==AUDIO_TRAIN_TAP_ID);
+ gActiveEffect=SFX_HATCH;queueCue(AUDIO_TRAIN_TAP_ID);assert(!pending);gActiveEffect=0xff;
+ queueCue(SFX_HATCH);queueCue(AUDIO_TRAIN_TAP_ID);assert(pop().id==SFX_HATCH);
+ queueCue(AUDIO_TRAIN_TAP_ID);queueCue(SFX_EAT);assert(pop().id==SFX_EAT);
+ assert(cueFresh({AUDIO_TRAIN_TAP_ID,1000},1180));assert(!cueFresh({AUDIO_TRAIN_TAP_ID,1000},1181));
 }
 '''
  (q/'check.cpp').write_text(src)

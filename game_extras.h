@@ -32,6 +32,7 @@ enum ExtraItemId : uint8_t {
   XITEM_TRAIN,      // choose ATK / DEF / SPE / HP training +8
   XITEM_CARE,       // compact recovery item
   XITEM_IV,         // choose one IV +1
+  XITEM_EXP,       // +1 level, preserves fractional progress
   XITEM_COUNT
 };
 
@@ -69,7 +70,12 @@ public:
 
   // Items / TM -------------------------------------------------------------
   uint8_t itemCount(uint8_t id) const { return id < XITEM_COUNT ? _items[id] : 0; }
-  uint8_t tmCount(uint8_t type) const { return type < TYPE_COUNT ? _tms[type] : 0; }
+  uint16_t tmCount(uint8_t type) const { return type < TYPE_COUNT ? totalTmCount() : 0; }
+  uint16_t totalTmCount() const;
+  uint16_t challengeStage() const { return _challengeStage; }
+  void challengeResult(bool won);
+  void convertLegacyRewards();
+  const char *explorationRegionKo(uint8_t region) const;
   const char *itemNameKo(uint8_t id) const;
   const char *itemEffectKo(uint8_t id) const;
   bool useItem(uint8_t id, Pet &pet, uint8_t option = 0xFF);
@@ -239,6 +245,9 @@ private:
   uint8_t _rivalTradeGive = T_FIRE;
   uint16_t _rivalSpecialSerial = 0;
 
+  uint16_t _challengeStage = 0;
+  uint32_t _eventDay = 0;
+  uint8_t _eventCount = 0;
   uint8_t _eventId = 0;           // 0 none, 1..8 event
   uint8_t _eventRewardKind = 0;
   uint8_t _eventRewardId = 0;

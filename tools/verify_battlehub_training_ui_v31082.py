@@ -17,7 +17,7 @@ hub=re.search(r'void renderBattleHub\(\) \{(.*?)\n\}',ino,re.S)
 tap=re.search(r'void battleHubTap\(int16_t x, int16_t y\) \{(.*?)\n\}',ino,re.S)
 h=hub.group(1) if hub else ''
 t=tap.group(1) if tap else ''
-ck('adventure and challenges use separate lists', 'ADVENTURE_EXTRA : ADVENTURE_MAIN' in h)
+ck('adventure uses one compact list', 'const AdventureEntry *entries = ADVENTURE_MAIN' in h)
 ck('adventure cards have at least 44px touch height', '94 + 67 * row, 342, 56' in ino)
 ck('adventure cards use the same layout for drawing and taps',
    'adventureEntryButton(i)' in h and 'adventureEntryButton(i).contains(x, y)' in t)

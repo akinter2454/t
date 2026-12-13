@@ -25,7 +25,7 @@ assert 'creatureHasArt(pet.speciesId)' in ino
 assert 'else if (i == 4) { digiDexOpen = true' in ino
 assert 'digiPet.begin();' not in ino and 'digiPet.update(now);' not in ino
 assert 'pet.digiRegisteredCount()' in ino and 'D%02u-%02u' in ino
-assert '"/digimon/d%03u.dgi"' in ino and 'dgi3=!memcmp(h,"DGI3",4)' in ino
+assert '"/digimon/d%03u.dgi"' in ino and 'dgi3=!memcmp(h,"DGI3",4)' in (r/'digi_sprite_format.h').read_text()
 assert 'digimonDefaultMoves' in cpp and 'digimonMovesNeedRefresh' in cpp
 assert 'if (isDigimonId(dex)) return digimonLearnableMoves' in ino
 assert 'moves[0]=MV_TACKLE; moves[1]=(uint8_t)(MV_DIGI_PULSE' not in pet

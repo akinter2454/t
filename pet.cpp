@@ -352,42 +352,35 @@ void Pet::setClock(uint32_t nowEpoch) {
   if (nowEpoch) save();  // persiste ya: un corte de luz no pierde la referencia
 }
 
-void Pet::syncClock(uint32_t nowEpoch) {
-  uint32_t seen = prefs.getUInt("seen", 0);
-  lastSeenEpoch = nowEpoch;
-  if (nowEpoch == 0) return;
-  uint32_t mins = (seen && nowEpoch > seen) ? (nowEpoch - seen) / 60 : 0;
-  if (mins < 2 || ceremony != CER_NONE || starterPick) {
-    save();  // primera vez, sin tiempo que aplicar o aun eligiendo inicial
-    return;
-  }
-  if (mins > 14UL * 24 * 60) mins = 14UL * 24 * 60;  // tope: 2 semanas
-  if (levelMinutes == LEVEL_MINUTES_UNSET)
-    levelMinutes = migrateLegacyLevelMinutes(ageMinutes);
+void Pet::advanceGrowthMinute() {
+  if (frozen) return;
+  GrowthClock::advance(levelMinutes, sleepLevelRemainder, 1, sleeping);
+}
 
+uint32_t Pet::applyOfflineMinutes(uint32_t mins) {
+  if (mins > GROWTH_OFFLINE_LIMIT) mins = GROWTH_OFFLINE_LIMIT;
+  if (starterPick || ceremony != CER_NONE || frozen) return 0;
+  if (levelMinutes == LEVEL_MINUTES_UNSET) levelMinutes = migrateLegacyLevelMinutes(ageMinutes);
+  uint32_t awakeMins = 0;
+  offlineCatchup = true;
   for (uint32_t i = 0; i < mins; i++) {
     ageMinutes++;
     if (isEgg()) {
-      if (ageMinutes >= 3) hatch();  // eclosiona en tu ausencia
+      if (ageMinutes >= 3) hatch();
       continue;
     }
-    if (sleeping) {  // v3.22: sleeping needs decay very slowly
+    if (sleeping) {
       energy = clamp100(energy + ENERGY_SLEEP_RECOVERY);
       if (ageMinutes % 6 == 0) {
         fullness = dropTo(fullness, 1, 30);
         joy = dropTo(joy, 1, 35);
       }
       if (ageMinutes % 8 == 0) hygiene = dropTo(hygiene, 1, 45);
-      // v3.57.5: sleep grows at 1 level / 10 real minutes. Keep the partial
-      // 0..4 minute bucket so shutdowns do not lose sleeping progress.
-      if (!frozen && ++sleepLevelRemainder >= SLEEP_PROGRESS_QUANTUM) {
-        sleepLevelRemainder = 0;
-        levelMinutes++;
-      }
+      advanceGrowthMinute();
       continue;
     }
-    if (!frozen) levelMinutes++;
-    // v3.22 gentler care tempo: hunger -1/2min, joy/cleanliness -1/3min.
+    advanceGrowthMinute();
+    awakeMins++;
     if (ageMinutes % 2 == 0) fullness = dropTo(fullness, 1, 15);
     if (ageMinutes % ENERGY_AWAKE_DECAY_MINUTES == 0) {
       energy = dropTo(energy, 1, 20);
@@ -396,15 +389,28 @@ void Pet::syncClock(uint32_t nowEpoch) {
       hygiene = dropTo(hygiene, 1, 15);
       joy = dropTo(joy, 1, 15);
     }
+    if (weight > 50 && ageMinutes % ENERGY_OVERWEIGHT_DECAY_MINUTES == 0) energy = dropTo(energy, 1, 20);
+    if (weight > 0 && ageMinutes % 3 == 0) weight--;
   }
-  if (!isEgg()) {
-    if (!sleeping) {  // durmiendo no ensucia
-      uint8_t p = poops + mins / 240;
-      poops = p > 3 ? 3 : p;
-    }
-    // la evolucion NO se aplica offline: queda lista y la dispara el usuario
-    // tocando al bicho cuando vuelve (para que vea la transformacion)
+  if (!isEgg() && awakeMins) {
+    uint32_t p = poops + awakeMins / 240UL;
+    poops = p > 3 ? 3 : p;
   }
+  offlineCatchup = false;
+  return mins;
+}
+
+void Pet::syncClock(uint32_t nowEpoch) {
+  uint32_t seen = prefs.getUInt("seen", 0);
+  lastSeenEpoch = nowEpoch;
+  if (nowEpoch == 0) return;
+  uint32_t mins = (seen && nowEpoch > seen) ? (nowEpoch - seen) / 60 : 0;
+  if (mins == 0 || ceremony != CER_NONE || starterPick) {
+    save();  // primera vez, sin tiempo que aplicar o aun eligiendo inicial
+    return;
+  }
+  mins = applyOfflineMinutes(mins);
+  if (!isEgg()) { checkMedals(); checkLearnGates(); }
   Serial.printf("offline: %u min aplicados (nv.%u)\n", mins, level());
   save();
 }
@@ -450,22 +456,17 @@ void Pet::tick() {
       joy = dropTo(joy, 1, 35);
     }
     if (ageMinutes % 8 == 0) hygiene = dropTo(hygiene, 1, 45);
-    // Sleeping growth is intentionally silent: one level every 10 real minutes
+    // Sleeping growth is intentionally silent: one level every 30 real minutes
     // without waking the user with a level-up sound.
-    if (!frozen && ++sleepLevelRemainder >= SLEEP_PROGRESS_QUANTUM) {
-      sleepLevelRemainder = 0;
-      levelMinutes++;
-    }
+    advanceGrowthMinute();
     defTick(true);  // descansar tambien es bienestar: cuenta para la DEF
     checkMedals();
     if (++ticksSinceSave >= 5) pendingSave = true;
     return;
   }
 
-  // v3.57.5: awake, non-frozen minutes count at the fast 2-min/level rate.
-  if (!frozen) {
-    levelMinutes++; // passive progress stays silent
-  }
+  // v3.112.3: awake, non-frozen growth takes 10 real minutes per level.
+  advanceGrowthMinute(); // passive progress stays silent
 
   // v3.22: slower maintenance drain. Hunger lasts roughly four times longer
   // than the old -2/min rule, while joy and hygiene tick only every 3 minutes.
@@ -1992,7 +1993,8 @@ void Pet::caress() {
   addBond(1);
   registerCare();
   extras.recordDailyCare(*this);
-  save();
+  if (!careSaveDue) careSaveDue = millis() + 2500UL;
+  pendingSave = true;
 }
 
 void Pet::eggTap() {
@@ -2009,9 +2011,10 @@ PetMood Pet::mood() const {
 }
 
 void Pet::save() {
-  if (!persistenceReady) return;  // local battle/test Pet objects never own NVS
+  if (!persistenceReady || offlineCatchup) return;  // never checkpoint a partial catch-up
   ticksSinceSave = 0;
   pendingSave = false;
+  careSaveDue = 0;
 
   // Before committing, refuse to let an accidental in-RAM decrease erase
   // earned badges/training. During a journalled care-slot switch, however, the
@@ -2062,7 +2065,7 @@ void Pet::save() {
   prefs.putUInt("age", ageMinutes);
   uint32_t lvStore = levelMinutes == LEVEL_MINUTES_UNSET ? ageMinutes : levelMinutes;
   prefs.putUInt("lvmin", lvStore);
-  prefs.putUChar("lvslp", sleepLevelRemainder);
+  prefs.putUChar("lvslp", GrowthClock::encode(sleepLevelRemainder));
   prefs.putShort("dexn", speciesId);
   prefs.putShort("eggT2", eggTarget);
   prefs.putUChar("crack", eggTaps);
@@ -2160,9 +2163,7 @@ void Pet::load() {
     Serial.printf("LEVEL MIGRATION: age=%lu -> awake=%lu (Lv.%u)\n",
                   (unsigned long)ageMinutes, (unsigned long)levelMinutes, level());
   }
-  sleepLevelRemainder = prefs.getUChar("lvslp", 0);
-  if (sleepLevelRemainder >= SLEEP_PROGRESS_QUANTUM)
-    sleepLevelRemainder %= SLEEP_PROGRESS_QUANTUM;
+  sleepLevelRemainder = GrowthClock::decode(prefs.getUChar("lvslp", 0));
   if (prefs.isKey("dexn")) {
     speciesId = prefs.getShort("dexn", -1);
     eggTarget = prefs.getShort("eggT2", 4);
@@ -2294,7 +2295,7 @@ void Pet::captureCareSnapshot(CareSnapshot &o, uint32_t nowEpoch) const {
     o.eggByRegionExtra[r - CARE_LEGACY_REGIONS] = eggByRegion[r];
   o.regionSchema = 1;
   o.levelMinutes = levelMinutes == LEVEL_MINUTES_UNSET ? levelClockMinutes() : levelMinutes;
-  o.sleepLevelRemainder = sleepLevelRemainder;
+  o.sleepLevelRemainder = GrowthClock::encode(sleepLevelRemainder);
 }
 
 bool Pet::restoreCareSnapshot(const CareSnapshot &o, uint32_t nowEpoch) {
@@ -2304,15 +2305,14 @@ bool Pet::restoreCareSnapshot(const CareSnapshot &o, uint32_t nowEpoch) {
   joy = o.joy > 100 ? 100 : o.joy;
   energy = o.energy > 100 ? 100 : o.energy;
   hygiene = o.hygiene > 100 ? 100 : o.hygiene;
-  poops = o.poops; weight = o.weight;
+  poops = o.poops > 3 ? 3 : o.poops; weight = o.weight > 100 ? 100 : o.weight;
   ivAtk = o.ivAtk; ivDef = o.ivDef; ivSpe = o.ivSpe; ivHp = o.ivHp;
   trAtk = o.trAtk; trDef = o.trDef; trSpe = o.trSpe; trHp = o.trHp;
   berryKnown = o.berryKnown; shiny = o.shiny; sleeping = o.sleeping; frozen = o.frozen;
   ageMinutes = o.ageMinutes;
   levelMinutes = (o.levelMinutes == LEVEL_MINUTES_UNSET)
                    ? migrateLegacyLevelMinutes(o.ageMinutes) : o.levelMinutes;
-  sleepLevelRemainder = o.sleepLevelRemainder < SLEEP_PROGRESS_QUANTUM
-                          ? o.sleepLevelRemainder : 0;
+  sleepLevelRemainder = GrowthClock::decode(o.sleepLevelRemainder);
   speciesId = o.speciesId; prevSpeciesId = -1;
   careMistakes = o.careMistakes > MAX_LEVEL ? MAX_LEVEL : o.careMistakes; bond = o.bond;
   memcpy(nick, o.nick, sizeof(nick)); nick[sizeof(nick) - 1] = 0;
@@ -2342,7 +2342,7 @@ bool Pet::restoreCareSnapshot(const CareSnapshot &o, uint32_t nowEpoch) {
   eatUntil = heartUntil = evolveUntil = 0;
   evolveKind = 0;
   ceremonyUntil = medalUntil = milestoneUntil = 0;
-  ticksSinceSave = 0; pendingSave = false;
+  ticksSinceSave = 0; pendingSave = false; careSaveDue = 0;
   learnQCount = 0;
   lastTick = millis();
 
@@ -2352,44 +2352,7 @@ bool Pet::restoreCareSnapshot(const CareSnapshot &o, uint32_t nowEpoch) {
   uint32_t mins = 0;
   if (nowEpoch && o.parkedEpoch && nowEpoch > o.parkedEpoch)
     mins = (nowEpoch - o.parkedEpoch) / 60UL;
-  if (mins > 14UL * 24UL * 60UL) mins = 14UL * 24UL * 60UL;
-  uint32_t awakeMins = 0;
-  for (uint32_t i = 0; i < mins; i++) {
-    if (!frozen) ageMinutes++;
-    if (isEgg()) {
-      if (ageMinutes >= 3 && !starterPick) hatch();
-      continue;
-    }
-    if (sleeping) {
-      energy = clamp100(energy + ENERGY_SLEEP_RECOVERY);
-      if (ageMinutes % 6 == 0) {
-        fullness = dropTo(fullness, 1, 30);
-        joy = dropTo(joy, 1, 35);
-      }
-      if (ageMinutes % 8 == 0) hygiene = dropTo(hygiene, 1, 45);
-      if (!frozen && ++sleepLevelRemainder >= SLEEP_PROGRESS_QUANTUM) {
-        sleepLevelRemainder = 0;
-        levelMinutes++;
-      }
-      continue;
-    }
-    if (!frozen) levelMinutes++;
-    awakeMins++;
-    if (ageMinutes % 2 == 0) fullness = dropTo(fullness, 1, 15);
-    if (ageMinutes % ENERGY_AWAKE_DECAY_MINUTES == 0) {
-      energy = dropTo(energy, 1, 20);
-    }
-    if (ageMinutes % 3 == 0) {
-      hygiene = dropTo(hygiene, 1, 15);
-      joy = dropTo(joy, 1, 15);
-    }
-    if (weight > 50 && ageMinutes % ENERGY_OVERWEIGHT_DECAY_MINUTES == 0) energy = dropTo(energy, 1, 20);
-    if (weight > 0 && ageMinutes % 3 == 0) weight--;
-  }
-  if (!isEgg() && awakeMins) {
-    uint8_t p = poops + awakeMins / 240UL;
-    poops = p > 3 ? 3 : p;
-  }
+  applyOfflineMinutes(mins);
   if (nowEpoch) lastSeenEpoch = nowEpoch;
   if (!isEgg()) {
     checkMedals();

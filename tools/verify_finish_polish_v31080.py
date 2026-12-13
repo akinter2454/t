@@ -22,14 +22,14 @@ ck('C565 declared before use', def_pos >= 0 and use_pos > def_pos)
 
 for sym in ['uiGamePageBase','uiGameCard','uiGameButton','uiGameBackHint']:
     ck(f'shared UI chrome {sym}', sym in ino)
-ck('battle hub uses shared chrome', 'uiGamePageBase(battleHubChallenges ? "추가 도전" : "모험"' in ino)
+ck('battle hub uses shared chrome', 'uiGamePageBase("모험"' in ino)
 ck('wild encounter uses shared chrome', 'renderWildEncounter()' in ino and 'uiGamePageBase("야생 대면"' in ino)
 ck('party/box detail uses shared chrome', 'renderMonSheet' in ino and 'uiGamePageBase(head, nullptr' in ino)
 ck('collection page uses shared cards', 'renderCollectionProgress' in ino and 'uiGameCard(' in ino)
-ck('expedition and its region selector use shared chrome', 'uiGamePageBase("탐험·보물"' in ino and 'uiGamePageBase("탐험 지역"' in ino)
+ck('expedition and its region selector use shared chrome', 'uiGamePageBase("탐험"' in ino and 'uiGamePageBase("탐험 지역"' in ino)
 ck('boss/tower use shared chrome', 'uiGamePageBase("3마리 타입 보스"' in ino and 'uiGamePageBase("배틀 타워"' in ino)
-ck('treasure is available in exploration and rival uses shared chrome',
-   'TREASURE_COLLECT.draw("보물 받기"' in ino and 'uiGamePageBase("라이벌 트레이너"' in ino)
+ck('exploration reward is integrated and rival uses shared chrome',
+   'EXPLORE_COLLECT.draw("보상 받기"' in ino and 'uiGamePageBase("라이벌 트레이너"' in ino)
 ck('bag uses shared chrome', 'uiGamePageBase(title, nullptr' in ino)
 
 ck('wild reveal timing state', all(x in ino for x in ['wildRevealStarted','wildRevealUntil','+1250UL']))

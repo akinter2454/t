@@ -1,0 +1,13 @@
+HOST VALIDATION — v3.111.4
+PASS verify_stability_v31114: 1,212 DGI4 valid ID/frame-count combinations, wrong high-byte ID/size/version rejection, legacy DGI1/2/3, actual extracted offline growth/freeze/egg/14-day cap; JS 606 ID headers.
+PASS verify_dmx_routes: 1,462 branch/gate cases; four egg slots; bidirectional Jogress.
+PASS verify_home_motion_audio_v31108: 120px egg/HUD clearance, elapsed-time movement, mirrored PMD renderer, one-slot prioritized audio, quiet passive events.
+PASS verify_runtime_stability: battle hub, training input routing, staggered persistence, 85/100ms cadence.
+PASS verify_save_compatibility: 117 legacy fields unchanged, 142 current fields; v1/v2 compatibility.
+PASS verify_care_slots_v3980: five slots, backup fields, A/B recovery schema, circular UI span 302px.
+PASS verify_egg_motion_v31106: 33 themes/264 frames, fixed anchors, timer rollover, renderer.
+PASS verify_digimon_sprite_tool_catalog_v3962: legacy catalog and current 606 ID catalog alignment.
+PASS verify_dgi48_format: DGI1/2/3/4 compatibility and new header rules.
+PASS verify_digimon_system; verify_digimon_pmd_motion; verify_digimon_animation_evolution; verify_digimon_evolution_frame2; verify_pendulum_sprite_import; verify_sd_digimon_isolation; verify_firmware_source_fallback_v3953; verify_local_includes.
+PASS node --check: SD audit JavaScript; converter JS executed by host verifier.
+NOT RUN: full Arduino ESP32-S3 compilation, flash/device test, actual sprite corpus/pixel identity check. All-CI sweep did not complete within time limit.

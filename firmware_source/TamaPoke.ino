@@ -51,13 +51,14 @@
 #include "ui_extra_sprites.h"
 #include "ui_info_layout.h"
 #include "digi_thumbnail.h"
+#include "digi_sprite_format.h"
 #include "habitat_assets.h"
 #include "habitat_time_assets.h"
 #include "training_art.h"
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.111.1"
+#define FW_VERSION "3.112.4"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -527,6 +528,7 @@ PmdMon pmd;         // sprite PMD multi-accion (pantalla principal)
 PmdMon evoPmd;      // forma anterior, solo durante el parpadeo de evolucion
 int16_t monFor = -2;
 bool monShinyFor = false;
+static void invalidateDigiSpriteCaches();
 static bool drawDigiFrameCentered(uint16_t spriteId,uint8_t frame,int centerX,
                                   int groundY,int scale,bool flip,bool silhouette,bool shiny=false);
 // v3.90.1: Digimon keep the stable DGI1/2/3 file format, but use the same
@@ -912,6 +914,9 @@ void pickDefault(uint8_t cap);
 static void openLocalBattlePicker(uint8_t mode, uint8_t cap);
 static void returnFromPicker();
 static void stepDefenseGauge(uint32_t now);
+static void updateTrainingState(uint32_t now);
+static void finishSack(uint32_t now);
+static void finishSpeed(uint32_t now);
 static uint8_t squadCapForRegion(uint8_t region, uint8_t idx, bool hard);
 static int careSlotDex(uint8_t slot);
 static uint8_t careSnapshotLevel(const CareSnapshot &cs, uint32_t nowEpoch);
@@ -1129,6 +1134,7 @@ uint8_t btlRegion = 0;
 #define BTL_TRAINERS (TRAINER_SETS[btlRegion % GYM_REGIONS].list)
 bool gShowAllAvatars = false;  // emulator screenshot aid, never set on hardware
 bool btlPetIn = false;       // was the live pet in the squad?
+uint8_t btlExpCandy = 0;
 uint8_t btlTrainGain = 0;    // what the win trained, for the win screen
 uint8_t btlTrainWhich = 0;
 bool btlLink = false;      // this fight is against another device
@@ -1348,6 +1354,8 @@ static const uint8_t CRACK2[][2] = { {11,13},{12,14},{11,15},{20,12},{19,13},{20
 static const uint16_t STARS[][2] = { {120,140},{330,120},{370,210},{95,230},{280,90},{160,95} };
 
 bool wasPressed = false;
+// Consume the release of a training press even after its screen closes.
+static bool trainingGesture = false;
 // v3.103.0 UI-only hatch animation state. It never changes save data; it only
 // remembers that an egg was actually rendered before the creature appeared.
 bool uiEggWasVisible = false;
@@ -1444,6 +1452,7 @@ static void setScreenOffState(bool off, uint32_t now) {
   // Never let an old CST9217 press leak across an off/on transition.
   gTouchIrq = false;
   wasPressed = false;
+  trainingGesture = false;
   swallowGesture = false;
 
   if (!off) {
@@ -1514,8 +1523,7 @@ void setup() {
     e = rtcEpoch();             // solo importan las diferencias)
     Serial.println("RTC sin hora: sembrado, sin progresion offline esta vez");
   }
-  pet.syncClock(e);
-  careSlots.begin(pet, e);
+  careSlots.begin(pet, e); // choose scalar OR snapshot before offline catch-up
   extras.syncObservedPet(pet);
 
   audioBegin();  // ES8311 + I2S + amplificador (suena un jingle de arranque)
@@ -1589,7 +1597,14 @@ void loop() {
   // aviso sombrio cuando el bicho esta a punto de escaparse por abandono
   // Neglect readiness is also visual only.
 
+  // Finish timed sessions before accepting a press at the deadline.
+  updateTrainingState(millis());
   handleTouch();
+  // Existing timed-result fallback. A fresh press has already had priority.
+  now = millis();
+  if (sackOpen && sackOverUntil && (int32_t)(now - sackOverUntil) >= 0) leaveSack();
+  if (spdOpen && spdOverUntil && (int32_t)(now - spdOverUntil) >= 0) leaveSpeed();
+  if (hpOpen && hpOverUntil && (int32_t)(now - hpOverUntil) >= 0) leaveVitality();
   if (!battleOpen) audioMusic(MUS_NONE); // no battle music in home/menus
   handleSerial();
   ensureMon();
@@ -1620,6 +1635,7 @@ void loop() {
   // Quietly, because the host is still parsing this serial stream.
   if (sdArtDirty) {
     sdArtDirty = false;
+    invalidateDigiSpriteCaches();
     sdScanRegionArt(false);
   }
 
@@ -1662,22 +1678,21 @@ void loop() {
   // A queued training result owns its own staggered persistence path below.
   // Do not let the generic idle/sleep saver flush pet + extras back-to-back and
   // accidentally recreate the flash-write burst this guard was added to avoid.
-  if (!trainingPersistPhase && pet.savePending() && (screenOff || dimStage >= 1 || pet.sleeping)) {
+  bool idlePersist = screenOff || dimStage >= 1 || pet.sleeping;
+  bool carePersist = pet.careSaveReady(now) && safeElapsedMs(now,lastInteract)>=350UL &&
+                     !battleOpen && !gameOpen && !sackOpen && !spdOpen && !hpOpen;
+  const bool trainingClosed = !gameOpen && !sackOpen && !spdOpen && !hpOpen;
+  if (!trainingPersistPhase && pet.savePending() && trainingClosed && (idlePersist || carePersist)) {
     pet.flushSave();
-  }
-  if (!trainingPersistPhase && extras.savePending() && (screenOff || dimStage >= 1 || pet.sleeping)) {
+  } else if (!trainingPersistPhase && extras.savePending() && trainingClosed && idlePersist) {
     extras.flushPendingSave();
   }
 
-  // v3.63.2: persist at most ONE NVS domain per loop pass after training. A
-  // static result screen is also safe, so the earned berry is
-  // committed before the player dismisses the result instead of living only in
-  // RAM for several seconds. Active gameplay still never writes flash here.
-  bool trainingPersistSafe = (!gameOpen && !sackOpen && !spdOpen && !hpOpen) ||
-                             (gameOpen && gameOverUntil) ||
-                             (sackOpen && sackOverUntil) ||
-                             (spdOpen && spdOverUntil) ||
-                             (hpOpen && hpOverUntil);
+  // Never block result-screen input with NVS writes. Wait for the result to
+  // close, the closing finger to lift, and a short quiet interval; keep the
+  // existing separate pet/extras commits and no writes during gameplay.
+  bool trainingPersistSafe = trainingClosed && !wasPressed && !trainingGesture &&
+                             safeElapsedMs(now,lastInteract) >= 250UL;
   if (trainingPersistSafe && trainingPersistPhase &&
       (int32_t)(now - trainingPersistAfter) >= 0) {
     if (trainingPersistPhase == 1) {
@@ -1707,7 +1722,7 @@ void loop() {
                         !partyOpen && !galleryOpen && !cardOpen && !playerOpen &&
                         !clockOpen && !kbOpen && !trainOpen && !gameOpen &&
                         !sackOpen && !spdOpen && !hpOpen && !bagOpen &&
-                        !exploreOpen && !bossOpen && !towerOpen && !rivalOpen &&
+                        !exploreOpen && !battleHubOpen && !bossOpen && !towerOpen && !rivalOpen &&
                         !menuOpen && !eventResultUntil;
   extras.update(pet, extrasCanEvent);
 
@@ -1728,9 +1743,6 @@ void loop() {
                   ESP.getFreeHeap(), ESP.getMinFreeHeap());
   }
 
-  // Defence timing is updated independently from screen redraws. This keeps
-  // attack arrival timing stable even if an AMOLED/SD frame takes longer.
-  if (gameOpen && !gameOverUntil) stepDefenseGauge(now);
 
   // v3.61.3 fixed-cadence scheduler -------------------------------------------
   // Do not "stabilize" by lowering FPS. Active games/battles retain the proven
@@ -2166,6 +2178,7 @@ void handleTouch() {
       (void)touch.getPoint(&dx, &dy, 1);
     }
     wasPressed = false;
+    trainingGesture = false;
     swallowGesture = false;
     return;
   }
@@ -2182,43 +2195,31 @@ void handleTouch() {
   // The v3.108.0 second-poll release debounce added a visible 20-40 ms delay on
   // this panel. Swipe/hold separation is still handled by the gesture thresholds.
 
-  // Training games use press-down immediately instead of waiting for finger-up
-  // gesture recognition. This removes the extra I2C polling/gesture delay that
-  // could feel like a short freeze during fast play. In defence every tap is a
-  // gauge stop, so HUD touches cannot accidentally exit the game.
-  if (gameOpen) {
-    if (pressed && !wasPressed) {
+  // All four trainers use the same press-down path. A result press is handled
+  // BEFORE scoring/coordinates, including the punching bag's former dead zone.
+  // Latch the gesture until release even if the trainer closes in this call.
+  if (gameOpen || sackOpen || spdOpen || hpOpen || trainingGesture) {
+    if (pressed && !wasPressed && !trainingGesture) {
+      trainingGesture = true;
       lastInteract = millis();
-      gameTap(x, y);
-    }
-    wasPressed = gameOpen ? pressed : false;
-    return;
-  }
-  if (spdOpen) {
-    if (pressed && !wasPressed) {
-      lastInteract = millis();
-      spdTap(x, y);
-    }
-    wasPressed = spdOpen ? pressed : false;
-    return;
-  }
-  if (hpOpen) {
-    if (pressed && !wasPressed) {
-      lastInteract = millis();
-      vitalityTap(x, y);
-    }
-    wasPressed = hpOpen ? pressed : false;
-    return;
-  }
-
-  // saco de entrenamiento: cada toque cuenta al instante (aporrear rapido)
-  if (sackOpen) {
-    if (pressed && !wasPressed) {
-      lastInteract = millis();
-      if (y < 72) leaveSack();       // tocar arriba = salir, conservando lo ganado
-      else sackTap();
+      audioTrainingPress();
+      if (gameOpen && gameOverUntil) leaveGame();
+      else if (sackOpen && sackOverUntil) leaveSack();
+      else if (spdOpen && spdOverUntil) leaveSpeed();
+      else if (hpOpen && hpOverUntil) leaveVitality();
+      else if (gameOpen) gameTap(x, y);
+      else if (spdOpen) spdTap(x, y);
+      else if (hpOpen) vitalityTap(x, y);
+      else if (sackOpen) {
+        if (y < 72) leaveSack();
+        else sackTap();
+      }
     }
     wasPressed = pressed;
+    if (!pressed) {
+      trainingGesture = false;
+      lastInteract = millis();
+    }
     return;
   }
 
@@ -3062,7 +3063,7 @@ void onTap(int16_t x, int16_t y) {
   if (extras.hasEvent()) {
     uint8_t choice = 0xFF;
     if (x >= 92 && x <= 374 && y >= 270 && y <= 314) choice = 0;
-    else if (x >= 92 && x <= 374 && y >= 326 && y <= 370) choice = 1;
+
     if (choice != 0xFF && extras.resolveEvent(choice, pet, eventResultText, sizeof(eventResultText))) {
       eventResultUntil = millis() + 3200;
       sfxPlay(choice == 0 ? SFX_MEDAL : SFX_TAP);
@@ -4745,21 +4746,16 @@ void gameTap(int16_t x, int16_t y) {
     gameScore += 3;
     defPerfects++;
     defFeedback = 3;
-    // Long, bright cue: short HEART notes could finish while the PA was waking.
-    sfxPlay(SFX_MEDAL);
   } else if (dist <= gHalf) {
     gameScore += 2;
     defGoods++;
     defFeedback = 2;
-    sfxPlay(SFX_LEVEL);
   } else if (dist <= bHalf) {
     gameScore += 1;
     defBlocks++;
     defFeedback = 1;
-    sfxPlay(SFX_PLAY);
   } else {
     defFeedback = 4;
-    sfxPlay(SFX_DENY);
   }
 
   defRound++;
@@ -4949,7 +4945,7 @@ void startSack() {
 }
 
 void sackTap() {
-  if (millis() >= sackUntil) return;  // ya termino el tiempo
+  if ((int32_t)(millis() - sackUntil) >= 0) return;  // deadline reached
   sackHits++;
   sackArtHitUntil = millis() + 110;
   sackShake = 16;  // sacude el saco
@@ -4957,6 +4953,20 @@ void sackTap() {
 }
 
 void drawGameScene();  // prototipo (definida mas abajo)
+
+static void finishSack(uint32_t now) {
+  if (!sackOpen || sackOverUntil) return;
+  sackNewHi = (sackHits > pet.strHi);
+  extras.beginBatch();
+  sackGain = pet.trainStrength(sackHits);
+  bool rewardReady = sackHits > 0;
+  sackIvReward = grantTrainingIvBerry(rewardReady, sackIvRewardCount);
+  sackShinyBerryReward = grantTrainingShinyBerry(rewardReady);
+  extras.endBatch(false);
+  queueTrainingPersist();
+  sfxPlay(sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_PLAY);
+  sackOverUntil = now + 3500;
+}
 
 void renderSack() {
   uint32_t now = millis();
@@ -4969,7 +4979,6 @@ void renderSack() {
 
   // pantalla de resultado
   if (sackOverUntil) {
-    if (now > sackOverUntil) { sackOpen = false; digiReact(DIGI_ANIM_TRAIN); return; }
     char b[20];
     snprintf(b, sizeof(b), T(S_HITS_FMT), sackHits);
     gfx->setTextColor(ink);
@@ -5004,25 +5013,13 @@ void renderSack() {
       gfx->setTextColor(UI_BAR_WARN);
       uiDrawCenteredFit(rw, CX, 320, 390, 2, 1);
     }
+    gfx->setTextColor(ink);
+    uiDrawCenteredFit("터치해서 돌아가기", CX, 354, 290, 2, 1);
     gfx->flush();
     return;
   }
 
-  // se acabaron los 15 s: aplicar entrenamiento
-  if (now >= sackUntil) {
-    sackNewHi = (sackHits > pet.strHi);
-    extras.beginBatch();
-    sackGain = pet.trainStrength(sackHits);
-    bool rewardReady = sackHits > 0;
-    sackIvReward = grantTrainingIvBerry(rewardReady, sackIvRewardCount);
-    sackShinyBerryReward = grantTrainingShinyBerry(rewardReady);
-    extras.endBatch(false);
-    queueTrainingPersist();
-    sfxPlay(sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_PLAY);
-    sackOverUntil = now + 3500;
-    gfx->flush();
-    return;
-  }
+
 
   // A tap holds the supplied bent-bag frame for 110 ms, including rapid taps.
   // Shared chain anchor prevents an artificial jump between the two images.
@@ -5045,7 +5042,7 @@ void renderSack() {
   gfx->print(T(S_HIT_FAST));
 
   // barra de tiempo
-  uint32_t left = sackUntil - now;
+  uint32_t left = (int32_t)(sackUntil - now) > 0 ? sackUntil - now : 0;
   int bw = 280, fw = (int)((uint32_t)bw * left / 15000);
   gfx->fillRoundRect(CX - bw / 2, 350, bw, 16, 5, UI_TRACK);
   if (fw > 2) gfx->fillRoundRect(CX - bw / 2, 350, fw, 16, 5, UI_BAR_OK);
@@ -6460,7 +6457,10 @@ static void btlResolve(uint8_t yourMove) {
     btlOver = true;
     btlWon = btlFoe.fainted();
     btlNewBadge = false;
-    btlTrainGain = 0;
+    btlTrainGain = 0; btlExpCandy = 0;
+    const uint16_t previousStreak=extras.towerStreak();
+    struct RewardBatch { RewardBatch(){extras.beginBatch();} ~RewardBatch(){extras.endBatch();} } rewardBatch;
+    if (!btlLink && !btlWild) extras.challengeResult(btlWon);
     if (btlWon && !btlLink && btlPetIn && !pet.isEgg()) extras.addResearch(pet.speciesId, 1);
     // Wild encounter: victory is discovery, not capture. Pokemon enter the
     // Pokedex; Digimon also unlock a separate Jogress-partner ownership bit.
@@ -6475,6 +6475,7 @@ static void btlResolve(uint8_t yourMove) {
         btlSay("야생 %s 승리!", creatureName(btlWildDex));
         if (isDigimonId(btlWildDex)) btlSay(fresh ? "도감 등록 + 조그레스 소재 등록!" : "조그레스 소재로 등록됨!");
         else btlSay(fresh ? "새 도감에 등록되었다!" : "이미 등록된 포켓몬이다.");
+        if (extras.itemCount(XITEM_EXP)<255 && random(100)<20) { extras.giveItem(XITEM_EXP,1); btlSay("경험치사탕 x1"); }
         wildCandidate = 0;
         wildMode = 0;
       } else {
@@ -6492,10 +6493,10 @@ static void btlResolve(uint8_t yourMove) {
         sfxPlay(SFX_VICTORY);
         char rw[80]; extraRewardLabel(rw, sizeof(rw), extras.rivalRewardKind(), extras.rivalRewardId(), extras.rivalRewardCount());
         btlSay("라이벌 승리! %s", rw);
-        if (btlRivalSpecial == RIVSPEC_TREASURE_RACE) btlSay("보물 경쟁 승리! 지도 조각 +1");
+
       } else {
         btlSay("라이벌 %s에게 패배했다.", extras.rivalNameKo());
-        if (btlRivalSpecial == RIVSPEC_TREASURE_RACE) btlSay("보물 경쟁은 민호의 승리!");
+
       }
       return;
     }
@@ -6522,11 +6523,10 @@ static void btlResolve(uint8_t yourMove) {
         extras.towerWin(pet);
         sfxPlay(SFX_VICTORY);
         btlMsgCount = 0;
-        char tw[64]; snprintf(tw, sizeof(tw), "배틀 타워 %u연승!", extras.towerStreak());
+        char tw[64]; snprintf(tw, sizeof(tw), "도전 %u연승! 경험치사탕 x1", extras.towerStreak());
         btlSay("%s", tw);
       } else {
-        uint16_t ended = extras.towerStreak();
-        extras.towerLose();
+        uint16_t ended = previousStreak;
         btlMsgCount = 0;
         char tl[64]; snprintf(tl, sizeof(tl), "%u연승에서 도전 종료", ended);
         btlSay("%s", tl);
@@ -6536,6 +6536,11 @@ static void btlResolve(uint8_t yourMove) {
     if (btlWon && btlTrainer >= 0 && !pet.hasBadge(btlRegion, btlTrainer, btlHard)) {
       pet.winBadge(btlRegion, btlTrainer, btlHard);
       btlNewBadge = true;
+    }
+    if (btlWon && btlTrainer >= 0 && !btlLink) {
+      const uint8_t before=extras.itemCount(XITEM_EXP);
+      extras.giveItem(XITEM_EXP,btlNewBadge ? 2 : 1);
+      btlExpCandy=extras.itemCount(XITEM_EXP)-before;
     }
     // A badge and nothing else made the ladder a one-way checklist. A win now
     // trains the creature that fought for it -- so a leader you can already
@@ -6573,7 +6578,7 @@ static const char *btlContextKo() {
   if (btlWild) return "야생";
   if (btlBoss) return "보스";
   if (btlRival) return "라이벌";
-  if (btlTower) return "타워";
+  if (btlTower) return "연전";
   if (btlLink) return "LAN";
   if (btlTrainer >= 0) return btlHard ? "체육관 HARD" : "체육관";
   return "배틀";
@@ -6819,6 +6824,10 @@ void renderWin() {
   gfx->setTextColor(UI_INK);
   uiDrawCenteredFit(l, CX, 316, 360, 2, 1);
 
+  if (btlExpCandy) {
+    snprintf(l,sizeof(l),"경험치사탕 x%u",btlExpCandy);
+    gfx->setTextColor(UI_BAR_OK); uiDrawCenteredFit(l,CX,263,300,1,1);
+  }
   // what the win was worth beyond the badge
   if (btlTrainGain) {
     static const StrId NAMES[3] = { S_TR_ATK, S_TR_DEF, S_TR_SPE };
@@ -6835,7 +6844,7 @@ void renderWin() {
 
   gfx->fillRoundRect(72, 372, 150, 48, 12, C565(0xdb,0x58,0x43));
   gfx->drawRoundRect(72, 372, 150, 48, 12, UI_INK);
-  gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("재도전",147,386,120,2,1);
+  gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("다음 도전",147,386,120,2,1);
   gfx->fillRoundRect(244, 372, 150, 48, 12, C565(0x35,0x7f,0xb5));
   gfx->drawRoundRect(244, 372, 150, 48, 12, UI_INK);
   gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("허브로",319,386,120,2,1);
@@ -6843,7 +6852,7 @@ void renderWin() {
 }
 
 static bool btlCanRetryNow() {
-  if (!btlOver || btlLink || btlRival) return false;
+  if (!btlOver || btlLink || btlRival || (btlWon && !btlWild)) return false;
   if (btlWild) return !btlWon && isCreatureId(btlWildDex);
   if (btlBoss || btlTower) return true;
   return btlTrainer >= 0;
@@ -6855,9 +6864,7 @@ static void btlLeaveResultToHub() {
   battleOpen = false;
   btlMenu = 0;
   btlBossPhase2 = false;
-  if (btlTower) { btlTower = false; towerOpen = true; return; }
-  if (btlBoss) { btlBoss = false; bossOpen = true; return; }
-  if (btlRival) { btlRival = false; btlRivalSpecial = RIVSPEC_NONE; rivalOpen = true; return; }
+  if (btlTower || btlBoss || btlRival) { btlTower=btlBoss=btlRival=false; btlRivalSpecial=RIVSPEC_NONE; openBattleHub(); return; }
   if (btlWild) { btlWild = false; btlWildDex = 0; wildOpen = true; return; }
   if (btlLink) { btlLink = false; lanOpen = true; return; }
   openBattleHub();
@@ -7155,9 +7162,11 @@ static bool btlBackTap(int16_t x, int16_t y) {
 // will never come.
 static void btlRun() {
   sfxPlay(SFX_DENY);
-  if (btlTower) { extras.towerLose(); btlTower = false; towerOpen = true; }
-  if (btlBoss) { btlBoss = false; bossOpen = true; }
-  if (btlRival) { extras.rivalResult(false, pet); btlRival = false; btlRivalSpecial = RIVSPEC_NONE; rivalOpen = true; }
+  if (!btlLink && !btlWild) {
+    extras.challengeResult(false);
+    if (btlRival) extras.rivalResult(false,pet);
+    btlTower=btlBoss=btlRival=false; btlRivalSpecial=RIVSPEC_NONE; openBattleHub();
+  }
   if (btlWild) { btlWild = false; btlWildDex = 0; wildOpen = true; }
   btlFreeSprites();
   audioMusic(MUS_NONE);
@@ -7175,7 +7184,7 @@ void battleTap(int16_t x, int16_t y) {
   if (btlWinUntil) {          // gym result sheet: explicit retry or battle hub
     if (y >= 366 && y <= 428 && x >= 58 && x <= 230) {
       btlWinUntil = 0;
-      btlRetryCurrent();
+      btlFreeSprites(); audioMusic(MUS_NONE); battleOpen=false; openBattleHub();
       sfxPlay(SFX_TAP);
       return;
     }
@@ -7448,13 +7457,15 @@ static void renderCollectionProgress() {
 static uint8_t careSummaryLevel(const CareSnapshot &cs, uint32_t nowEpoch) {
   uint32_t prog = cs.levelMinutes == LEVEL_MINUTES_UNSET
                     ? Pet::migrateLegacyLevelMinutes(cs.ageMinutes) : cs.levelMinutes;
-  if (!cs.frozen && nowEpoch && cs.parkedEpoch && nowEpoch > cs.parkedEpoch) {
+  uint8_t fraction = GrowthClock::decode(cs.sleepLevelRemainder);
+  if (!cs.frozen && !cs.starterPick && nowEpoch && cs.parkedEpoch && nowEpoch > cs.parkedEpoch) {
     uint32_t elapsed = (nowEpoch - cs.parkedEpoch) / 60UL;
-    if (cs.sleeping) {
-      uint8_t rem = cs.sleepLevelRemainder < SLEEP_PROGRESS_QUANTUM
-                      ? cs.sleepLevelRemainder : 0;
-      prog += (elapsed + rem) / SLEEP_PROGRESS_QUANTUM;
-    } else prog += elapsed;
+    if (elapsed > GROWTH_OFFLINE_LIMIT) elapsed = GROWTH_OFFLINE_LIMIT;
+    if (cs.speciesId == -1) {
+      uint32_t hatchWait = cs.ageMinutes < 3 ? 3 - cs.ageMinutes : 1;
+      elapsed = elapsed > hatchWait ? elapsed - hatchWait : 0;
+    }
+    GrowthClock::advance(prog, fraction, elapsed, cs.sleeping);
   }
   uint32_t lv = 1 + prog / MINUTES_PER_LEVEL;
   return lv > MAX_LEVEL ? MAX_LEVEL : (uint8_t)lv;
@@ -7592,7 +7603,6 @@ void spdTap(int16_t x, int16_t y) {
     spdCombo++;
     if (spdCombo > spdBestCombo) spdBestCombo = spdCombo;
     startTrainingFx(spdX, spdY, spdGold ? 3 : 2);
-    sfxPlay(spdGold ? SFX_MEDAL : SFX_TAP);
     spdSpawn();
   }
 }
@@ -7607,6 +7617,20 @@ static void drawLightningBolt(int cx, int cy, int scale, uint16_t color) {
                     cx - 7*scale, cy + 15*scale, color);
 }
 
+static void finishSpeed(uint32_t now) {
+  if (!spdOpen || spdOverUntil) return;
+  spdNewHi = (spdHits > pet.spdHi);
+  extras.beginBatch();
+  spdGain = pet.trainSpeed(spdHits);
+  bool rewardReady = spdHits > 0;
+  spdIvReward = grantTrainingIvBerry(rewardReady, spdIvRewardCount);
+  spdShinyBerryReward = grantTrainingShinyBerry(rewardReady);
+  extras.endBatch(false);
+  queueTrainingPersist();
+  sfxPlay(spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_PLAY);
+  spdOverUntil = now + 3500;
+}
+
 void renderSpeed() {
   uint32_t now = millis();
   drawTrainingBackdrop(currentSceneType(), now, 0.0f, 376);
@@ -7614,7 +7638,6 @@ void renderSpeed() {
   uint16_t ink = night ? UI_INK_NIGHT : UI_INK;
 
   if (spdOverUntil) {
-    if (now > spdOverUntil) { spdOpen = false; digiReact(DIGI_ANIM_TRAIN); return; }
     char b[32];
     snprintf(b, sizeof(b), "점수 %u", spdHits);
     gfx->setTextColor(ink);
@@ -7654,24 +7677,13 @@ void renderSpeed() {
       gfx->setTextColor(UI_BAR_WARN);
       uiDrawCenteredFit(rw, CX, 334, 390, 2, 1);
     }
+    gfx->setTextColor(ink);
+    uiDrawCenteredFit("터치해서 돌아가기", CX, 354, 290, 2, 1);
     gfx->flush();
     return;
   }
 
-  if (now >= spdUntil) {
-    spdNewHi = (spdHits > pet.spdHi);
-    extras.beginBatch();
-    spdGain = pet.trainSpeed(spdHits);
-    bool rewardReady = spdHits > 0;
-    spdIvReward = grantTrainingIvBerry(rewardReady, spdIvRewardCount);
-    spdShinyBerryReward = grantTrainingShinyBerry(rewardReady);
-    extras.endBatch(false);
-    queueTrainingPersist();
-    sfxPlay(spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_PLAY);
-    spdOverUntil = now + 3500;
-    gfx->flush();
-    return;
-  }
+
 
   if (now - spdBorn > spdLife()) {
     spdMisses++;
@@ -7956,11 +7968,8 @@ void renderPick() {
 static void returnFromPicker() {
   pickOpen = false;
   if (pickTrainer == PICK_LAN) lanOpen = true;
-  else if (pickTrainer == PICK_BOSS) bossOpen = true;
   else if (pickTrainer == PICK_WILD) wildOpen = true;
-  else if (pickTrainer == PICK_TOWER) towerOpen = true;
-  else if (pickTrainer == PICK_RIVAL) rivalOpen = true;
-  else { gymRegion = pickRegion; gymOpen = true; }
+  else openBattleHub();
 }
 
 void pickTap(int16_t x, int16_t y) {
@@ -8658,22 +8667,19 @@ void renderCardProgress() {
   uiSetCursor(CX - uiTextHalfWidth(lv, 4), 76);
   gfx->print(lv);
 
-  // Progress is shown in 1/5-awake-minute units so partial sleeping growth is
-  // visible too. Awake adds 5 units/min; sleep adds 1 unit/min.
-  uint8_t into = pet.levelClockMinutes() % MINUTES_PER_LEVEL;
-  uint8_t sleepRem = pet.sleepLevelRemainder < SLEEP_PROGRESS_QUANTUM
-                       ? pet.sleepLevelRemainder : 0;
-  const uint8_t finePerLevel = MINUTES_PER_LEVEL * SLEEP_PROGRESS_QUANTUM;
-  uint8_t fineInto = into * SLEEP_PROGRESS_QUANTUM + sleepRem;
+  // Use the same growth clock as live, offline and inactive-slot growth.
+  const uint16_t fineInto = GrowthClock::intoLevel(pet.levelClockMinutes(), pet.sleepLevelRemainder);
   int bx = 93, bw = 280, by = 132, bh = 20;
   gfx->fillRoundRect(bx, by, bw, bh, 6, UI_TRACK);
-  int fw = (bw - 4) * fineInto / finePerLevel;
+  int fw = (bw - 4) * fineInto / GrowthClock::perLevel;
   if (fw > 0) gfx->fillRoundRect(bx + 2, by + 2, fw, bh - 4, 5, UI_BAR_OK);
-  char nx[26];
-  uint8_t remain = pet.sleeping
-                     ? (uint8_t)((MINUTES_PER_LEVEL - into) * SLEEP_PROGRESS_QUANTUM - sleepRem)
-                     : (uint8_t)(MINUTES_PER_LEVEL - into);
-  snprintf(nx, sizeof(nx), T(S_NEXT_LVL_FMT), remain, pet.level() + 1);
+  char nx[40];
+  if (pet.level() >= MAX_LEVEL) snprintf(nx, sizeof(nx), "%s", "MAX Lv.100");
+  else if (pet.frozen) snprintf(nx, sizeof(nx), "%s", "성장 동결");
+  else {
+    unsigned remain = GrowthClock::minutesRemaining(pet.levelClockMinutes(), pet.sleepLevelRemainder, pet.sleeping);
+    snprintf(nx, sizeof(nx), T(S_NEXT_LVL_FMT), remain, (unsigned)pet.level() + 1);
+  }
   gfx->setTextColor(UI_INK);
   uiSetTextSize(2);
   uiSetCursor(CX - uiTextHalfWidth(nx, 2), 160);
@@ -8877,9 +8883,9 @@ void renderCard() {
 static void extraRewardLabel(char *out, size_t n, uint8_t kind, uint8_t id, uint8_t count) {
   if (!out || !n) return;
   if (kind == REWARD_TM) {
-    snprintf(out, n, "%s 기술머신 x%u", localizedTypeName(id), count);
+    snprintf(out, n, "기술머신 x%u", count);
   } else if (kind == REWARD_MAP) {
-    snprintf(out, n, "보물지도 조각 x%u", count);
+    snprintf(out, n, "경험치사탕 x%u", count);
   } else {
     snprintf(out, n, "%s x%u", extras.itemNameKo(id), count);
   }
@@ -8900,6 +8906,7 @@ static void drawPageNav(uint8_t page, uint8_t pages) {
 
 static const UiSprite4bpp *itemUiSprite(uint8_t id) {
   switch (id) {
+    case XITEM_EXP: return &ITEM_TRAIN; // reuse existing candy art until UI redesign
     case XITEM_TRAIN: return &ITEM_TRAIN;
     case XITEM_CARE: return &ITEM_CARE;
     case XITEM_IV: return &ITEM_IV;
@@ -8938,7 +8945,8 @@ static int bagRowQtyX(const char *cnt) { return bagRowBaseX() + BAG_ROW_W - 18 -
 static int bagRowTextX() { return bagRowBaseX() + 18; }
 
 void renderBag() {
-  const char *title = bagTab == 0 ? "육성 아이템" : "기술머신";
+  char tmTitle[48]; snprintf(tmTitle,sizeof(tmTitle),"기술머신 x%u",extras.totalTmCount());
+  const char *title = bagTab == 0 ? "육성 아이템" : tmTitle;
   uiGamePageBase(title, nullptr, bagTab == 0 ? C565(0x58,0x9f,0x72) : C565(0x62,0x8f,0xdc));
 
   if (bagCompactChoice) {
@@ -8996,7 +9004,7 @@ void renderBag() {
   if (bagTab == 0) {
     // v3.100.0 compact inventory: six useful consumables across two pages.
     const uint8_t page0[4] = { XITEM_TRAIN, XITEM_CARE, XITEM_IV, XITEM_GOLD_CROWN };
-    const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_COUNT, XITEM_COUNT };
+    const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_EXP, XITEM_COUNT };
     const uint8_t *ids = bagPage == 0 ? page0 : page1;
     for (uint8_t i=0;i<4;i++) {
       uint8_t id=ids[i];
@@ -9035,7 +9043,7 @@ void renderBag() {
       gfx->drawRoundRect(rx, y, BAG_ROW_W, BAG_ROW_H, 11, have ? col : UI_TRACK);
       drawInfoSprite(&UI_EXTRA_TM_DISC,rx+8,y+10);
       drawInfoSprite(UI_INFO_TYPES[t],rx+26,y+27);
-      char nm[64]; snprintf(nm, sizeof(nm), "%s 기술머신", localizedTypeName(t));
+      char nm[64]; snprintf(nm, sizeof(nm), "%s 기술 선택", localizedTypeName(t));
       gfx->setTextColor(have ? UI_INK : UI_TRACK);
       uiDrawLeftFit(nm, bagRowTextX()+32, y + 6, BAG_ROW_W - 118, 2, 1);
       uint8_t mv = extras.bestTmMove(pet, t);
@@ -9043,8 +9051,7 @@ void renderBag() {
       if (mv) snprintf(tmEffect, sizeof(tmEffect), "가르칠 기술: %s", localizedMoveName(mv));
       else snprintf(tmEffect, sizeof(tmEffect), "현재 배울 수 있는 기술 없음");
       uiDrawLeftFit(tmEffect, bagRowTextX()+32, y + 28, BAG_ROW_W - 118, 2, 1);
-      char cnt[8]; snprintf(cnt, sizeof(cnt), "x%u", extras.tmCount(t));
-      uiSetTextSize(2); uiSetCursor(bagRowQtyX(cnt), y + 13); gfx->print(cnt);
+
     }
     drawPageNav(bagPage, 5);
   }
@@ -9092,7 +9099,7 @@ void bagTap(int16_t x, int16_t y) {
     if (x < rx || x > rx + BAG_ROW_W || y < ry || y > ry + BAG_ROW_H) continue;
     if (bagTab == 0) {
       const uint8_t page0[4]={XITEM_TRAIN,XITEM_CARE,XITEM_IV,XITEM_GOLD_CROWN};
-      const uint8_t page1[4]={XITEM_SHINY,XITEM_SHINY_BERRY,XITEM_COUNT,XITEM_COUNT};
+      const uint8_t page1[4]={XITEM_SHINY,XITEM_SHINY_BERRY,XITEM_EXP,XITEM_COUNT};
       uint8_t id=(bagPage==0?page0:page1)[i];
       if(id>=XITEM_COUNT||!extras.itemCount(id)){sfxPlay(SFX_DENY);return;}
       if(id==XITEM_TRAIN){bagCompactChoice=1;sfxPlay(SFX_TAP);return;}
@@ -9179,14 +9186,13 @@ void renderRandomEvent() {
   gfx->setTextColor(UI_INK);
   uiDrawCenteredFit(extras.eventTextKo(), CX, 202, 310, 2, 1);
   gfx->setTextColor(UI_TRACK);
-  uiDrawCenteredFit("어떻게 할까요?", CX, 242, 220, 1, 1);
+  char reward[80]; extraRewardLabel(reward,sizeof(reward),extras.eventRewardKind(),extras.eventRewardId(),extras.eventRewardCount());
+  uiDrawCenteredFit(reward,CX,242,280,1,1);
 
   const char *a = extras.eventChoiceKo(0);
-  const char *b = extras.eventChoiceKo(1);
   gfx->fillRoundRect(92,270,282,44,12,UI_BAR_OK);
   gfx->setTextColor(UI_WHITE); uiDrawCenteredFit(a,CX,282,250,2,1);
-  gfx->fillRoundRect(92,326,282,44,12,C565(0x68,0x78,0xa8));
-  gfx->setTextColor(UI_WHITE); uiDrawCenteredFit(b,CX,338,250,2,1);
+
   gfx->flush();
 }
 
@@ -9204,22 +9210,7 @@ static int careSlotDex(uint8_t slot) {
 }
 
 static uint8_t careSnapshotLevel(const CareSnapshot &cs, uint32_t nowEpoch) {
-  uint32_t prog = cs.levelMinutes == LEVEL_MINUTES_UNSET
-                    ? Pet::migrateLegacyLevelMinutes(cs.ageMinutes) : cs.levelMinutes;
-  // Estimate inactive-slot growth with the same rates as the real restore path:
-  // awake = 1 levelMinute/real minute, sleep = 1 levelMinute/5 real minutes.
-  if (!cs.frozen && nowEpoch && cs.parkedEpoch && nowEpoch > cs.parkedEpoch) {
-    uint32_t elapsed = (nowEpoch - cs.parkedEpoch) / 60UL;
-    if (cs.sleeping) {
-      uint8_t rem = cs.sleepLevelRemainder < SLEEP_PROGRESS_QUANTUM
-                      ? cs.sleepLevelRemainder : 0;
-      prog += (elapsed + rem) / SLEEP_PROGRESS_QUANTUM;
-    } else {
-      prog += elapsed;
-    }
-  }
-  uint32_t lv = 1 + prog / MINUTES_PER_LEVEL;
-  return lv > MAX_LEVEL ? MAX_LEVEL : (uint8_t)lv;
+  return careSummaryLevel(cs, nowEpoch);
 }
 
 static uint16_t careCalcStat(uint8_t base, uint8_t iv, uint8_t lvl, uint8_t tr) {
@@ -9334,8 +9325,7 @@ struct AdventureButton {
 };
 
 enum AdventureAction : uint8_t {
-  ADVENTURE_WILD, ADVENTURE_GYM, ADVENTURE_EXPLORE, ADVENTURE_CHALLENGES,
-  ADVENTURE_BOSS, ADVENTURE_TOWER, ADVENTURE_RIVAL
+  ADVENTURE_WILD, ADVENTURE_EXPLORE, ADVENTURE_CHALLENGES
 };
 
 struct AdventureEntry {
@@ -9348,20 +9338,32 @@ struct AdventureEntry {
 static constexpr uint16_t ADVENTURE_ACCENT = C565(0x62, 0x8f, 0xdc);
 static constexpr AdventureButton ADVENTURE_BACK = {128, 386, 210, 42};
 static const AdventureEntry ADVENTURE_MAIN[] = {
-  {ADVENTURE_WILD, "야생 대면", &UI_INFO_HUB_WILD, UI_BAR_OK},
-  {ADVENTURE_GYM, "체육관", &UI_INFO_HUB_GYM, ADVENTURE_ACCENT},
-  {ADVENTURE_EXPLORE, "탐험·보물", nullptr, UI_BAR_OK},
-  {ADVENTURE_CHALLENGES, "추가 도전", &UI_INFO_HUB_BOSS, ADVENTURE_ACCENT}
+  {ADVENTURE_WILD, "일반 배틀", &UI_INFO_HUB_WILD, UI_BAR_OK},
+  {ADVENTURE_CHALLENGES, "도전 배틀", &UI_INFO_HUB_GYM, ADVENTURE_ACCENT},
+  {ADVENTURE_EXPLORE, "탐험", nullptr, UI_BAR_OK}
 };
-static const AdventureEntry ADVENTURE_EXTRA[] = {
-  {ADVENTURE_BOSS, "타입 보스", &UI_INFO_HUB_BOSS, UI_BAR_BAD},
-  {ADVENTURE_TOWER, "배틀 타워", &UI_INFO_HUB_TOWER, UI_BAR_WARN},
-  {ADVENTURE_RIVAL, "라이벌 트레이너", &UI_INFO_HUB_RIVAL, ADVENTURE_ACCENT}
-};
+static uint8_t adventureEntryCount() { return sizeof(ADVENTURE_MAIN)/sizeof(ADVENTURE_MAIN[0]); }
 
-static uint8_t adventureEntryCount() {
-  return battleHubChallenges ? sizeof(ADVENTURE_EXTRA) / sizeof(ADVENTURE_EXTRA[0])
-                             : sizeof(ADVENTURE_MAIN) / sizeof(ADVENTURE_MAIN[0]);
+struct ChallengeRoute { uint8_t mode, region, trainer; bool hard; };
+static ChallengeRoute nextChallenge() {
+  const uint32_t stage=(uint32_t)extras.challengeStage()+1;
+  if(stage%5==0 && localRosterAvailable()>=3) return {PICK_BOSS,0,0,false};
+  if(stage%3==0 && extras.rivalReady(pet) && localRosterAvailable()) return {PICK_RIVAL,0,0,false};
+  for(uint8_t hard=0;hard<2;++hard)
+    for(uint8_t region=0;region<GYM_REGIONS;++region)
+      for(uint8_t trainer=0;trainer<TRAINER_COUNT;++trainer)
+        if(!pet.hasBadge(region,trainer,hard!=0)) return {trainer,region,trainer,hard!=0};
+  return {PICK_TOWER,0,0,false};
+}
+static void startUnifiedChallenge() {
+  if(!localRosterAvailable() || pet.ceremony!=CER_NONE) {sfxPlay(SFX_DENY);openBattleHub();return;}
+  ChallengeRoute c=nextChallenge();
+  if(c.mode==PICK_BOSS) {openLocalBattlePicker(PICK_BOSS,3);return;}
+  if(c.mode==PICK_RIVAL) {if(extras.rivalSpecial()==RIVSPEC_GIFT) extras.claimRivalGift(); else extras.dismissRivalSpecial();openLocalBattlePicker(PICK_RIVAL,3);return;}
+  if(c.mode==PICK_TOWER) {openLocalBattlePicker(PICK_TOWER,TRAINER_TEAM_MAX);return;}
+  pickRegion=c.region; gymRegion=c.region; gymHard=c.hard;
+  openLocalBattlePicker(c.trainer,squadCapForRegion(c.region,c.trainer,c.hard));
+  pickHard=c.hard;
 }
 
 static AdventureButton adventureEntryButton(uint8_t row);
@@ -9371,17 +9373,16 @@ static AdventureButton adventureEntryButton(uint8_t row) {
 
 static void openBattleHub(bool challenges) {
   battleHubOpen = true;
-  battleHubChallenges = challenges;
+  (void)challenges; battleHubChallenges = false;
 }
 
 static void backBattleHub() {
-  if (battleHubChallenges) battleHubChallenges = false;
-  else battleHubOpen = false;
+  battleHubOpen = false; battleHubChallenges = false;
 }
 
 void renderBattleHub() {
-  uiGamePageBase(battleHubChallenges ? "추가 도전" : "모험", nullptr, ADVENTURE_ACCENT);
-  const AdventureEntry *entries = battleHubChallenges ? ADVENTURE_EXTRA : ADVENTURE_MAIN;
+  uiGamePageBase("모험", nullptr, ADVENTURE_ACCENT);
+  const AdventureEntry *entries = ADVENTURE_MAIN;
   for (uint8_t i = 0; i < adventureEntryCount(); ++i) {
     const AdventureEntry &entry = entries[i];
     const AdventureButton card = adventureEntryButton(i);
@@ -9393,33 +9394,27 @@ void renderBattleHub() {
 
     char detail[48] = {};
     switch (entry.action) {
-      case ADVENTURE_GYM:
-        snprintf(detail, sizeof(detail), "배지 %u", pet.badgeCount(gymHard));
+      case ADVENTURE_CHALLENGES: {
+        ChallengeRoute c=nextChallenge();
+        const char *kind=c.mode==PICK_BOSS?"보스":c.mode==PICK_RIVAL?"라이벌":c.mode==PICK_TOWER?"연전":"체육관";
+        snprintf(detail,sizeof(detail),"%lu단계 %s",(unsigned long)extras.challengeStage()+1,kind);
         break;
+      }
       case ADVENTURE_EXPLORE:
-        if (extras.explorationReady() || extras.treasureRewardReady())
+        if (extras.explorationReady())
           snprintf(detail, sizeof(detail), "보상 받기");
         else if (extras.explorationActive())
           snprintf(detail, sizeof(detail), "탐험 중");
         break;
-      case ADVENTURE_BOSS:
-        snprintf(detail, sizeof(detail), "%s", localizedTypeName(extras.bossType(pet)));
-        break;
-      case ADVENTURE_TOWER:
-        snprintf(detail, sizeof(detail), "%u연승", extras.towerStreak());
-        break;
-      case ADVENTURE_RIVAL: {
-        const uint16_t minutes = extras.rivalMinutesLeft(pet);
-        if (minutes) snprintf(detail, sizeof(detail), "%u분 후", minutes);
-        break;
-      }
       default:
         break;
     }
     gfx->setTextColor(UI_INK);
-    uiDrawLeftFit(detail, card.x + 242, card.y + 21, 90, 1, 1);
+    uiDrawLeftFit(detail, card.x + 225, card.y + 21, 105, 1, 1);
   }
-  ADVENTURE_BACK.draw(battleHubChallenges ? "모험으로" : "닫기", ADVENTURE_ACCENT);
+  gfx->setTextColor(UI_INK); char streak[64]; snprintf(streak,sizeof(streak),"현재 %u연승 · 최고 %u연승",extras.towerStreak(),extras.towerBest());
+  uiDrawCenteredFit(streak,CX,325,290,1,1);
+  ADVENTURE_BACK.draw("닫기", ADVENTURE_ACCENT);
   gfx->flush();
 }
 
@@ -9429,7 +9424,7 @@ void battleHubTap(int16_t x, int16_t y) {
     sfxPlay(SFX_TAP);
     return;
   }
-  const AdventureEntry *entries = battleHubChallenges ? ADVENTURE_EXTRA : ADVENTURE_MAIN;
+  const AdventureEntry *entries = ADVENTURE_MAIN;
   for (uint8_t i = 0; i < adventureEntryCount(); ++i) {
     if (!adventureEntryButton(i).contains(x, y)) continue;
     battleHubOpen = false;
@@ -9438,21 +9433,14 @@ void battleHubTap(int16_t x, int16_t y) {
         wildOpen = true;
         wildMode = 0;
         break;
-      case ADVENTURE_GYM:
-        gymOpen = gymPick = true;
-        gymPage = rpickPage = 0;
-        break;
       case ADVENTURE_EXPLORE:
         exploreOpen = true;
         exploreChoosingType = false;
         explorePage = 0;
         break;
       case ADVENTURE_CHALLENGES:
-        openBattleHub(true);
+        startUnifiedChallenge();
         break;
-      case ADVENTURE_BOSS: bossOpen = true; break;
-      case ADVENTURE_TOWER: towerOpen = true; break;
-      case ADVENTURE_RIVAL: rivalOpen = true; break;
     }
     sfxPlay(SFX_TAP);
     return;
@@ -9660,167 +9648,52 @@ void startWildBattle(int16_t dex,uint8_t lvl){
   battleOpen=true;wildOpen=false;
 }
 
-static constexpr AdventureButton EXPLORE_START = {82, 154, 188, 43};
-static constexpr AdventureButton EXPLORE_TYPES = {277, 154, 107, 43};
-static constexpr AdventureButton EXPLORE_COLLECT = {119, 154, 228, 43};
-static constexpr AdventureButton EXPLORE_PREVIOUS = {113, 334, 60, 40};
-static constexpr AdventureButton EXPLORE_NEXT = {293, 334, 60, 40};
-static constexpr AdventureButton TREASURE_COLLECT = {119, 309, 228, 43};
-static constexpr AdventureButton TREASURE_CHESTS[] = {
-  {84, 304, 92, 43}, {187, 304, 92, 43}, {290, 304, 92, 43}
-};
+static constexpr AdventureButton EXPLORE_COLLECT = {119, 204, 228, 43};
 
 static void backExplore() {
-  if (exploreChoosingType) exploreChoosingType = false;
-  else {
-    exploreOpen = false;
-    openBattleHub();
-  }
+  exploreChoosingType=false; exploreOpen=false; openBattleHub();
 }
 
-static AdventureButton exploreTypeButton(uint8_t row);
-static AdventureButton exploreTypeButton(uint8_t row) {
-  return {78, 84 + 40 * row, 310, 35};
-}
-
+static AdventureButton exploreRegionButton(uint8_t row) { return {62,94+67*row,342,56}; }
 static void renderExploreTypes() {
-  uiGamePageBase("탐험 지역", nullptr, UI_BAR_OK);
-  const uint8_t preferred = creatureType1(pet.speciesId);
-  for (uint8_t i = 0; i < 6; ++i) {
-    const uint8_t type = explorePage * 6 + i;
-    if (type >= TYPE_COUNT) break;
-    const AdventureButton card = exploreTypeButton(i);
-    uiGameCard(card.x, card.y, card.w, card.h, typeColor(type), type == preferred);
-    drawInfoSprite(UI_INFO_TYPES[type], card.x + 19, card.y + 8);
-    gfx->setTextColor(UI_INK);
-    uiDrawLeftFit(localizedTypeName(type), card.x + 49, card.y + 8, 158, 2, 1);
-    if (type == preferred) uiDrawLeftFit("동료 타입", card.x + 222, card.y + 12, 76, 1, 1);
-  }
-  EXPLORE_PREVIOUS.draw("<", UI_BAR_OK);
-  EXPLORE_NEXT.draw(">", UI_BAR_OK);
-  char page[12];
-  snprintf(page, sizeof(page), "%u / 3", explorePage + 1);
-  gfx->setTextColor(UI_INK);
-  uiDrawCenteredFit(page, CX, 345, 110, 2, 1);
-  ADVENTURE_BACK.draw("뒤로", UI_BAR_OK);
-  gfx->flush();
+  uiGamePageBase("탐험 지역",nullptr,UI_BAR_OK);
+  static const char *const labels[]={"숲 · 15분", "동굴 · 30분", "유적 · 60분"};
+  for(uint8_t i=0;i<3;++i) exploreRegionButton(i).draw(labels[i],UI_BAR_OK);
+  gfx->setTextColor(UI_INK); uiDrawCenteredFit("경험치사탕 1~3개 + 추가 보상 기회",CX,326,310,1,1);
+  ADVENTURE_BACK.draw("모험으로",UI_BAR_OK); gfx->flush();
 }
-
 void renderExplore() {
-  if (exploreChoosingType) {
-    renderExploreTypes();
-    return;
-  }
-  uiGamePageBase("탐험·보물", nullptr, UI_BAR_OK);
-
-  uiGameCard(62, 86, 342, 124, UI_BAR_OK, false);
-  gfx->setTextColor(UI_INK);
-  uiDrawLeftFit("탐험", 83, 98, 105, 2, 1);
-  char detail[78];
-  if (extras.explorationReady()) {
-    extraRewardLabel(detail, sizeof(detail), extras.explorationRewardKind(),
-                     extras.explorationRewardId(), extras.explorationRewardCount());
-    uiDrawCenteredFit(detail, CX, 127, 290, 2, 1);
-    EXPLORE_COLLECT.draw("탐험 보상 받기", UI_BAR_OK);
-  } else if (extras.explorationActive()) {
-    snprintf(detail, sizeof(detail), "%s 지역 · 약 %u분 남음",
-             localizedTypeName(extras.explorationType()), extras.explorationMinutesLeft(pet));
-    uiDrawCenteredFit(detail, CX, 146, 296, 2, 1);
-  } else if (isCreatureId(pet.speciesId)) {
-    snprintf(detail, sizeof(detail), "현재 날씨 · %s", extras.weatherNameKo(extras.weatherId(pet)));
-    uiDrawCenteredFit(detail, CX, 128, 288, 1, 1);
-    snprintf(detail, sizeof(detail), "%s 탐험 시작", localizedTypeName(creatureType1(pet.speciesId)));
-    EXPLORE_START.draw(detail, UI_BAR_OK);
-    EXPLORE_TYPES.draw("다른 타입", UI_BAR_OK);
-  } else {
-    uiDrawCenteredFit("부화 후 탐험할 수 있어요", CX, 146, 296, 2, 1);
-  }
-
-  uiGameCard(62, 222, 342, 145, UI_BAR_WARN, false);
-  if (extras.treasureRewardReady()) drawTreasureRevealFx(125, 281);
-  gfx->setTextColor(UI_INK);
-  uiDrawLeftFit("보물상자", 83, 232, 143, 2, 1);
-  snprintf(detail, sizeof(detail), "지도 조각 %u개", extras.mapPieces());
-  uiDrawLeftFit(detail, 278, 238, 109, 1, 1);
-  if (extras.treasureRewardReady()) {
-    const UiSprite4bpp *chest = (uiFxActive(treasureFxUntil, millis()) && ((millis() / 150) & 1))
-                              ? &CHEST_BURST : &CHEST_OPEN;
-    drawUiSprite4bpp(chest, 113, 266, 1);
-    extraRewardLabel(detail, sizeof(detail), extras.treasureRewardKind(),
-                     extras.treasureRewardId(), extras.treasureRewardCount());
-    uiDrawCenteredFit(detail, 269, 273, 218, 2, 1);
-    TREASURE_COLLECT.draw("보물 받기", UI_BAR_WARN);
-  } else if (extras.treasureChoosing() || extras.mapComplete()) {
-    uiDrawCenteredFit(extras.treasureChoosing() ? "열어 볼 상자를 고르세요" : "상자를 열면 지도 조각 3개를 사용해요",
-                      CX, 270, 290, 1, 1);
-    static const char *const labels[] = { "성장", "반짝", "기술" };
-    static const UiSprite4bpp *const chests[] = { &CHEST_GROWTH, &CHEST_SHINY, &CHEST_TECH };
-    for (uint8_t i = 0; i < 3; ++i) {
-      const AdventureButton card = TREASURE_CHESTS[i];
-      uiGameCard(card.x, card.y, card.w, card.h, UI_BAR_WARN, true);
-      drawUiSprite4bpp(chests[i], card.x + 14, card.y + 9, 1);
-      gfx->setTextColor(UI_INK);
-      uiDrawLeftFit(labels[i], card.x + 44, card.y + 12, 42, 2, 1);
+  if (!extras.explorationReady() && !extras.explorationActive() && isCreatureId(pet.speciesId)) {renderExploreTypes();return;}
+  uiGamePageBase("탐험",nullptr,UI_BAR_OK);
+  uiGameCard(62,86,342,200,UI_BAR_OK,false); gfx->setTextColor(UI_INK);
+  char detail[96];
+  if(extras.explorationReady()) {
+    extraRewardLabel(detail,sizeof(detail),extras.explorationRewardKind(),extras.explorationRewardId(),extras.explorationRewardCount());
+    uiDrawCenteredFit(detail,CX,125,290,2,1);
+    if(extras.explorationRewardKind()!=REWARD_ITEM || extras.explorationRewardId()!=XITEM_EXP) {
+      snprintf(detail,sizeof(detail),"경험치사탕 +%u",1+extras.explorationType());
+      uiDrawCenteredFit(detail,CX,158,290,1,1);
     }
-  } else {
-    drawUiSprite4bpp(&EVENT_MAP, CX - 12, 265, 1);
-    uiDrawCenteredFit("지도 조각 3개로 열 수 있어요", CX, 314, 288, 2, 1);
-  }
-  ADVENTURE_BACK.draw("모험으로", UI_BAR_OK);
-  gfx->flush();
+    EXPLORE_COLLECT.draw("보상 받기",UI_BAR_OK);
+  } else if(extras.explorationActive()) {
+    snprintf(detail,sizeof(detail),"%s 탐험 · 약 %u분 남음",extras.explorationRegionKo(extras.explorationType()),extras.explorationMinutesLeft(pet));
+    uiDrawCenteredFit(detail,CX,146,296,2,1);
+    uiDrawCenteredFit("다른 육성을 계속할 수 있어요",CX,205,290,1,1);
+  } else uiDrawCenteredFit("부화 후 탐험할 수 있어요",CX,146,296,2,1);
+  ADVENTURE_BACK.draw("모험으로",UI_BAR_OK); gfx->flush();
 }
-
-void exploreTap(int16_t x, int16_t y) {
-  if (ADVENTURE_BACK.contains(x, y)) {
-    backExplore();
-    sfxPlay(SFX_TAP);
-    return;
-  }
+void exploreTap(int16_t x,int16_t y) {
+  if(ADVENTURE_BACK.contains(x,y)) {backExplore();sfxPlay(SFX_TAP);return;}
   extras.updateExploration(pet);
-  if (exploreChoosingType) {
-    if (EXPLORE_PREVIOUS.contains(x, y) || EXPLORE_NEXT.contains(x, y)) {
-      explorePage = (uint8_t)((explorePage + (EXPLORE_PREVIOUS.contains(x, y) ? 2 : 1)) % 3);
-      sfxPlay(SFX_TAP);
-      return;
-    }
-    for (uint8_t i = 0; i < 6; ++i) {
-      const uint8_t type = explorePage * 6 + i;
-      if (type >= TYPE_COUNT || !exploreTypeButton(i).contains(x, y)) continue;
-      const bool started = extras.startExploration(type, pet);
-      if (started) exploreChoosingType = false;
-      sfxPlay(started ? SFX_TAP : SFX_DENY);
-      return;
-    }
+  if(extras.explorationReady()) {
+    if(EXPLORE_COLLECT.contains(x,y)) sfxPlay(extras.claimExploration(pet)?SFX_MEDAL:SFX_DENY);
     return;
   }
-  if (extras.explorationReady()) {
-    if (EXPLORE_COLLECT.contains(x, y)) {
-      sfxPlay(extras.claimExploration(pet) ? SFX_MEDAL : SFX_DENY);
-      return;
-    }
-  } else if (!extras.explorationActive() && isCreatureId(pet.speciesId)) {
-    if (EXPLORE_START.contains(x, y)) {
-      sfxPlay(extras.startExploration(creatureType1(pet.speciesId), pet) ? SFX_TAP : SFX_DENY);
-      return;
-    }
-    if (EXPLORE_TYPES.contains(x, y)) {
-      exploreChoosingType = true;
-      explorePage = creatureType1(pet.speciesId) / 6;
-      sfxPlay(SFX_TAP);
-      return;
-    }
-  }
-  if (extras.treasureRewardReady()) {
-    if (TREASURE_COLLECT.contains(x, y)) sfxPlay(extras.claimTreasure() ? SFX_MEDAL : SFX_DENY);
-  } else if (extras.treasureChoosing() || extras.mapComplete()) {
-    for (uint8_t i = 0; i < 3; ++i) {
-      if (!TREASURE_CHESTS[i].contains(x, y)) continue;
-      if (extras.chooseTreasureChest(i, pet)) {
-        startTreasureFx(i);
-        sfxPlay(SFX_MEDAL);
-      } else sfxPlay(SFX_DENY);
-      return;
-    }
+  if(extras.explorationActive()) return;
+  for(uint8_t i=0;i<3;++i) if(exploreRegionButton(i).contains(x,y)) {
+    bool ok=extras.startExploration(i,pet); sfxPlay(ok?SFX_TAP:SFX_DENY);
+    if(ok) {exploreOpen=false;exploreChoosingType=false;battleHubOpen=false;}
+    return;
   }
 }
 
@@ -10089,22 +9962,54 @@ static uint16_t digiShinyColor565(uint16_t c,uint16_t spriteId){
   nb=(uint8_t)min(63,(int)nb+2);
   return (uint16_t)(((uint16_t)(nr>>1)<<11)|((uint16_t)ng<<5)|(uint16_t)(nb>>1));
 }
+// Three bounded PSRAM entries: home and both battle actors. When PSRAM
+// allocation fails, use the existing single-frame buffer without crashing.
+struct DigiSpriteCacheEntry {
+  int16_t id=-1;
+  uint32_t used=0,retryAt=0;
+  bool valid=false;
+  DigiSpriteHeader header;
+  uint8_t *data=nullptr;
+};
+static DigiSpriteCacheEntry digiCache[3];
+static uint32_t digiCacheUse=0;
+static DigiSpriteCacheEntry &digiCacheFor(uint16_t id);
+static DigiSpriteCacheEntry &digiCacheFor(uint16_t id){
+  for(auto &e:digiCache)if(e.id==(int16_t)id){e.used=++digiCacheUse;return e;}
+  DigiSpriteCacheEntry *e=&digiCache[0];
+  for(auto &x:digiCache)if(x.id<0 || (e->id>=0 && x.used<e->used))e=&x;
+  free(e->data);e->data=nullptr;e->id=id;e->used=++digiCacheUse;e->valid=false;e->retryAt=millis();return *e;
+}
 static bool loadDigiSprite(uint16_t id,uint8_t wantedFrame) {
+  if(id>=DIGI_SPECIES_COUNT)return false;
   if (digiLoaded == id && digiLoadedFrame == wantedFrame) return true;
-  digiLoaded = -1; digiSpriteW = digiSpriteH = 0;
-  char path[32]; snprintf(path,sizeof(path),"/digimon/d%03u.dgi",id);
-  File f=SD_MMC.open(path,FILE_READ);
-  if(!f)return false;
-  uint8_t h[10]; if(f.read(h,sizeof(h))!=(int)sizeof(h)){f.close();return false;}
-  bool dgi1=!memcmp(h,"DGI1",4),dgi2=!memcmp(h,"DGI2",4),dgi3=!memcmp(h,"DGI3",4);
-  if((!dgi1&&!dgi2&&!dgi3)||(dgi1&&h[7]!=3)||(dgi2&&h[7]!=15)||(dgi3&&h[7]!=3&&h[7]!=15)||h[4]!=(uint8_t)id){f.close();return false;}
-  uint8_t w=h[8],hh=h[9];
-  if(!((w==16&&hh==16)||(w==48&&hh==48))){f.close();return false;}
-  uint8_t frame=wantedFrame%h[7];
-  size_t frameBytes=(size_t)w*hh*sizeof(uint16_t);
-  size_t expected=10+(size_t)h[7]*frameBytes;
-  if(f.size()!=expected||!f.seek(10+(size_t)frame*frameBytes)||f.read((uint8_t*)digiPixels,frameBytes)!=(int)frameBytes){f.close();return false;}
-  f.close();digiSpriteW=w;digiSpriteH=hh;digiFrameCount=h[7];digiAnimated=dgi2||dgi3;digiTransparent=dgi3?0x0001:0x0000;digiLoaded=id;digiLoadedFrame=frame;return true;
+  digiLoaded=-1;digiSpriteW=digiSpriteH=digiFrameCount=0;
+  auto &e=digiCacheFor(id);
+  uint32_t now=millis();
+  if(!e.valid && (int32_t)(now-e.retryAt)<0)return false;
+  if(!e.valid || !e.data){
+    // Failed or missing files are retried at most once per five seconds.
+    e.valid=false;e.retryAt=now+5000UL;
+    char path[32];snprintf(path,sizeof(path),"/digimon/d%03u.dgi",id);
+    File f=SD_MMC.open(path,FILE_READ);
+    if(!f)return false;
+    uint8_t h[11];size_t n=f.read(h,sizeof(h));
+    const auto &species=DIGI_SPECIES[id];
+    if(!parseDigiSpriteHeader(h,n,f.size(),id,species.version,species.stage,e.header)){f.close();return false;}
+    size_t bytes=e.header.frameBytes();size_t total=bytes*e.header.frames;
+    if(!f.seek(e.header.offset)){f.close();return false;}
+    e.data=(uint8_t*)ps_malloc(total);
+    if(e.data && f.read(e.data,total)!=total){free(e.data);e.data=nullptr;f.close();return false;}
+    if(!e.data){
+      uint8_t frame=digiResolveFrame(wantedFrame,e.header.frames);
+      if(!f.seek(e.header.offset+frame*bytes)||f.read((uint8_t*)digiPixels,bytes)!=bytes){f.close();return false;}
+    }
+    f.close();e.valid=true;
+  }
+  const auto &h=e.header;
+  if(e.data)memcpy(digiPixels,e.data+digiResolveFrame(wantedFrame,h.frames)*h.frameBytes(),h.frameBytes());
+  digiSpriteW=h.w;digiSpriteH=h.h;digiFrameCount=h.frames;digiAnimated=h.frames==15;
+  digiTransparent=h.transparent;digiLoaded=id;digiLoadedFrame=wantedFrame;return true;
 }
 static void drawDigiMissingGlyph(int centerX,int groundY,int scale,bool label){
   // Shared no-sprite fallback used by profile, battle, ceremony and evolution.
@@ -10166,35 +10071,22 @@ static void drawDigiListIcon(uint16_t dex, bool shiny, uint8_t slot, int x, int 
   }
 }
 
+static void invalidateDigiSpriteCaches(){
+  for(auto &e:digiCache){free(e.data);e.data=nullptr;e.id=-1;e.valid=false;}
+  digiLoaded=-1;digiLoadedFrame=-1;
+  for(auto &e:digiThumbCache)e.attempted=false;
+  for(int i=0;i<2;++i){btlDigiFor[i]=-1;btlDigiFrame[i]=-1;}
+}
 static bool loadBattleDigi(uint8_t who,uint16_t id,uint8_t wantedFrame){
   if(who>1)return false;
   if(btlDigiFor[who]==id&&btlDigiFrame[who]==(int8_t)wantedFrame)return true;
-
-  char path[32];
-  snprintf(path,sizeof(path),"/digimon/d%03u.dgi",id);
-  File f=SD_MMC.open(path,FILE_READ);
-  if(!f)return false;
-
-  uint8_t h[10];
-  if(f.read(h,10)!=10){f.close();return false;}
-  bool old=!memcmp(h,"DGI1",4)||!memcmp(h,"DGI2",4),v3=!memcmp(h,"DGI3",4);
-  size_t bytes=48*48*2;
-  if((!old&&!v3)||h[4]!=(uint8_t)id||h[8]!=48||h[9]!=48||!h[7]||
-     f.size()!=10+(size_t)h[7]*bytes){
-    f.close();return false;
-  }
-
-  uint8_t frame=wantedFrame%h[7];
-  if(!f.seek(10+(size_t)frame*bytes)||
-     f.read((uint8_t*)btlDigiPixels[who],bytes)!=(int)bytes){
-    f.close();return false;
-  }
-  f.close();
-
-  btlDigiFor[who]=id;
-  btlDigiFrame[who]=wantedFrame;
-  btlDigiTransparent[who]=v3?0x0001:0;
-  return true;
+  if(!loadDigiSprite(id,wantedFrame))return false;
+  // Legacy 16x16 sources are nearest-neighbor expanded into the existing
+  // 48x48 battle buffer; the AMOLED layout and draw scale do not change.
+  for(int y=0;y<48;++y)for(int x=0;x<48;++x)
+    btlDigiPixels[who][y*48+x]=digiPixels[(y*digiSpriteH/48)*digiSpriteW+x*digiSpriteW/48];
+  btlDigiFor[who]=id;btlDigiFrame[who]=wantedFrame;
+  btlDigiTransparent[who]=digiTransparent;return true;
 }
 static const char *digiStageName(uint8_t s){static const char*const n[]={"유년기 I","유년기 II","성장기","성숙기","완전체","궁극체"};return s<6?n[s]:"?";}
 static uint16_t digiLocalIndex(uint16_t id){uint16_t n=0;if(id>=DIGI_SPECIES_COUNT)return 0;for(uint16_t i=0;i<id;i++)if(DIGI_SPECIES[i].version==DIGI_SPECIES[id].version)n++;return n+1;}
@@ -10289,7 +10181,7 @@ static void drawDigiSprite() {
     homeRest(now);
     frame=digiMotionFrame(DIGI_MOTION_POSE,now);
   }else{
-    if(now>beh.until)digiBehNext();
+    if((int32_t)(now-beh.until)>=0)digiBehNext();
 
     if(beh.mode==1){
       bool walking=homeWalkStep(now);
@@ -10317,7 +10209,7 @@ static void drawDigiSprite() {
   // Legacy 3-frame DGI1/DGI3 packs remain readable. Their old simple looping
   // fallback is preserved rather than forcing 15-frame action numbers on them.
   if(digiFrameCount<15){
-    frame=(now/420u)%digiFrameCount;
+    frame=(mood==MOOD_SLEEPING || mood==MOOD_EATING || mood==MOOD_SAD) ? 0 : frame%3;
     if(!loadDigiSprite(spriteId,frame))return;
     if(beh.mode!=1){x=(int16_t)beh.x;flip=beh.faceRight;}
   }
@@ -10510,7 +10402,6 @@ void vitalityTap(int16_t x, int16_t y) {
     hpScore += hpFeedback;
     startTrainingFx(CX, CY, hpFeedback);
   }
-  sfxPlay(hpFeedback == 3 ? SFX_MEDAL : hpFeedback == 2 ? SFX_LEVEL : hpFeedback == 1 ? SFX_PLAY : SFX_DENY);
   hpRound++;
   hpFeedbackUntil = now + 480UL;
   hpRoundStarted = now;
@@ -10521,7 +10412,6 @@ void renderVitality() {
   uint32_t now = millis();
   drawGaugeBackdrop(currentSceneType());
   if (hpOverUntil) {
-    if (now > hpOverUntil) { hpOpen = false; digiReact(DIGI_ANIM_TRAIN); return; }
     gfx->fillRoundRect(62, 82, 342, 300, 24, UI_WHITE);
     gfx->drawRoundRect(62, 82, 342, 300, 24, UI_INK);
     gfx->setTextColor(UI_INK); uiSetTextSize(3);
@@ -10560,6 +10450,13 @@ void renderVitality() {
   uiDrawCenteredFit(hint,CX,388,360,2,1);
   drawTrainingFx();
   gfx->flush();
+}
+
+// Gameplay completion is independent of rendering (including screen-off).
+static void updateTrainingState(uint32_t now) {
+  if (gameOpen && !gameOverUntil) stepDefenseGauge(now);
+  if (sackOpen && !sackOverUntil && (int32_t)(now - sackUntil) >= 0) finishSack(now);
+  if (spdOpen && !spdOverUntil && (int32_t)(now - spdUntil) >= 0) finishSpeed(now);
 }
 
 // ---------- training submenu (5th icon) ----------
@@ -12225,12 +12122,13 @@ void drawPetPMD() {
     beh.until=now+900;
   } else {
     if ((int32_t)(now-beh.until)>=0) behNext();
+    if (beh.mode==1 && !pmd.has(PMD_WALKL) && !pmd.has(PMD_WALKR)) homeRest(now);
     if (beh.mode==1 && homeWalkStep(now)) {
       uint8_t wanted=beh.faceRight?PMD_WALKR:PMD_WALKL;
       uint8_t opposite=beh.faceRight?PMD_WALKL:PMD_WALKR;
       if (pmd.has(wanted)) act=wanted;
       else if (pmd.has(opposite)) { act=opposite; mirror=true; }
-      // No directional asset: move using idle, never pretend to have walk art.
+      // Directional art is required; otherwise remain in place.
       ground=true;
     } else if (beh.mode==2 && pmd.has(beh.act)) {
       act=beh.act; loop=false;

@@ -9,19 +9,8 @@
 // 1 tick = 1 minuto de juego. Baja este valor para probar mas rapido
 // (p. ej. 5000UL = las estadisticas caen 12x mas rapido).
 #define PET_TICK_MS 60000UL
-// v3.57.5 growth tempo: awake pets gain 1 level every 2 real minutes, while
-// sleeping pets keep growing at the gentler old-life pace of 1 level / 10 min.
-// levelMinutes stays in "awake-minute equivalents" so existing v3.57.4 saves
-// preserve their visible level. Five sleeping minutes earn one levelMinute.
-#define MINUTES_PER_LEVEL 2
-#define SLEEP_MINUTES_PER_LEVEL 10
-#define SLEEP_PROGRESS_QUANTUM (SLEEP_MINUTES_PER_LEVEL / MINUTES_PER_LEVEL)
-#if (SLEEP_MINUTES_PER_LEVEL % MINUTES_PER_LEVEL) != 0
-#error "SLEEP_MINUTES_PER_LEVEL must be divisible by MINUTES_PER_LEVEL"
-#endif
-#define LEGACY_MINUTES_PER_LEVEL 10
-#define LEVEL_MINUTES_UNSET 0xFFFFFFFFUL
-#define MAX_LEVEL 100              // 99 subidas x 2 min = ~3 h 18 min despierto
+// Growth timing is independent of historical save units.
+#include "growth_clock.h"
 #define EAT_ANIM_MS 2500UL
 #define HEART_MS 1500UL
 #define EVOLVE_ANIM_MS 5200UL              // animacion de evolucion (mas larga = mas epica)
@@ -154,9 +143,8 @@ struct CareSnapshot {
   // offsets of levelMinutes/sleepLevelRemainder. New region cache slots are
   // append-only at the end of this struct.
   int16_t eggByRegion[CARE_LEGACY_REGIONS] = {0};
-  // v3.57.4+: level progress is separate from total age. v3.57.5 also keeps
-  // the 0..4 sleeping-minute remainder so 10-min sleep growth remains exact
-  // across power cycles and care-slot switches.
+  // Historical level units; fraction byte is tagged by GrowthClock::encode.
+  // Old 0..4 fractions are decoded on read without changing structure size.
   uint32_t levelMinutes = LEVEL_MINUTES_UNSET;
   uint8_t sleepLevelRemainder = 0;
   int16_t eggByRegionExtra[REGION_COUNT > CARE_LEGACY_REGIONS ? REGION_COUNT - CARE_LEGACY_REGIONS : 1] = {0};
@@ -185,8 +173,7 @@ public:
   bool berryKnown = false;  // ya descubrio su baya favorita
   bool shiny = false;       // variante de color rara (se sortea en el huevo)
   uint32_t ageMinutes = 0;
-  // Progress clock in awake-minute equivalents. Awake adds 1/min; sleeping
-  // accumulates 1 equivalent minute per SLEEP_PROGRESS_QUANTUM real minutes.
+  // Historical integer level units plus untagged runtime fractional progress.
   uint32_t levelMinutes = LEVEL_MINUTES_UNSET;
   uint8_t sleepLevelRemainder = 0;
   int16_t speciesId = -1;      // numero de Pokedex (1..DEX_COUNT), -1 = huevo
@@ -564,6 +551,7 @@ public:
   // ~1s ambos cores: asi no se ve ni corta el tactil)
   bool savePending() const { return pendingSave; }
   void flushSave();
+  bool careSaveReady(uint32_t now) const { return careSaveDue && (int32_t)(now-careSaveDue)>=0; }
   // Writes NOW, whatever pendingSave says. flushSave() is `if (pendingSave)
   // save()`, so a console command that changed something the game had not
   // already marked dirty wrote nothing at all and quietly depended on the next
@@ -599,6 +587,8 @@ private:
   uint8_t eggTaps = 0;
   uint8_t mistakeCooldown = 0;
   uint8_t ticksSinceSave = 0;
+  bool offlineCatchup = false; // transient, never serialized
+  uint32_t careSaveDue = 0; // bounded rapid-care save deadline
   bool pendingSave = false;     // guardado periodico pendiente de volcar
   uint8_t evoDeclinedLv = 0;    // "mantener forma": no ofrecer evolucion hasta subir de nivel
   uint32_t farDeclinedAge = 0;  // "quedaros juntos": no ofrecer despedida hasta esta edad
@@ -634,6 +624,8 @@ private:
   void tick();
   void applyAutoSleep();
   void hatch();
+  void advanceGrowthMinute();
+  uint32_t applyOfflineMinutes(uint32_t mins);
   void registerSpecies(int16_t dex);
   void save();
   void load();

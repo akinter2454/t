@@ -15,7 +15,7 @@ struct RewardProgress {
   uint32_t exploreEndEpoch;
   uint32_t exploreEndMinute;
   uint8_t legacyClaimMask;
-  uint8_t items[XITEM_COUNT];
+  uint8_t items[XITEM_EXP]; // exact v3.111.5 prefix
   uint8_t tms[TYPE_COUNT];
   uint8_t exploreActive;
   uint8_t exploreReady;
@@ -31,6 +31,15 @@ struct RewardProgress {
   uint8_t treasureRewardId;
   uint8_t treasureRewardCount;
 };
+
+// Separate key keeps the old record's exact layout readable on upgrade.
+struct RewardProgress112 {
+  RewardProgress base;
+  uint32_t eventDay, lastEventMinute;
+  uint16_t challengeStage;
+  uint8_t xp, eventCount, eventId, eventKind, eventRewardId, eventRewardCount;
+};
+static_assert(XITEM_EXP == 15, "legacy inventory prefix changed");
 
 // Append-only blobs must survive both catalog growth and a temporary rollback.
 // Preferences::getBytes refuses to copy when the stored value is larger than
@@ -61,15 +70,20 @@ static uint8_t rewardTypeFor(const Pet &pet) {
 
 void GameExtras::begin() {
   prefs.begin("tamapoke", false);
+  RewardProgress112 latest{};
+  const bool hasLatest = prefs.getBytesLength("xrew112") == sizeof(latest) &&
+                         prefs.getBytes("xrew112", &latest, sizeof(latest)) == sizeof(latest);
   RewardProgress rewards{};
-  const bool hasRewards = prefs.getBytesLength("xrewards") == sizeof(rewards) &&
-                          prefs.getBytes("xrewards", &rewards, sizeof(rewards)) == sizeof(rewards);
+  if (hasLatest) rewards = latest.base;
+  const bool hasRewards = hasLatest || (prefs.getBytesLength("xrewards") == sizeof(rewards) &&
+                          prefs.getBytes("xrewards", &rewards, sizeof(rewards)) == sizeof(rewards));
   // v3.20 appended one inventory slot. Load older shorter arrays into the
   // front so existing candies and Shiny Charms keep their numeric IDs.
   size_t itemStored = prefs.getBytesLength("xitem");
-  bool migrateCompactItems = !hasRewards && itemStored > 0 && itemStored < sizeof(_items);
+  bool migrateCompactItems = !hasRewards && itemStored > 0 && itemStored < XITEM_EXP;
   if (hasRewards) {
-    memcpy(_items, rewards.items, sizeof(_items));
+    memcpy(_items, rewards.items, sizeof(rewards.items));
+    _items[XITEM_EXP] = hasLatest ? latest.xp : 0;
     memcpy(_tms, rewards.tms, sizeof(_tms));
     _dailyCareRewardDay = rewards.dailyCareDay;
   } else {
@@ -135,6 +149,20 @@ void GameExtras::begin() {
   _eventRewardCount = prefs.getUChar("xerc", 0);
   _lastEventMinute = prefs.getUInt("xelast", 0);
 
+  if (hasLatest) {
+    _eventDay = latest.eventDay; _eventCount = latest.eventCount;
+    _challengeStage = latest.challengeStage;
+    _lastEventMinute = latest.lastEventMinute;
+    _eventId = latest.eventId; _eventRewardKind = latest.eventKind;
+    _eventRewardId = latest.eventRewardId; _eventRewardCount = latest.eventRewardCount;
+  } else {
+    // Old pending expeditions retain their deadline and ready reward. Their
+    // former type is no longer a gameplay modifier.
+    _exploreType = 0;
+  }
+  if (_exploreType > 2) _exploreType = 0;
+  _towerBuffPending = false;
+  memset(_towerBuffs, 0, sizeof(_towerBuffs));
   // v3.100.0: one-time compact-inventory migration is detected by the stored
   // xitem blob length. Keep legacy slots untouched as a rollback mirror, while
   // seeding the new consolidated counters exactly once. A v3.100.0 save writes
@@ -147,8 +175,11 @@ void GameExtras::begin() {
     _items[XITEM_TRAIN] = train > 99 ? 99 : (uint8_t)train;
     _items[XITEM_CARE]  = care  > 99 ? 99 : (uint8_t)care;
     _items[XITEM_IV]    = iv    > 99 ? 99 : (uint8_t)iv;
-    saveNow();
   }
+  // Old legacy counters are mirrors, not a second copy of consolidated items.
+  // Retire only the map/chest mechanics; preserve unclaimed rewards.
+  convertLegacyRewards();
+  if (!hasLatest || migrateCompactItems || _saveDirty) saveNow();
 }
 
 void GameExtras::save() {
@@ -164,7 +195,7 @@ void GameExtras::saveNow() {
   memset(&rewards, 0, sizeof(rewards));
   rewards.dailyCareDay = _dailyCareRewardDay;
   rewards.legacyClaimMask = _missionClaimMask;
-  memcpy(rewards.items, _items, sizeof(_items));
+  memcpy(rewards.items, _items, sizeof(rewards.items));
   memcpy(rewards.tms, _tms, sizeof(_tms));
   rewards.exploreEndEpoch = _exploreEndEpoch;
   rewards.exploreEndMinute = _exploreEndMinute;
@@ -181,11 +212,19 @@ void GameExtras::saveNow() {
   rewards.treasureRewardKind = _treasureRewardKind;
   rewards.treasureRewardId = _treasureRewardId;
   rewards.treasureRewardCount = _treasureRewardCount;
-  if (prefs.putBytes("xrewards", &rewards, sizeof(rewards)) != sizeof(rewards)) {
+  RewardProgress112 latest{};
+  latest.base = rewards;
+  latest.xp = _items[XITEM_EXP]; latest.challengeStage = _challengeStage;
+  latest.eventDay = _eventDay; latest.eventCount = _eventCount;
+  latest.lastEventMinute = _lastEventMinute; latest.eventId = _eventId;
+  latest.eventKind = _eventRewardKind; latest.eventRewardId = _eventRewardId;
+  latest.eventRewardCount = _eventRewardCount;
+  if (prefs.putBytes("xrew112", &latest, sizeof(latest)) != sizeof(latest)) {
     _saveDirty = true;
     return;
   }
   _saveDirty = false;
+  prefs.putBytes("xrewards", &rewards, sizeof(rewards)); // rollback mirror
   prefs.putBytes("xitem", _items, sizeof(_items));
   prefs.putBytes("xtm", _tms, sizeof(_tms));
   prefs.putBool("xshb", _shinyBoost);
@@ -308,7 +347,7 @@ const char *GameExtras::itemNameKo(uint8_t id) const {
   static const char *const N[XITEM_COUNT] = {
     "공격사탕", "방어사탕", "스피드사탕", "활력사탕", "반짝부적", "기력사탕",
     "공격개체열매", "방어개체열매", "스피드개체열매", "체력개체열매", "금빛왕관", "샤이니열매",
-    "훈련사탕", "회복사탕", "개체열매"
+    "훈련사탕", "회복사탕", "개체열매", "경험치사탕"
   };
   return id < XITEM_COUNT ? N[id] : "아이템";
 }
@@ -317,34 +356,49 @@ const char *GameExtras::itemEffectKo(uint8_t id) const {
   static const char *const N[XITEM_COUNT] = {
     "공격 훈련 +8", "방어 훈련 +8", "스피드 훈련 +8", "기력·행복 회복", "다음 알 Shiny 2배", "기력 +70",
     "공격 개체값 +1", "방어 개체값 +1", "스피드 개체값 +1", "체력 개체값 +1", "모든 개체값 +1", "현재 포켓몬/디지몬을 Shiny로 변화",
-    "능력 하나를 골라 훈련 +8", "기력·행복·포만 회복", "개체값 하나를 골라 +1"
+    "능력 하나를 골라 훈련 +8", "기력·행복·포만 회복", "개체값 하나를 골라 +1", "레벨 +1"
   };
   return id < XITEM_COUNT ? N[id] : "";
 }
 
 void GameExtras::giveItem(uint8_t id, uint8_t count) {
   if (id >= XITEM_COUNT || !count) return;
-  _items[id] = satAdd8(_items[id], count, 99);
+  _items[id] = satAdd8(_items[id], count, id == XITEM_EXP ? 255 : 99);
   save();
 }
 
 void GameExtras::giveTm(uint8_t type, uint8_t count) {
   if (type >= TYPE_COUNT || !count) return;
-  _tms[type] = satAdd8(_tms[type], count, 99);
+  // Keep the historic array as storage buckets, but all TMs are fungible.
+  for (uint8_t n=0;n<TYPE_COUNT && count;++n) {
+    uint8_t i=(type+n)%TYPE_COUNT;
+    uint8_t take=min<uint16_t>(count, 99-_tms[i]);
+    _tms[i]+=take; count-=take;
+  }
   save();
 }
 
+uint16_t GameExtras::totalTmCount() const {
+  uint16_t total = 0; for (uint8_t n : _tms) total += n; return total;
+}
+
 bool GameExtras::consumeTm(uint8_t type) {
-  if (type >= TYPE_COUNT || !_tms[type]) return false;
-  _tms[type]--;
-  save();
-  return true;
+  if (type >= TYPE_COUNT || !totalTmCount()) return false;
+  if (!_tms[type]) for (uint8_t i=0;i<TYPE_COUNT;++i) if (_tms[i]) { type=i; break; }
+  --_tms[type]; convertLegacyRewards(); save(); return true;
 }
 
 bool GameExtras::useItem(uint8_t id, Pet &pet, uint8_t option) {
   if (id >= XITEM_COUNT || !_items[id] || pet.isEgg() || pet.ceremony != CER_NONE) return false;
   bool used = false;
   switch (id) {
+    case XITEM_EXP:
+      if (pet.frozen || pet.level() >= MAX_LEVEL) return false;
+      if (pet.levelMinutes == LEVEL_MINUTES_UNSET) pet.levelMinutes = pet.levelClockMinutes();
+      GrowthClock::advance(pet.levelMinutes, pet.sleepLevelRemainder, GROWTH_AWAKE_MINUTES_PER_LEVEL, false);
+      pet.checkLearnGates();
+      used = true;
+      break;
     case XITEM_ATK: {
       uint8_t before = pet.trAtk;
       pet.trAtk = (uint8_t)min<uint16_t>((uint16_t)pet.trAtk + 8, pet.trMaxAtk());
@@ -435,6 +489,7 @@ bool GameExtras::useItem(uint8_t id, Pet &pet, uint8_t option) {
   }
   if (!used) return false;
   _items[id]--;
+  convertLegacyRewards();
   pet.saveNow();
   save();
   return true;
@@ -466,11 +521,7 @@ const char *GameExtras::weatherNameKo(uint8_t id) const {
 }
 
 const char *GameExtras::weatherEffectKo(uint8_t id) const {
-  static const char *const E[WEATHER_ACTIVE_COUNT] = {
-    "불꽃·풀·페어리 탐험 보너스", "물 탐험·물타입 전투 강화", "얼음 탐험·방어 강화",
-    "땅·바위·강철 탐험 보너스", "전기·비행 탐험·속도 강화"
-  };
-  return id < WEATHER_ACTIVE_COUNT ? E[id] : E[0];
+  (void)id; return "배경 연출";
 }
 
 bool GameExtras::weatherBoostsType(uint8_t weather, uint8_t type) const {
@@ -486,44 +537,27 @@ bool GameExtras::weatherBoostsType(uint8_t weather, uint8_t type) const {
 }
 
 void GameExtras::applyWeatherToCombatant(Combatant &c, uint8_t weather) const {
-  if (c.dex < 1 || c.dex > DEX_COUNT || weather >= WEATHER_ACTIVE_COUNT) return;
-  uint8_t t1 = DEX_TBL[c.dex].type1, t2 = DEX_TBL[c.dex].type2;
-  bool fav = weatherBoostsType(weather, t1) || weatherBoostsType(weather, t2);
-  if (!fav) {
-    if (weather == WEATHER_RAIN && (t1 == T_FIRE || t2 == T_FIRE))
-      c.base[SI_ATK] = (uint16_t)((uint32_t)c.base[SI_ATK] * 95UL / 100UL);
-  } else {
-    switch (weather) {
-      case WEATHER_CLEAR: c.base[SI_ATK] = (uint16_t)((uint32_t)c.base[SI_ATK] * 108UL / 100UL); break;
-      case WEATHER_RAIN:  c.base[SI_ATK] = (uint16_t)((uint32_t)c.base[SI_ATK] * 112UL / 100UL); break;
-      case WEATHER_SNOW:  c.base[SI_DEF] = (uint16_t)((uint32_t)c.base[SI_DEF] * 112UL / 100UL); break;
-      case WEATHER_SAND:  c.base[SI_DEF] = (uint16_t)((uint32_t)c.base[SI_DEF] * 110UL / 100UL); break;
-      case WEATHER_STORM:
-        c.base[SI_SPE] = (uint16_t)((uint32_t)c.base[SI_SPE] * 112UL / 100UL);
-        c.base[SI_ATK] = (uint16_t)((uint32_t)c.base[SI_ATK] * 106UL / 100UL); break;
-    }
-  }
-  c.base[SI_SPA] = c.base[SI_ATK];
-  c.base[SI_SPD] = c.base[SI_DEF];
+  // Weather remains visual only, not a hidden stat modifier.
+  (void)c; (void)weather;
 }
 
 // ---------- type exploration ----------
 
+const char *GameExtras::explorationRegionKo(uint8_t region) const {
+  static const char *const names[]={"숲", "동굴", "유적"};
+  return names[region<3?region:0];
+}
+
 bool GameExtras::startExploration(uint8_t type, const Pet &pet) {
-  if (type >= TYPE_COUNT || _exploreActive || _exploreReady ||
-      !isCreatureId(pet.speciesId) || pet.ceremony != CER_NONE) return false;
-  _exploreType = type;
-  _exploreMatch = creatureType1(pet.speciesId) == type;
-  _exploreWeather = weatherId(pet);
-  uint16_t mins = _exploreMatch ? 15 : 20;
-  if (weatherBoostsType(_exploreWeather, type) && mins > 4) mins -= 3;
-  _exploreActive = true;
-  _exploreReady = false;
-  _exploreRewardCount = 0;
-  _exploreEndEpoch = pet.lastSeenEpoch ? pet.lastSeenEpoch + (uint32_t)mins * 60UL : 0;
-  _exploreEndMinute = pet.ageMinutes + mins;
-  save();
-  return true;
+  if (type >= 3 || _exploreActive || _exploreReady ||
+      !isCreatureId(pet.speciesId) || pet.ceremony != CER_NONE || pet.frozen) return false;
+  static const uint16_t durations[]={15,30,60};
+  const uint16_t mins=durations[type];
+  _exploreType=type; _exploreMatch=false; _exploreWeather=WEATHER_CLEAR;
+  _exploreActive=true; _exploreReady=false; _exploreRewardCount=0;
+  _exploreEndEpoch=pet.lastSeenEpoch ? pet.lastSeenEpoch+(uint32_t)mins*60UL : 0;
+  _exploreEndMinute=pet.ageMinutes+mins;
+  save(); return true;
 }
 
 uint16_t GameExtras::explorationMinutesLeft(const Pet &pet) const {
@@ -539,31 +573,16 @@ uint16_t GameExtras::explorationMinutesLeft(const Pet &pet) const {
 }
 
 void GameExtras::rollExplorationReward(Pet &pet) {
-  _exploreRewardCount = 1;
-  // Treasure-map pieces are deliberately uncommon but visible often enough to
-  // make every expedition exciting. Matching-type runs still keep their strong
-  // TM identity after the map roll.
-  bool weatherFav = weatherBoostsType(_exploreWeather, _exploreType);
-  int mapChance = (_exploreMatch ? 14 : 10) + (weatherFav ? 4 : 0);
-  int roll = (int)random(100);
-  if (roll < mapChance) {
-    _exploreRewardKind = REWARD_MAP;
-    _exploreRewardId = 0;
-    return;
-  }
-  int tmChance = (_exploreMatch ? 52 : 30) + (weatherFav ? 10 : 0);
-  if (roll < mapChance + tmChance) {
-    _exploreRewardKind = REWARD_TM;
-    _exploreRewardId = _exploreType;
-    return;
-  }
-  _exploreRewardKind = REWARD_ITEM;
-  int r = random(100);
-  if (r < 8) _exploreRewardId = XITEM_SHINY;
-  else {
-    static const uint8_t COMMON[2] = { XITEM_TRAIN, XITEM_CARE };
-    _exploreRewardId = COMMON[random(2)];
-    if (random(100) < ((_exploreMatch ? 28 : 18) + (weatherFav ? 20 : 0))) _exploreRewardCount = 2;
+  _exploreRewardKind=REWARD_ITEM; _exploreRewardId=XITEM_EXP;
+  _exploreRewardCount=1+_exploreType;
+  // Optional bonus replaces only the secondary reward, never the guaranteed candy.
+  const int roll=random(100);
+  if (roll < 25) {
+    _exploreRewardCount=1;
+    if (_exploreType==0) _exploreRewardId=XITEM_CARE;
+    else if (_exploreType==1) _exploreRewardId=random(2)?XITEM_TRAIN:XITEM_IV;
+    else if (random(10)==0) _exploreRewardId=XITEM_SHINY;
+    else { _exploreRewardKind=REWARD_TM; _exploreRewardId=rewardTypeFor(pet); }
   }
 }
 
@@ -579,10 +598,17 @@ void GameExtras::updateExploration(Pet &pet) {
 bool GameExtras::claimExploration(Pet &pet) {
   updateExploration(pet);
   if (!_exploreReady) return false;
+  const uint16_t xpNeed = (_exploreRewardKind==REWARD_ITEM && _exploreRewardId==XITEM_EXP) ? _exploreRewardCount :
+       (1+_exploreType+(_exploreRewardKind==REWARD_MAP?_exploreRewardCount:0));
+  if (_items[XITEM_EXP]+xpNeed>255) return false;
+  if (_exploreRewardKind==REWARD_TM && totalTmCount()+_exploreRewardCount>99*TYPE_COUNT) return false;
+  if (_exploreRewardKind==REWARD_ITEM && _exploreRewardId!=XITEM_EXP &&
+      (_exploreRewardId>=XITEM_COUNT || _items[_exploreRewardId]+_exploreRewardCount>99)) return false;
   beginBatch();
   if (_exploreRewardKind == REWARD_TM) giveTm(_exploreRewardId, _exploreRewardCount);
   else if (_exploreRewardKind == REWARD_MAP) giveMapPiece(_exploreRewardCount);
   else giveItem(_exploreRewardId, _exploreRewardCount);
+  if (_exploreRewardKind != REWARD_ITEM || _exploreRewardId != XITEM_EXP) giveItem(XITEM_EXP, 1+_exploreType);
   _exploreReady = false;
   _exploreRewardCount = 0;
   _exploreEndEpoch = 0;
@@ -595,9 +621,29 @@ bool GameExtras::claimExploration(Pet &pet) {
 // ---------- treasure map ----------
 
 void GameExtras::giveMapPiece(uint8_t count) {
-  if (!count) return;
-  _mapPieces = satAdd8(_mapPieces, count, 9);
-  save();
+  // All old reward callers now award a candy instead of starting a new map chain.
+  giveItem(XITEM_EXP,count);
+}
+
+void GameExtras::convertLegacyRewards() {
+  bool changed=false;
+  // Preserve excess map pieces until the player makes room in the candy stack.
+  uint8_t take=min<uint16_t>(_mapPieces,255-_items[XITEM_EXP]);
+  if (take) { _mapPieces-=take; _items[XITEM_EXP]+=take; changed=true; }
+  if (_treasureState==1 && _items[XITEM_EXP]<=252) {
+    _items[XITEM_EXP]+=3; _treasureState=0; changed=true;
+  }
+  if (_treasureState==2 && _treasureRewardCount) {
+    uint8_t id=_treasureRewardKind==REWARD_MAP?XITEM_EXP:_treasureRewardId;
+    if (_treasureRewardKind==REWARD_TM && totalTmCount()+_treasureRewardCount<=99*TYPE_COUNT) {
+      beginBatch(); giveTm(_treasureRewardId,_treasureRewardCount); endBatch(false);
+      _treasureState=0; _treasureRewardCount=0; changed=true;
+    } else if (_treasureRewardKind!=REWARD_TM && id<XITEM_COUNT &&
+               _items[id]+_treasureRewardCount<=(id==XITEM_EXP?255:99)) {
+      _items[id]+=_treasureRewardCount; _treasureState=0; _treasureRewardCount=0; changed=true;
+    }
+  }
+  if (changed) _saveDirty=true;
 }
 
 bool GameExtras::chooseTreasureChest(uint8_t chest, const Pet &pet) {
@@ -683,45 +729,22 @@ uint8_t GameExtras::bestTmMove(const Pet &pet, uint8_t type) const {
 }
 
 void GameExtras::rollEvent(Pet &pet) {
-  // v3.61.8: make the IV-kit event slightly more common without flooding rewards.
-  // 16% IV kit; the other seven event families share the remaining 84%.
-  _eventId = random(100) < 16 ? 8 : (uint8_t)(1 + random(7));
-  _eventRewardCount = 1;
-  switch (_eventId) {
-    case 1: // treasure box: one of the three training candies
-      _eventRewardKind = REWARD_ITEM; _eventRewardId = XITEM_TRAIN; break;
-    case 2: // trainer gift: TM matching primary type
-      _eventRewardKind = REWARD_TM;
-      _eventRewardId = rewardTypeFor(pet);
-      break;
-    case 3: // star fragment: shiny charm
-      _eventRewardKind = REWARD_ITEM; _eventRewardId = XITEM_SHINY; break;
-    case 4: // berry grove: energy candy, sometimes two
-      _eventRewardKind = REWARD_ITEM; _eventRewardId = XITEM_CARE; _eventRewardCount = random(4) == 0 ? 2 : 1; break;
-    case 5: // training trace
-      _eventRewardKind = REWARD_ITEM; _eventRewardId = XITEM_TRAIN; _eventRewardCount = 2; break;
-    case 6: // strange machine: random TM
-      _eventRewardKind = REWARD_TM; _eventRewardId = (uint8_t)random(TYPE_COUNT); break;
-    case 7: // torn treasure map
-      _eventRewardKind = REWARD_MAP; _eventRewardId = 0; break;
-    default: // IV training kit: capsules, very rarely a Gold Crown
-      _eventRewardKind = REWARD_ITEM;
-      _eventRewardId = random(100) < 8 ? XITEM_GOLD_CROWN : XITEM_IV;
-      break;
-  }
+  _eventId=random(2)?1:4;
+  _eventRewardKind=REWARD_ITEM; _eventRewardCount=1;
+  const uint8_t roll=random(100);
+  _eventRewardId=roll<50?XITEM_EXP:roll<80?XITEM_CARE:roll<95?XITEM_TRAIN:XITEM_IV;
   save();
 }
 
 void GameExtras::update(Pet &pet, bool allowEvent) {
   updateExploration(pet);
-  if (pet.ageMinutes < _lastEventMinute) _lastEventMinute = pet.ageMinutes; // new creature
-  if (!allowEvent || _eventId || pet.isEgg() || pet.ceremony != CER_NONE) return;
-  if (pet.ageMinutes < _lastEventMinute + 20) return;
-  _lastEventMinute = pet.ageMinutes;
-  uint8_t pers = personalityIdFor(pet.speciesId, pet.ivAtk, pet.ivDef, pet.ivSpe, pet.ivHp);
-  // Every 20 game minutes: 35%, or 50% for Lucky. Average ~57/40 min.
-  int chance = pers == PERS_LUCKY ? 50 : 35;
-  if ((int)random(100) < chance) rollEvent(pet); else save();
+  if (!allowEvent || _eventId || pet.isEgg() || pet.sleeping || pet.frozen || pet.ceremony!=CER_NONE) return;
+  const uint32_t day=dayFor(pet);
+  if (day>_eventDay) { _eventDay=day; _eventCount=0; }
+  if (pet.ageMinutes<_lastEventMinute) _lastEventMinute=pet.ageMinutes;
+  if (_eventCount>=2 || pet.ageMinutes-_lastEventMinute<180) return;
+  _lastEventMinute=pet.ageMinutes;
+  if (random(100)<50) { ++_eventCount; rollEvent(pet); } else save();
 }
 
 const char *GameExtras::eventTitleKo() const {
@@ -735,81 +758,19 @@ const char *GameExtras::eventTextKo() const {
 }
 
 const char *GameExtras::eventChoiceKo(uint8_t choice) const {
-  static const char *const A[9] = {"", "상자를 연다", "선물을 받는다", "조각을 챙긴다", "바로 먹는다", "따라 훈련한다", "기계를 켠다", "지도 조각을 챙긴다", "바로 사용한다"};
-  static const char *const B[9] = {"", "같이 놀아준다", "이야기한다", "별빛을 바라본다", "가방에 챙긴다", "도구를 챙긴다", "그냥 쉰다", "산책을 계속한다", "가방에 보관한다"};
-  if (_eventId >= 9) return choice ? "지나간다" : "살펴본다";
-  return choice ? B[_eventId] : A[_eventId];
+  (void)choice; return "보상 받기";
 }
 
 bool GameExtras::resolveEvent(uint8_t choice, Pet &pet, char *outcome, size_t outcomeSize) {
-  if (!_eventId || choice > 1) return false;
-  if (outcome && outcomeSize) outcome[0] = 0;
-  auto say = [&](const char *msg) { if (outcome && outcomeSize) snprintf(outcome, outcomeSize, "%s", msg); };
-  auto reward = [&]() {
-    if (_eventRewardKind == REWARD_TM) giveTm(_eventRewardId, _eventRewardCount);
-    else if (_eventRewardKind == REWARD_MAP) giveMapPiece(_eventRewardCount);
-    else giveItem(_eventRewardId, _eventRewardCount);
-  };
+  (void)pet;
+  if (!_eventId || choice!=0) return false;
 
   beginBatch();
-  bool petChanged = false;
-  switch (_eventId) {
-    case 1:
-      if (choice == 0) { reward(); say("상자 속 보상을 챙겼다!"); }
-      else { pet.joy = (uint8_t)min<int>(100, pet.joy + 12); if (pet.energy > 2) pet.energy -= 2; else pet.energy = 0; petChanged = true; say("함께 놀며 기분이 좋아졌다!"); }
-      break;
-    case 2:
-      if (choice == 0) { reward(); say("트레이너의 선물을 받았다!"); }
-      else { pet.joy = (uint8_t)min<int>(100, pet.joy + 10); pet.bond = (uint8_t)min<int>(100, pet.bond + 2); petChanged = true; say("대화를 나누며 유대가 깊어졌다!"); }
-      break;
-    case 3:
-      if (choice == 0) { reward(); say("별빛 조각을 소중히 챙겼다!"); }
-      else { pet.joy = (uint8_t)min<int>(100, pet.joy + 15); petChanged = true; say("별빛을 보며 마음이 편안해졌다!"); }
-      break;
-    case 4:
-      if (choice == 0) { pet.fullness = (uint8_t)min<int>(100, pet.fullness + 18); pet.energy = (uint8_t)min<int>(100, pet.energy + 12); petChanged = true; say("신선한 열매로 든든해졌다!"); }
-      else { reward(); say("열매를 회복 아이템으로 챙겼다!"); }
-      break;
-    case 5:
-      if (choice == 0) {
-        uint8_t pick = (uint8_t)random(4);
-        uint8_t *v = pick == 0 ? &pet.trAtk : pick == 1 ? &pet.trDef : pick == 2 ? &pet.trSpe : &pet.trHp;
-        uint8_t cap = pick == 0 ? pet.trMaxAtk() : pick == 1 ? pet.trMaxDef() : pick == 2 ? pet.trMaxSpe() : pet.trMaxHp();
-        *v = (uint8_t)min<uint16_t>((uint16_t)*v + 3, cap);
-        pet.energy = pet.energy > 3 ? pet.energy - 3 : 0; petChanged = true; say("짧은 훈련으로 능력이 조금 올랐다!");
-      } else { reward(); say("남겨진 훈련 도구를 챙겼다!"); }
-      break;
-    case 6:
-      if (choice == 0) { reward(); say("기계에서 기술 데이터를 얻었다!"); }
-      else { pet.energy = (uint8_t)min<int>(100, pet.energy + 20); petChanged = true; say("무리하지 않고 충분히 쉬었다!"); }
-      break;
-    case 7:
-      if (choice == 0) { reward(); say("보물지도 조각을 챙겼다!"); }
-      else { pet.joy = (uint8_t)min<int>(100, pet.joy + 10); pet.energy = pet.energy > 2 ? pet.energy - 2 : 0; petChanged = true; say("산책을 계속하며 즐거워했다!"); }
-      break;
-    case 8:
-      if (choice == 0) {
-        if (_eventRewardId == XITEM_GOLD_CROWN) {
-          bool any=false; if(pet.ivAtk<31){pet.ivAtk++;any=true;} if(pet.ivDef<31){pet.ivDef++;any=true;} if(pet.ivSpe<31){pet.ivSpe++;any=true;} if(pet.ivHp<31){pet.ivHp++;any=true;}
-          if (!any) reward(); else petChanged=true;
-          say(any ? "희귀 키트로 모든 개체값을 단련했다!" : "이미 완벽해서 도구를 보관했다!");
-        } else {
-          uint8_t vals[4] = {pet.ivAtk, pet.ivDef, pet.ivSpe, pet.ivHp}; uint8_t pick=0;
-          for(uint8_t i=1;i<4;i++) if(vals[i]<vals[pick]) pick=i;
-          if (vals[pick] >= 31) reward();
-          else { if(pick==0)pet.ivAtk++; else if(pick==1)pet.ivDef++; else if(pick==2)pet.ivSpe++; else pet.ivHp++; petChanged=true; }
-          say(vals[pick] >= 31 ? "이미 완벽해서 개체열매를 보관했다!" : "가장 낮은 개체값을 바로 단련했다!");
-        }
-      } else { reward(); say("희귀 훈련 도구를 가방에 보관했다!"); }
-      break;
-    default:
-      reward(); say("발견한 것을 챙겼다!"); break;
-  }
-  if (petChanged) pet.saveNow();
-  _eventId = 0; _eventRewardCount = 0;
-  save();
-  endBatch(true);
-  return true;
+  if (_eventRewardKind==REWARD_TM) giveTm(_eventRewardId,_eventRewardCount);
+  else if (_eventRewardKind==REWARD_MAP) giveMapPiece(_eventRewardCount);
+  else giveItem(_eventRewardId,_eventRewardCount);
+  if (outcome && outcomeSize) snprintf(outcome,outcomeSize,"선물을 가방에 보관했어요!");
+  _eventId=0; _eventRewardCount=0; save(); endBatch(true); return true;
 }
 
 void GameExtras::claimEvent() {
@@ -872,17 +833,17 @@ void GameExtras::applyTowerBuffs(Combatant &c) const {
 }
 
 void GameExtras::towerWin(Pet &pet) {
-  if (_towerStreak < 9999) _towerStreak++;
-  if (_towerStreak > _towerBest) _towerBest = _towerStreak;
-  if (_towerStreak % 4 == 0) giveMapPiece(1);
-  if (_towerStreak % 5 == 0) {
-    giveTm(rewardTypeFor(pet), 1);
-  } else if (_towerStreak % 3 == 0) {
-    static const uint8_t COMMON[2] = { XITEM_TRAIN, XITEM_CARE };
-    giveItem(COMMON[random(2)], 1);
-  }
-  rollTowerBuffChoices();
-  save();
+  (void)pet; // legacy entry; unified result handles streak and rewards
+  giveItem(XITEM_EXP,1);
+}
+
+void GameExtras::challengeResult(bool won) {
+  if (won) {
+    if (_challengeStage<65535) ++_challengeStage;
+    if (_towerStreak<9999) ++_towerStreak;
+    if (_towerBest<_towerStreak) _towerBest=_towerStreak;
+  } else _towerStreak=0;
+  _towerBuffPending=false; memset(_towerBuffs,0,sizeof(_towerBuffs)); save();
 }
 
 void GameExtras::towerLose() {
@@ -899,34 +860,10 @@ uint8_t GameExtras::bossType(const Pet &pet) const {
 }
 
 void GameExtras::bossWin(uint8_t type) {
-  if (type >= TYPE_COUNT) type = T_NORMAL;
-  bool first = !bossDefeated(type);
-  _bossWinMask |= (1UL << type);
-  _bossRewardCount = 1;
-  int r = random(100);
-  if (first) {
-    _bossRewardKind = REWARD_TM;
-    _bossRewardId = type;
-    giveTm(type, 1);
-  } else if (r < 18) {
-    _bossRewardKind = REWARD_MAP;
-    _bossRewardId = 0;
-    giveMapPiece(1);
-  } else if (r < 52) {
-    _bossRewardKind = REWARD_TM;
-    _bossRewardId = type;
-    giveTm(type, 1);
-  } else {
-    _bossRewardKind = REWARD_ITEM;
-    if (r < 60) _bossRewardId = XITEM_SHINY;
-    else {
-      static const uint8_t COMMON[2] = { XITEM_TRAIN, XITEM_CARE };
-      _bossRewardId = COMMON[random(2)];
-      if (random(100) < 25) _bossRewardCount = 2;
-    }
-    giveItem(_bossRewardId, _bossRewardCount);
-  }
-  save();
+  if (type>=TYPE_COUNT) type=T_NORMAL;
+  bool first=!bossDefeated(type); _bossWinMask|=1UL<<type;
+  _bossRewardKind=REWARD_ITEM; _bossRewardId=XITEM_EXP;
+  beginBatch(); uint8_t before=_items[XITEM_EXP]; giveItem(XITEM_EXP,2); _bossRewardCount=_items[XITEM_EXP]-before; if(first) giveTm(type,1); save(); endBatch();
 }
 
 // ---------- rival trainer ----------
@@ -934,21 +871,8 @@ void GameExtras::bossWin(uint8_t type) {
 // ---------- rival special events ----------
 
 void GameExtras::ensureRivalSpecial(Pet &pet) {
-  if (!rivalReady(pet) || _rivalSpecial != RIVSPEC_NONE) return;
-  // One roll per completed rival encounter. The serial is stored so simply
-  // reopening the screen can never reroll until a battle changes the record.
-  uint16_t serial = (uint16_t)(_rivalWins + _rivalLosses + 1);
-  if (_rivalSpecialSerial == serial) return;
-  _rivalSpecialSerial = serial;
-  if (random(100) < 38) {
-    _rivalSpecial = (uint8_t)(1 + random(3));
-    if (_rivalSpecial == RIVSPEC_TRADE) {
-      _rivalTradeWant = (uint8_t)random(TYPE_COUNT);
-      _rivalTradeGive = (uint8_t)random(TYPE_COUNT);
-      if (_rivalTradeGive == _rivalTradeWant) _rivalTradeGive = (uint8_t)((_rivalTradeGive + 5) % TYPE_COUNT);
-    }
-  }
-  save();
+  (void)pet; // no new special races or trades in the unified challenge
+
 }
 
 const char *GameExtras::rivalSpecialTitleKo() const {
@@ -1026,39 +950,16 @@ uint16_t GameExtras::rivalMinutesLeft(const Pet &pet) const {
 }
 
 void GameExtras::rivalResult(bool playerWon, Pet &pet) {
-  bool treasureRace = (_rivalSpecial == RIVSPEC_TREASURE_RACE);
-  _rivalRewardCount = 0;
+  _rivalRewardCount=0;
+  beginBatch();
   if (playerWon) {
-    if (_rivalWins < 9999) _rivalWins++;
-    _rivalRewardCount = 1;
-    int r = random(100);
-    if (r < 22) {
-      _rivalRewardKind = REWARD_MAP;
-      _rivalRewardId = 0;
-      giveMapPiece(1);
-    } else if (r < 48) {
-      _rivalRewardKind = REWARD_TM;
-      _rivalRewardId = rewardTypeFor(pet);
-      giveTm(_rivalRewardId, 1);
-    } else {
-      _rivalRewardKind = REWARD_ITEM;
-      static const uint8_t COMMON[2] = { XITEM_TRAIN, XITEM_CARE };
-      _rivalRewardId = COMMON[random(2)];
-      _rivalRewardCount = random(100) < 35 ? 2 : 1;
-      giveItem(_rivalRewardId, _rivalRewardCount);
-    }
-    if (treasureRace) {
-      // A treasure race is deliberately additive: the ordinary rival reward
-      // remains, and winning the event guarantees one map piece.
-      giveMapPiece(1);
-    }
-  } else {
-    if (_rivalLosses < 9999) _rivalLosses++;
-  }
-  _rivalSpecial = RIVSPEC_NONE;
-  _rivalNextEpoch = pet.lastSeenEpoch ? pet.lastSeenEpoch + 30UL * 60UL : 0;
-  _rivalNextMinute = pet.ageMinutes + 30UL;
-  save();
+    if (_rivalWins<9999) ++_rivalWins;
+    _rivalRewardKind=REWARD_ITEM; _rivalRewardId=XITEM_EXP; uint8_t before=_items[XITEM_EXP];
+    giveItem(XITEM_EXP,1); _rivalRewardCount=_items[XITEM_EXP]-before;
+  } else if (_rivalLosses<9999) ++_rivalLosses;
+  _rivalSpecial=RIVSPEC_NONE;
+  _rivalNextEpoch=pet.lastSeenEpoch?pet.lastSeenEpoch+30UL*60UL:0;
+  _rivalNextMinute=pet.ageMinutes+30UL; save(); endBatch();
 }
 
 void GameExtras::addResearch(int16_t dex, uint8_t amount) {

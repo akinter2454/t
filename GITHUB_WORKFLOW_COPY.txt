@@ -34,6 +34,9 @@ jobs:
           python3 tools/generate_digimon_types.py --check
           python3 tools/verify_digimon_catalog_v3930.py
           python3 tools/verify_dmx_routes.py
+          python3 tools/verify_stability_v31114.py
+          python3 tools/verify_growth_v31115.py
+          python3 tools/verify_simple_v31123.py
 
       - name: Install Python sprite tools
         run: |
@@ -114,6 +117,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/verify_sprite_upgrade_v31040.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_egg_motion_v31106.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_home_motion_audio_v31108.py"
+          python3 "$GITHUB_WORKSPACE/tools/verify_training_touch_v31124.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_motion_fx_v31050.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_battle_qol_v31060.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_collection_rarity_fx_v31070.py"
@@ -330,6 +334,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/verify_sprite_upgrade_v31040.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_egg_motion_v31106.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_home_motion_audio_v31108.py"
+          python3 "$GITHUB_WORKSPACE/tools/verify_training_touch_v31124.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_signature_moves.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_instant_farewell.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_iv_candy_bag.py"

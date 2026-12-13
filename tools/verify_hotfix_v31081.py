@@ -42,7 +42,7 @@ tap=re.search(r'void battleHubTap\(int16_t x, int16_t y\) \{(.*?)\n\}',ino,re.S)
 hubtxt=hub.group(1) if hub else ''
 taptxt=tap.group(1) if tap else ''
 ck('LAN label removed from battle hub', 'LAN 배틀' not in hubtxt and '근거리 통신' not in hubtxt)
-ck('battle hub uses the adventure and challenges lists', 'ADVENTURE_EXTRA : ADVENTURE_MAIN' in hubtxt)
+ck('battle hub uses unified adventure list', 'const AdventureEntry *entries = ADVENTURE_MAIN' in hubtxt)
 ck('battle hub cannot open LAN', 'lanOpen = true' not in taptxt and 'LINK_OFF' not in taptxt)
 
 # Touch latency hotfix.

@@ -52,6 +52,7 @@ void audioBegin();          // init ES8311 + I2S + amplificador + tarea de audio
 bool audioReady();         // I2S + codec initialization succeeded
 bool audioSelfTest();      // forced 3-tone speaker-path diagnostic
 void audioUiGestureStart(); // marks a normal UI press so legacy per-button TAP calls are suppressed
+void audioTrainingPress();  // short asynchronous button click for training
 void audioUiPress();       // v3.108 async front-of-queue chirp after resolved tap/action
 void sfxPlay(uint8_t id);   // encola un efecto (no bloquea el loop)
 // Transient display-power gate. When false, queued/automatic game SFX are

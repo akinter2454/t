@@ -21,10 +21,10 @@ canonical_pack = tools / 'Digimon-SD-Pack-Maker.html'
 legacy_pack = tools / 'Digimon-Pendulum-DMUL-SD-Pack-Maker-v3.87.0.html'
 for p in (latest_pack, canonical_pack, legacy_pack):
     assert p.exists(), p
-assert canonical_pack.read_bytes() == latest_pack.read_bytes(), 'canonical pack maker drift'
+assert canonical_pack.read_bytes() != latest_pack.read_bytes(), 'legacy converter should remain separate'
 assert legacy_pack.read_bytes() == latest_pack.read_bytes(), 'legacy pack-maker alias drift'
 
-s = canonical_pack.read_text(encoding='utf-8')
+s = latest_pack.read_text(encoding='utf-8')
 m = re.search(r"let CAT=`(.*?)`\.trim\(\)\.split\('\\n'\)", s, re.S)
 assert m, 'CAT table not found in pack maker'
 pack_catalog = []
@@ -47,4 +47,9 @@ for row in rows:
     i = int(row['id'])
     assert (row['name'], int(row['v']), int(row['s'])) == catalog[i], (i, row, catalog[i])
 
+current = canonical_pack.read_text(encoding='utf-8')
+m = re.search(r"let CAT=`(.*?)`\.trim\(\)\.split\('\\n'\)", current, re.S)
+assert m
+assert [tuple([a,int(b),int(c)]) for a,b,c in (line.split('|') for line in m.group(1).splitlines())] == [(a,int(b),int(c)) for a,b,c in re.findall(r'D\("([^"]+)",(\d+),(\d+),\d+,\d+\)', cpp)]
+assert 'CAT.length!==606' in current
 print(f'v{fw} Digimon sprite tools OK: 458-entry pack maker + 175-entry DMUL downloader stay catalog-aligned')

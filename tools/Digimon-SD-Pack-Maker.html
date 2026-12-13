@@ -1,5 +1,5 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TamaPoke 디지몬 SD 팩 생성기 · DMC/Pendulum/DMUL Expansion</title>
-<style>body{font-family:system-ui,sans-serif;background:#101727;color:#eef3ff;margin:0;padding:24px}.box{max-width:760px;margin:auto;background:#19243a;padding:24px;border-radius:18px}h1{font-size:26px}button,input,select{font:inherit}input,select{display:block;width:100%;box-sizing:border-box;padding:16px;background:#fff;color:#111;border-radius:12px;margin:10px 0 16px}button{padding:14px 22px;border:0;border-radius:12px;background:#49d18b;font-weight:800;cursor:pointer}button:disabled{opacity:.45}pre{white-space:pre-wrap;background:#0c1220;padding:14px;border-radius:12px;min-height:84px;max-height:320px;overflow:auto}.note{color:#b9c8e8;line-height:1.65}</style></head><body><main class="box"><h1>디지몬 SD 팩 생성기 · DMUL 16~22 / 458종 대응 <small>v3.96.2 r18</small></h1><p class="note">인터넷과 Python 없이 작동합니다. <b>확정 카탈로그 ID 0~457 (458종), DMUL/특수 ID 283~457</b>을 추가로 인식합니다. 기존 <b>캐릭터별 ZIP/0.png~14.png</b> 형식뿐 아니라 <b>DMUL Sprite Downloader Lite가 만든 DMUL/NNN_이름/리소스/*.png ZIP을 그대로</b> 넣어도 자동 인식합니다. 검정과 투명을 분리하고 생성 직후 헤더·크기·프레임·RGB565를 다시 읽어 검증합니다.</p><label for="species">개별 ZIP 변환 시 적용할 디지몬</label><select id="species"></select><input id="src" type="file" accept=".zip,application/zip"><button id="go" disabled>전체 SD 팩 만들기</button><pre id="log">바깥 ZIP, 캐릭터별 ZIP 또는 v3.96.2 DMUL Expanded Downloader ZIP을 선택하세요.</pre><p class="note">완료 후 받은 ZIP의 <b>digimon</b> 폴더를 SD 카드 최상위에 복사하세요. 기존 <b>mons</b> 폴더는 포켓몬용이므로 그대로 둡니다.</p></main>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TamaPoke 디지몬 SD 팩 생성기 · DMC/Pendulum/DMUL/DMX</title>
+<style>body{font-family:system-ui,sans-serif;background:#101727;color:#eef3ff;margin:0;padding:24px}.box{max-width:760px;margin:auto;background:#19243a;padding:24px;border-radius:18px}h1{font-size:26px}button,input,select{font:inherit}input,select{display:block;width:100%;box-sizing:border-box;padding:16px;background:#fff;color:#111;border-radius:12px;margin:10px 0 16px}button{padding:14px 22px;border:0;border-radius:12px;background:#49d18b;font-weight:800;cursor:pointer}button:disabled{opacity:.45}pre{white-space:pre-wrap;background:#0c1220;padding:14px;border-radius:12px;min-height:84px;max-height:320px;overflow:auto}.note{color:#b9c8e8;line-height:1.65}</style></head><body><main class="box"><h1>디지몬 SD 팩 생성기 · DMC / Pendulum / DMUL / DMX 606종 <small>v3.111.4</small></h1><p class="note">인터넷과 Python 없이 작동합니다. <b>확정 카탈로그 ID 0~605 (606종), DMX ID 458~605</b>을 추가로 인식합니다. 기존 <b>캐릭터별 ZIP/0.png~14.png</b> 형식뿐 아니라 <b>DMUL Sprite Downloader Lite가 만든 DMUL/NNN_이름/리소스/*.png ZIP을 그대로</b> 넣어도 자동 인식합니다. 검정과 투명을 분리하고 생성 직후 헤더·크기·프레임·RGB565를 다시 읽어 검증합니다.</p><label for="species">개별 ZIP 변환 시 적용할 디지몬</label><select id="species"></select><input id="src" type="file" accept=".zip,application/zip"><label><input id="share" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">DMX 원본 sprite 키가 완전히 같은 ID에 도트 복제 (진화/저장 ID는 별개)</label><p class="note">DMX는 XA/XB/XC/XD/캐릭터.zip 또는 DMX/458_이름/0.png~14.png 형식, 개별 ZIP을 지원합니다. DGI4는 v3.111.4 이상에서 사용하세요.</p><button id="go" disabled>전체 SD 팩 만들기</button><pre id="log">바깥 ZIP, 캐릭터별 ZIP 또는 v3.96.2 DMUL Expanded Downloader ZIP을 선택하세요.</pre><p class="note">완료 후 받은 ZIP의 <b>digimon</b> 폴더를 SD 카드 최상위에 복사하세요. 기존 <b>mons</b> 폴더는 포켓몬용이므로 그대로 둡니다.</p></main>
 <script>
 let CAT=`Botamon|1|0
 Koromon|1|1
@@ -458,9 +458,158 @@ Ravmon|22|5
 Imperialdramon Dragon Mode|22|5
 Imperialdramon Fighter Mode|22|5
 Imperialdramon Paladin Mode|22|5
-Imperialdramon OmegaX|22|5`.trim().split('\n').map(x=>{let [name,v,s]=x.split('|');return{name,v:+v,s:+s}});
-if(CAT.length!==458||CAT[283]?.name!=='Guilmon'||CAT[456]?.name!=='Imperialdramon Paladin Mode'||CAT[457]?.name!=='Imperialdramon OmegaX'||CAT.slice(283,458).length!==175) throw Error('카탈로그 검증 실패: v3.96.2은 전체 458종, DMUL ID 283~457이어야 합니다.');
-const $=x=>document.getElementById(x),log=$('log'),go=$('go'),dev=v=>v>=16&&v<=22?['DMUL Dragon','DMUL Dark','DMUL Deep','DMUL Nature','DMUL Nightmare','DMUL Secret','DMUL Imperial'][v-16]:(v>=10?`P${v-10}`:(v?`DMC ${v}`:'DF/DX'));CAT.forEach((d,i)=>$('species').add(new Option(`${String(i).padStart(3,'0')} · ${d.name} · ${dev(d.v)}`,i)));$('src').onchange=()=>go.disabled=!$('src').files[0];
+Imperialdramon OmegaX|22|5
+Puttimon|23|0
+Tokomon X|23|1
+Renamon X|23|2
+Agumon X|23|2
+Herissmon|23|2
+Dracomon X|25|2
+Gabumon X|25|2
+Sistermon Blanc|25|2
+Leomon X|23|3
+Tyranomon X|23|3
+Sangloupmon|23|3
+Tobucatmon|23|3
+Damemon|23|3
+Growmon X|25|3
+Rhinomon X|25|3
+Sistermon Ciel|25|3
+Cerberumon X|23|4
+MetalGreymon X|23|4
+Lucemon Falldown Mode|23|4
+SkullBaluchimon|23|4
+MetalTyranomon X|23|4
+Yatagaramon|23|4
+MegaloGrowlmon X|25|4
+WereGarurumon X|25|4
+Cho-Hakkaimon|25|4
+Lilimon X|25|4
+Sleipmon X|23|5
+WarGreymon X|23|5
+Sakuyamon X|23|5
+Beelzebumon X|23|5
+JESmon X|23|5
+Valdurmon|23|5
+BelialVamdemon|23|5
+Rafflesimon|23|5
+PlatinomNumemon|23|5
+Craniummon X|25|5
+MetalGarurumon X|25|5
+BeelStarmon X|25|5
+Megidramon X|25|5
+Omegamon X|23|5
+Diablomon X|23|5
+Alphamon|23|5
+Minervamon X|23|5
+Dukemon X|23|5
+LordKnightmon X|25|5
+Kiimon|24|0
+Yaamon|24|1
+Agumon Black X|24|2
+Gomamon X|24|2
+Kokuwamon X|24|2
+Herissmon|24|2
+Duskmon|24|2
+Impmon X|26|2
+Plotmon X|26|2
+Otamamon X|26|2
+DarkTyranomon X|24|3
+Mantaraymon X|24|3
+Kuwagamon X|24|3
+Allomon X|24|3
+Numemon X|24|3
+Filmon|24|3
+Velgrmon|24|3
+Ogremon X|26|3
+Nefertimon X|26|3
+Seadramon X|26|3
+MetalGreymon Virus X|24|4
+LadyDevimon X|24|4
+Okuwamon X|24|4
+Triceramon X|24|4
+Mammon X|24|4
+MameTyramon|24|4
+Stiffilmon|24|4
+KaiserLeomon|24|4
+Vamdemon X|26|4
+Mephismon X|26|4
+MegaSeadramon X|26|4
+MetalFantomon|26|4
+BlackWarGreymon X|24|5
+Ophanimon Falldown Mode X|24|5
+GrandisKuwagamon|24|5
+UltimateBrachiomon|24|5
+Chaosdramon X|24|5
+Rosemon X|24|5
+BeelStarmon X|24|5
+PrinceMamemon X|24|5
+SkullMammon X|24|5
+MetalPiranimon|24|5
+Rasenmon Fury Mode|24|5
+Raihimon|24|5
+Bagramon|24|5
+Beelzebumon X|24|5
+DarkKnightmon X|26|5
+Cherubimon Vice X|26|5
+GigaSeadramon|26|5
+Dinorexmon|26|5
+Demon X|24|5
+Lilithmon X|24|5
+Leviamon X|24|5
+Barbamon X|24|5
+Diablomon X|24|5
+Rasenmon|24|5
+AncientSphinxmon|24|5
+DarknessBagramon|24|5
+Lucemon X|26|5
+Belphemon X|26|5
+Puttimon|25|0
+Tokomon X|25|1
+Tobucatmon|25|3
+Damemon|25|3
+MetalTyranomon X|25|4
+Yatagaramon|25|4
+JESmon X|25|5
+Valdurmon|25|5
+BelialVamdemon|25|5
+Rafflesimon|25|5
+PlatinomNumemon|25|5
+Omegamon X|25|5
+Diablomon X|25|5
+Alphamon|25|5
+Dukemon X|25|5
+Kiimon|26|0
+Yaamon|26|1
+Herissmon|26|2
+Duskmon|26|2
+Allomon X|26|3
+Numemon X|26|3
+Filmon|26|3
+Velgrmon|26|3
+Mammon X|26|4
+MameTyramon|26|4
+Stiffilmon|26|4
+KaiserLeomon|26|4
+Chaosdramon X|26|5
+Rosemon X|26|5
+BeelStarmon X|26|5
+PrinceMamemon X|26|5
+SkullMammon X|26|5
+MetalPiranimon|26|5
+Rasenmon Fury Mode|26|5
+Raihimon|26|5
+Bagramon|26|5
+Leviamon X|26|5
+Barbamon X|26|5
+Beelzebumon X|26|5
+Diablomon X|26|5
+Rasenmon|26|5
+AncientSphinxmon|26|5
+DarknessBagramon|26|5`.trim().split('\n').map(x=>{let [name,v,s]=x.split('|');return{name,v:+v,s:+s}});
+if(CAT.length!==606||CAT[283]?.name!=='Guilmon'||CAT[456]?.name!=='Imperialdramon Paladin Mode'||CAT[457]?.name!=='Imperialdramon OmegaX'||CAT.slice(283,458).length!==175) throw Error('카탈로그 검증 실패: 전체 606종, DMUL ID 283~457, DMX ID 458~605이어야 합니다.');
+const $=x=>document.getElementById(x),log=$('log'),go=$('go'),dev=v=>v>=23?({23:"XA",24:"XC",25:"XB",26:"XD"}[v]):v>=16&&v<=22?['DMUL Dragon','DMUL Dark','DMUL Deep','DMUL Nature','DMUL Nightmare','DMUL Secret','DMUL Imperial'][v-16]:(v>=10?`P${v-10}`:(v?`DMC ${v}`:'DF/DX'));CAT.forEach((d,i)=>$('species').add(new Option(`${String(i).padStart(3,'0')} · ${d.name} · ${dev(d.v)}`,i)));$('src').onchange=()=>go.disabled=!$('src').files[0];
+const DMX_SOURCE={"458":"puttimon","459":"tokomonx","460":"renamonx","461":"agumonx","462":"herissmon","463":"dracomonx","464":"gabumonx","465":"sistermonblanc","466":"leomonx","467":"tyranomonx","468":"sangloupmon","469":"tobucatmon","470":"damemon","471":"growlmonx","472":"rhinomonx","473":"sistermonciel","474":"cerberumonx","475":"metalgreymonx","476":"lucemonfalldownmode","477":"skullbaluchimon","478":"metaltyranomonx","479":"yatagaramon","480":"megalogrowmonx","481":"weregarurumonx","482":"chohakkaimon","483":"lilimonx","484":"sleipmonx","485":"wargreymonx","486":"sakuyamonx","487":"beelzebumonx","488":"jesmonx","489":"valdurmon","490":"belialvamdemon","491":"rafflesimon","492":"platinomnumemon","493":"craniummonx","494":"metalgarurumonx","495":"beelstarmonx","496":"megidramonx","497":"omegamonx","498":"diablomonx","499":"alphamon","500":"minervamonx","501":"dukemonx","502":"lordknightmonx","503":"kiimon","504":"yaamon","505":"agumon(black)x","506":"gomamonx","507":"kokuwamonx","508":"herissmon","509":"duskmon","510":"impmonx","511":"plotmonx","512":"otamamonx","513":"darktyranomonx","514":"mantaraymonx","515":"kuwagamonx","516":"allomonx","517":"numemonx","518":"filmon","519":"velgrmon","520":"ogremonx","521":"nefertimonx","522":"seadramonx","523":"metalgreymon(virus)x","524":"ladydevimonx","525":"okuwamonx","526":"triceramonx","527":"mammonx","528":"mametyramon","529":"stiffilmon","530":"kaiserleomon","531":"vamdemonx","532":"mephismonx","533":"megaseadramonx","534":"metalfantomon","535":"blackwargreymonx","536":"ofanimonfalldownmodex","537":"grandiskuwagamon","538":"ultimatebrachiomon","539":"chaosdramonx","540":"rosemonx","541":"beelstarmonx","542":"princemamemonx","543":"skullmammonx","544":"metalpiranimon","545":"rasenmonfurymode","546":"raihimon","547":"bagramon","548":"beelzebumonx","549":"darkknightmonx","550":"cherubimon(vice)x","551":"gigaseadramon","552":"dinorexmon","553":"demonx","554":"lilithmonx","555":"leviamonx","556":"barbamonx","557":"diablomonx","558":"rasenmon","559":"ancientsphinxmon","560":"darknessbagramon","561":"lucemonx","562":"belphemonx","563":"puttimon","564":"tokomonx","565":"tobucatmon","566":"damemon","567":"metaltyranomonx","568":"yatagaramon","569":"jesmonx","570":"valdurmon","571":"belialvamdemon","572":"rafflesimon","573":"platinomnumemon","574":"omegamonx","575":"diablomonx","576":"alphamon","577":"dukemonx","578":"kiimon","579":"yaamon","580":"herissmon","581":"duskmon","582":"allomonx","583":"numemonx","584":"filmon","585":"velgrmon","586":"mammonx","587":"mametyramon","588":"stiffilmon","589":"kaiserleomon","590":"chaosdramonx","591":"rosemonx","592":"beelstarmonx","593":"princemamemonx","594":"skullmammonx","595":"metalpiranimon","596":"rasenmonfurymode","597":"raihimon","598":"bagramon","599":"leviamonx","600":"barbamonx","601":"beelzebumonx","602":"diablomonx","603":"rasenmon","604":"ancientsphinxmon","605":"darknessbagramon"};
 const rawKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 
 const ALIAS={
@@ -503,11 +652,13 @@ async function inflate(data,method){if(method===0)return data;if(method!==8)thro
 async function readZip(source,extensions=['.png']){let a=source instanceof Uint8Array?source:new Uint8Array(await source.arrayBuffer()),e=-1;for(let i=a.length-22;i>=Math.max(0,a.length-65557);i--)if(u32(a,i)===0x06054b50){e=i;break}if(e<0)throw Error('올바른 ZIP 파일이 아닙니다.');let n=u16(a,e+10),p=u32(a,e+16),out=[];for(let i=0;i<n;i++){if(u32(a,p)!==0x02014b50)throw Error('ZIP 목록이 손상되었습니다.');let method=u16(a,p+10),cs=u32(a,p+20),nl=u16(a,p+28),xl=u16(a,p+30),cl=u16(a,p+32),lo=u32(a,p+42),name=new TextDecoder().decode(a.slice(p+46,p+46+nl)),ln=u16(a,lo+26),lx=u16(a,lo+28),raw=a.slice(lo+30+ln+lx,lo+30+ln+lx+cs);if(extensions.some(x=>name.toLowerCase().endsWith(x)))out.push({name,data:await inflate(raw,method)});p+=46+nl+xl+cl}return out}
 function rgb565(r,g,b,a){if(a<32)return 1;let v=((r>>3)<<11)|((g>>2)<<5)|(b>>3);return v===1?0:v}
 async function pngFrames(bytes){let bmp=await createImageBitmap(new Blob([bytes],{type:'image/png'})),w=bmp.width,h=bmp.height,c=document.createElement('canvas');c.width=144;c.height=48;let x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;if(w===48&&h===48){for(let f=0;f<3;f++)x.drawImage(bmp,f*48,0)}else if(w===144&&h===48)x.drawImage(bmp,0,0);else if(w===48&&h===144){for(let f=0;f<3;f++)x.drawImage(bmp,0,f*48,48,48,f*48,0,48,48)}else if(w===48&&h===64){for(let f=0;f<3;f++)x.drawImage(bmp,f*16,0,16,16,f*48,0,48,48)}else{bmp.close();throw Error(`지원하지 않는 도트 크기: ${w}×${h}`)}bmp.close();let d=x.getImageData(0,0,144,48).data,o=new Uint8Array(3*48*48*2),q=0;for(let f=0;f<3;f++)for(let y=0;y<48;y++)for(let xx=0;xx<48;xx++){let i=(y*144+f*48+xx)*4,v=rgb565(d[i],d[i+1],d[i+2],d[i+3]);o[q++]=v&255;o[q++]=v>>8}return o}
-async function pngAnimation(entries){let c=document.createElement('canvas');c.width=c.height=48;let x=c.getContext('2d',{willReadFrequently:true}),o=new Uint8Array(15*48*48*2),q=0;for(let f=0;f<15;f++){let bmp=await createImageBitmap(new Blob([entries[f].data],{type:'image/png'}));if(bmp.width!==48||bmp.height!==48){let w=bmp.width,h=bmp.height;bmp.close();throw Error(`${f}.png 크기가 48×48이 아닙니다: ${w}×${h}`)}x.clearRect(0,0,48,48);x.drawImage(bmp,0,0);bmp.close();let d=x.getImageData(0,0,48,48).data;for(let i=0;i<d.length;i+=4){let v=rgb565(d[i],d[i+1],d[i+2],d[i+3]);o[q++]=v&255;o[q++]=v>>8}}return o}
-function validateDgi(data,id,frames){let size=10+frames*48*48*2;if(data.length!==size)throw Error(`DGI 길이 검증 실패: ${data.length}/${size}`);if(new TextDecoder().decode(data.slice(0,4))!=='DGI3'||data[4]!==(id&255)||data[7]!==frames||data[8]!==48||data[9]!==48)throw Error('DGI3 헤더 왕복 검증 실패');for(let p=10;p<data.length;p+=2){let v=data[p]|data[p+1]<<8;if(v<0||v>65535)throw Error('RGB565 검증 실패')}return data}
+async function pngAnimation(entries){let c=document.createElement('canvas');c.width=c.height=48;let x=c.getContext('2d',{willReadFrequently:true}),o=new Uint8Array(15*48*48*2),q=0;for(let f=0;f<15;f++){let bmp=await createImageBitmap(new Blob([entries[f].data],{type:'image/png'}));if(bmp.width!==bmp.height||![16,24,48].includes(bmp.width)){let w=bmp.width,h=bmp.height;bmp.close();throw Error(`${f}.png 지원 크기 16/24/48 정사각형: ${w}×${h}`)}x.imageSmoothingEnabled=false;x.clearRect(0,0,48,48);x.drawImage(bmp,0,0,48,48);bmp.close();let d=x.getImageData(0,0,48,48).data;for(let i=0;i<d.length;i+=4){let v=rgb565(d[i],d[i+1],d[i+2],d[i+3]);o[q++]=v&255;o[q++]=v>>8}}return o}
+function dgiHeader(id,frames){let d=CAT[id];return new Uint8Array([68,71,73,52,id&255,d.v,d.s,frames,48,48,id>>8])}
+function validateDgi(data,id,frames){let h=dgiHeader(id,frames),size=11+frames*48*48*2;if(data.length!==size||h.some((v,i)=>data[i]!==v))throw Error('DGI4 헤더/크기 검증 실패: '+id);for(let f=0;f<frames;f++){let visible=false;for(let p=11+f*4608;p<11+(f+1)*4608;p+=2){if(u16(data,p)!==1){visible=true;break}}if(!visible)throw Error('완전 투명 프레임: '+id+' / '+f)}return data}
+
 let crcTab;function crc32(a){if(!crcTab)crcTab=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});let c=0xffffffff;for(let b of a)c=crcTab[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}function cat(...a){let n=a.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n),p=0;for(let x of a){o.set(x,p);p+=x.length}return o}function le16(v){return new Uint8Array([v&255,v>>8])}function le32(v){return new Uint8Array([v&255,v>>8,v>>16,v>>24])}
 function makeZip(files){let local=[],central=[],off=0,enc=new TextEncoder();for(let f of files){let n=enc.encode(f.name),c=crc32(f.data),h=cat(le32(0x04034b50),le16(20),le16(0),le16(0),le16(0),le16(0),le32(c),le32(f.data.length),le32(f.data.length),le16(n.length),le16(0),n,f.data);local.push(h);central.push(cat(le32(0x02014b50),le16(20),le16(20),le16(0),le16(0),le16(0),le16(0),le32(c),le32(f.data.length),le32(f.data.length),le16(n.length),le16(0),le16(0),le16(0),le16(0),le32(0),le32(off),n));off+=h.length}let cd=cat(...central),end=cat(le32(0x06054b50),le16(0),le16(0),le16(files.length),le16(files.length),le32(cd.length),le32(off),le16(0));return new Blob([...local,cd,end],{type:'application/zip'})}
-function folderVersion(path){let s=path.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(/\b(?:dmul|digimon unlimited)\b/.test(s))return 16;let upload=s.match(/^([0-5])\s+(?:vb|ns|ds|wg|me)\b/);if(upload)return 10+(+upload[1]);let p=s.match(/(?:pendulum|penc|pen|p)\s*(zero|[0-5])\b/);if(p)return p[1]==='zero'?10:10+(+p[1]);let d=s.match(/(?:dmc|ver|version)\s*([1-5])\b/);return d?+d[1]:null}
+function folderVersion(path){let s=path.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();let x=s.match(/\b(xa|xb|xc|xd)\b/);if(x)return {xa:23,xb:25,xc:24,xd:26}[x[1]];if(/\b(?:dmul|digimon unlimited)\b/.test(s))return 16;let upload=s.match(/^([0-5])\s+(?:vb|ns|ds|wg|me)\b/);if(upload)return 10+(+upload[1]);let p=s.match(/(?:pendulum|penc|pen|p)\s*(zero|[0-5])\b/);if(p)return p[1]==='zero'?10:10+(+p[1]);let d=s.match(/(?:dmc|ver|version)\s*([1-5])\b/);return d?+d[1]:null}
 
 function baseFile(n){return String(n).split('/').pop()||''}
 function pickFrame(entries,patterns){
@@ -530,13 +681,13 @@ function normalizeLiteFrames(entries){
     let first=idle1||idle2||entries[0],F=(x,y)=>x||y||first;
     return {
       frames:[
-        F(idle1),F(happy,idle2),F(eat1,happy||idle2),F(train1,attack1||angry),
-        F(idle2,idle1),F(eat2,eat1),F(refuse,angry),F(angry,refuse),
-        F(train2,attack2||happy),F(attack1,angry),F(attack2,idle2),
-        F(sleep1,idle1),F(sleep2,sleep1||idle1),F(sick,angry||refuse),F(sickLose,sick||angry)
+        F(idle1),F(idle2,idle1),F(happy,idle2),F(train1,attack1),
+        F(train2,train1),F(angry,refuse),F(attack1),F(attack2,attack1),
+        F(eat1),F(eat2,eat1),F(refuse,angry),
+        F(sleep1,idle1),F(sleep2,sleep1||idle1),F(sick,angry),F(sickLose,sick)
       ],
       mode:'semantic-action-map',
-      repaired:!P(/01[_-]?idle1/i,/\bidle[_-]?1\b/i,/^a_.*idle/i)
+      repaired:![idle1,idle2,happy,eat1,eat2,train1,train2,attack1,attack2,refuse,angry,sleep1,sleep2,sick,sickLose].every(Boolean)
     }
   }
   let nums=new Map();
@@ -582,13 +733,13 @@ async function batchLiteDmulPack(src){
       log.textContent=`DMUL Lite ZIP 변환 중 ${id-282}/174\n#${id} ${CAT[id].name}\n${g.sub}`;await new Promise(r=>setTimeout(r,0));
       let norm=normalizeLiteFrames(g.entries);
       if(norm.frames.length!==15||norm.frames.some(x=>!x))throw Error('15프레임 정규화 실패');
-      let pix=await pngAnimation(norm.frames),d=CAT[id],head=new Uint8Array([68,71,73,51,id,d.v,d.s,15,48,48]),data=validateDgi(cat(head,pix),id,15);
+      let pix=await pngAnimation(norm.frames),d=CAT[id],head=dgiHeader(id,15),data=validateDgi(cat(head,pix),id,15);
       files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name);seen.add(id);
       if(norm.repaired)repaired.push(`${id} ${d.name} (${norm.mode})`)
     }catch(e){errors.push(`${id} ${CAT[id]?.name||''}: ${e.message}`)}
   }
-  let txt=`TamaPoke Digimon SD Pack v3.96.2 r18
-format=DGI3 RGB565-LE transparent=0x0001
+  let txt=`TamaPoke Digimon SD Pack v3.111.4
+format=DGI4 RGB565-LE transparent=0x0001
 mode=DMUL Lite folder ZIP direct import
 created=${made.length}
 expected=174
@@ -609,7 +760,7 @@ ERRORS
 ${errors.join('\n')}
 `;
   files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});
-  let url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=url;a.download='digimon-sdcard-v3.96.2-dmul175-r18.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  let url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=url;a.download='digimon-sdcard-v3.111.4-dmul175.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   log.textContent=`DMUL Lite ZIP 변환 완료!
 생성 ${made.length}/175종
 프레임 호환 자동 보정 ${repaired.length}종
@@ -618,35 +769,40 @@ ${errors.join('\n')}
 
 다운로드 ZIP의 digimon 폴더를 SD 카드 최상위에 복사하세요.`
 }
-async function batchPack(inners){let files=[],made=[],duplicates=[],unmatched=[],seen=new Set(),byName=new Map();CAT.forEach((d,i)=>{let k=key(d.name),a=byName.get(k)||[];a.push(i);byName.set(k,a)});
+function addSharedDmx(files,seen,made){if(!$('share').checked)return;let src=new Map();for(const f of files){let m=f.name.match(/d(\d+)\.dgi$/);if(m&&DMX_SOURCE[+m[1]]){let k=DMX_SOURCE[+m[1]];let a=src.get(k)||[];a.push(f);src.set(k,a)}}for(let id=458;id<CAT.length;id++){if(seen.has(id))continue;let a=src.get(DMX_SOURCE[id]);if(!a||a.length!==1)continue;let f=a[0],frames=f.data[7],data=validateDgi(cat(dgiHeader(id,frames),f.data.slice(11)),id,frames);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});seen.add(id);made.push(`${id} ${CAT[id].name} (shared art)`);}}
+async function batchDmxFolders(src){let groups=new Map(),files=[],seen=new Set(),made=[],errors=[];for(const f of src){let m=f.name.match(/(?:^|\/)(?:DMX|XA|XB|XC|XD)\/(\d{3})[_ -][^/]+\/(?:[^/]+\/)*([^/]+\.png)$/i);if(!m)continue;let id=+m[1];if(id<458||!CAT[id])continue;let v=folderVersion(f.name);if(v&&v!==CAT[id].v){errors.push(f.name+" (DMX 버전/ID 불일치)");continue}let a=groups.get(id)||[];a.push(f);groups.set(id,a)}if(!groups.size&&!errors.length)return false;for(const [id,entries] of groups){try{let nums=new Array(15);for(const f of entries){let m=baseFile(f.name).match(/^(\d+)\.png$/i);if(m&&+m[1]<15){if(nums[+m[1]])throw Error('중복 프레임');nums[+m[1]]=f}}if(nums.filter(Boolean).length!==15)throw Error('0~14 프레임 필요');let pix=await pngAnimation(nums),head=dgiHeader(id,15),data=validateDgi(cat(head,pix),id,15);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});seen.add(id);made.push(`${id} ${CAT[id].name}`)}catch(e){errors.push(id+': '+e.message)}}addSharedDmx(files,seen,made);let missing=CAT.map((d,i)=>i>=458&&!seen.has(i)?`${i} ${d.name}`:null).filter(Boolean);let txt=`DGI4 DMX 148 slots\nCreated ${seen.size}/148\nMISSING\n${missing.join('\n')}\nERRORS\n${errors.join('\n')}\nCREATED\n${made.join('\n')}`;files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});let a=document.createElement('a'),url=URL.createObjectURL(makeZip(files));a.href=url;a.download='digimon-dmx-v3.111.4.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);log.textContent=txt;return true}
+async function batchPack(inners){let files=[],made=[],duplicates=[],unmatched=[],seen=new Set(),byName=new Map();CAT.forEach((d,i)=>{let k=key(d.name),a=byName.get(k)||[];a.push(i);byName.set(k,a);if(DMX_SOURCE[i]){let sk=rawKey(DMX_SOURCE[i]);if(sk!==k){let b=byName.get(sk)||[];b.push(i);byName.set(sk,b)}}});
   for(let z=0;z<inners.length;z++){let inner=inners[z],base=inner.name.split('/').pop().replace(/\.zip$/i,'').replace(/_dmc(?:\s*\(\d+\))?$/i,'').replace(/\s*\(\d+\)$/,'');
     log.textContent=`내부 ZIP 분석 중 ${z+1}/${inners.length}\n${inner.name}`;await new Promise(r=>setTimeout(r,0));
     let direct=base.match(/^(\d{3})[_ -]/),id=direct?+direct[1]:undefined,ver=folderVersion(inner.name),special=(ver===13&&/\/Bakemon_dmc\.zip$/i.test(inner.name))?'bakumon':(ver===12&&key(base)==='whamon'?'whamonperfect':key(base));
-    if(id===undefined||!CAT[id]){let choices=byName.get(special)||[];id=choices.length===1?choices[0]:choices.find(i=>CAT[i].v===ver||(ver===16&&CAT[i].v>=16&&CAT[i].v<=22))}
-    if(id===undefined||!CAT[id]){unmatched.push(inner.name+' (ID 접두사 또는 버전 폴더 필요: dmc1~5, p0~p5, DMUL)');continue}if(seen.has(id)){duplicates.push(inner.name);continue}
+    if(id!==undefined&&id>=458&&ver&&CAT[id]?.v!==ver){unmatched.push(inner.name+" (DMX 버전/ID 불일치)");continue}
+    if(id===undefined||!CAT[id]){let choices=byName.get(special)||byName.get(rawKey(base))||[];if(ver)choices=choices.filter(i=>CAT[i].v===ver||(ver===16&&CAT[i].v>=16&&CAT[i].v<=22));else choices=choices.filter(i=>i<458);id=choices.length===1?choices[0]:undefined}
+    if(id===undefined||!CAT[id]){unmatched.push(inner.name+' (ID 접두사 또는 버전 폴더 필요: dmc1~5, p0~p5, DMUL, XA/XB/XC/XD)');continue}if(seen.has(id)){duplicates.push(inner.name);continue}
     let entries=await readZip(inner.data,['.png']),numeric=new Array(15);for(let f of entries){let m=f.name.match(/(?:^|\/)(\d+)\.png$/i);if(m&&+m[1]<15)numeric[+m[1]]=f}
     if(numeric.filter(Boolean).length!==15){unmatched.push(`${inner.name} (0~14 프레임 부족)`);continue}
-    let d=CAT[id],pix=await pngAnimation(numeric),head=new Uint8Array([68,71,73,51,id,d.v,d.s,15,48,48]),data=validateDgi(cat(head,pix),id,15);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name);seen.add(id)
+    let d=CAT[id],pix=await pngAnimation(numeric),head=dgiHeader(id,15),data=validateDgi(cat(head,pix),id,15);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(`${id} ${d.name}`);seen.add(id)
   }
-  let onlyDMUL=seen.size>0&&[...seen].every(i=>i>=283&&i<=457),pendulumOnly=seen.size>0&&!onlyDMUL&&[...seen].every(i=>CAT[i].v>=10&&CAT[i].v<=15),expected=CAT.map((_,i)=>i).filter(i=>onlyDMUL?(i>=283&&i<=457):(pendulumOnly?(CAT[i].v>=10&&CAT[i].v<=15):true)),missing=expected.filter(i=>!seen.has(i)).map(i=>CAT[i].name),scope=onlyDMUL?'dmul175':(pendulumOnly?'pendulum-p0-p5':'all-digimon'),txt=`TamaPoke Digimon SD Pack v3.96.2 r18\nformat=DGI3 RGB565-LE transparent=0x0001\nmode=batch nested ZIP\nscope=${scope}\ncreated=${made.length}\nexpected=${expected.length}\nmissing=${missing.length}\nduplicates_skipped=${duplicates.length}\nunmatched=${unmatched.length}\n\nCREATED\n${made.join('\n')}\n\nMISSING\n${missing.join('\n')}\n\nDUPLICATES SKIPPED\n${duplicates.join('\n')}\n\nUNMATCHED\n${unmatched.join('\n')}\n`;files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});
-  let url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=url;a.download='digimon-sdcard-v3.96.2-r18-batch.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);log.textContent=`일괄 변환·검증 완료!\n범위 ${onlyDMUL?'DMUL/특수 175종':(pendulumOnly?'펜들럼 P0~P5':'전체 디지몬')}\n생성 ${made.length}/${expected.length}종\n중복 제외 ${duplicates.length}개\n미인식 ${unmatched.length}개\n누락 ${missing.length}종\n\nZIP의 digimon 폴더를 SD카드 최상위에 복사하세요.`}
+  addSharedDmx(files,seen,made);
+  let onlyDMUL=seen.size>0&&[...seen].every(i=>i>=283&&i<=457),pendulumOnly=seen.size>0&&!onlyDMUL&&[...seen].every(i=>CAT[i].v>=10&&CAT[i].v<=15),expected=CAT.map((_,i)=>i).filter(i=>onlyDMUL?(i>=283&&i<=457):(pendulumOnly?(CAT[i].v>=10&&CAT[i].v<=15):true)),missing=expected.filter(i=>!seen.has(i)).map(i=>`${i} ${CAT[i].name}`),scope=onlyDMUL?'dmul175':(pendulumOnly?'pendulum-p0-p5':'all-digimon'),txt=`TamaPoke Digimon SD Pack v3.111.4\nformat=DGI4 RGB565-LE transparent=0x0001\nmode=batch nested ZIP\nscope=${scope}\ncreated=${made.length}\nexpected=${expected.length}\nmissing=${missing.length}\nduplicates_skipped=${duplicates.length}\nunmatched=${unmatched.length}\n\nCREATED\n${made.join('\n')}\n\nMISSING\n${missing.join('\n')}\n\nDUPLICATES SKIPPED\n${duplicates.join('\n')}\n\nUNMATCHED\n${unmatched.join('\n')}\n`;files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});
+  let url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=url;a.download='digimon-sdcard-v3.111.4-batch.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);log.textContent=`일괄 변환·검증 완료!\n범위 ${onlyDMUL?'DMUL/특수 175종':(pendulumOnly?'펜들럼 P0~P5':'전체 디지몬')}\n생성 ${made.length}/${expected.length}종\n중복 제외 ${duplicates.length}개\n미인식 ${unmatched.length}개\n누락 ${missing.length}종\n\nZIP의 digimon 폴더를 SD카드 최상위에 복사하세요.`}
 go.onclick=async()=>{go.disabled=true;try{
   log.textContent='ZIP 구조를 확인하는 중...';let all=await readZip($('src').files[0],['.png','.zip']),inners=all.filter(x=>x.name.toLowerCase().endsWith('.zip'));
   if(inners.length){await batchPack(inners);return}
   let src=all.filter(x=>x.name.toLowerCase().endsWith('.png'));
+  if(await batchDmxFolders(src))return;
   if(isLiteDmulZip(src)){await batchLiteDmulPack(src);return}
   let numeric=new Array(15);
   for(let f of src){let m=f.name.match(/(?:^|\/)(\d+)\.png$/i);if(m&&+m[1]<15)numeric[+m[1]]=f}
   let files=[],made=[],missing=[],animated=numeric.filter(Boolean).length===15;
   if(animated){
     let id=+$('species').value,d=CAT[id];log.textContent=`15프레임 변환 중: ${d.name}`;
-    let pix=await pngAnimation(numeric),head=new Uint8Array([68,71,73,51,id,d.v,d.s,15,48,48]),data=validateDgi(cat(head,pix),id,15);
-    files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name);
+    let pix=await pngAnimation(numeric),head=dgiHeader(id,15),data=validateDgi(cat(head,pix),id,15);
+    files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name);addSharedDmx(files,new Set([id]),made);
   }else{
     let map=new Map(src.filter(x=>!x.name.startsWith('Idle Frame Only/')).map(x=>[key(x.name.split('/').pop().replace(/\.png$/i,'')),x]));
-    for(let id=0;id<CAT.length;id++){let d=CAT[id],hit=map.get(key(d.name));if(!hit){missing.push(d.name);continue}log.textContent=`3프레임 변환 중 ${id+1}/${CAT.length}: ${d.name}`;await new Promise(r=>setTimeout(r,0));let pix=await pngFrames(hit.data),head=new Uint8Array([68,71,73,51,id,d.v,d.s,3,48,48]),data=validateDgi(cat(head,pix),id,3);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name)}
+    for(let id=0;id<CAT.length;id++){let d=CAT[id],hit=id<458?map.get(key(d.name)):null;if(!hit){missing.push(d.name);continue}log.textContent=`3프레임 변환 중 ${id+1}/${CAT.length}: ${d.name}`;await new Promise(r=>setTimeout(r,0));let pix=await pngFrames(hit.data),head=dgiHeader(id,3),data=validateDgi(cat(head,pix),id,3);files.push({name:`digimon/d${String(id).padStart(3,'0')}.dgi`,data});made.push(d.name)}
   }
-  let txt=`TamaPoke Digimon SD Pack v3.96.2 r18\nformat=DGI3 RGB565-LE transparent=0x0001\ncreated=${made.length}\nmissing=${missing.length}\nanimated=${animated?'DGI3 15x48x48':'DGI3 3x48x48'}\n\nCREATED\n${made.join('\n')}\n\nMISSING\n${missing.join('\n')}\n`;files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});
+  let txt=`TamaPoke Digimon SD Pack v3.111.4\nformat=DGI4 RGB565-LE transparent=0x0001\ncreated=${made.length}\nmissing=${missing.length}\nanimated=${animated?'DGI4 15x48x48':'DGI4 3x48x48'}\n\nCREATED\n${made.join('\n')}\n\nMISSING\n${missing.join('\n')}\n`;files.push({name:'digimon/manifest.txt',data:new TextEncoder().encode(txt)});
   let url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=url;a.download=animated?`digimon-${made[0]}-animated.zip`:'digimon-sdcard-48x48.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);log.textContent=`완료! ${made.join(', ')}\n\n다운로드한 ZIP의 digimon 폴더를 SD 카드 최상위에 복사하세요.`
 }catch(e){log.textContent='오류: '+e.message}finally{go.disabled=false}}
 </script></body></html>
