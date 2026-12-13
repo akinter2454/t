@@ -1,0 +1,111 @@
+  0 tools/verify_featured_evolutions.py
+  0 tools/verify_sd_serial_protocol.py
+  1 tools/verify_canonical_forms.py
+
+Traceback (most recent call last):
+  File "/tmp/tama9/TamaPoke/tools/verify_canonical_forms.py", line 13, in <module>
+    CAT=json.loads((ROOT/'tools/pmd_catalog.json').read_text(encoding='utf-8'))
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 548, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 539, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tama9/TamaPoke/tools/pmd_catalog.json'
+
+  0 tools/verify_release_storage_policy.py
+  0 tools/generate_digimon_types.py
+  0 tools/verify_digimon_catalog_v3930.py
+  1 tools/verify_regional_evolutions.py
+
+Traceback (most recent call last):
+  File "/tmp/tama9/TamaPoke/tools/verify_regional_evolutions.py", line 14, in <module>
+    CAT=json.loads((ROOT/'tools/pmd_catalog.json').read_text(encoding='utf-8'))
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 548, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 539, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tama9/TamaPoke/tools/pmd_catalog.json'
+
+  0 tools/verify_evolution_levels.py
+  0 tools/verify_runtime_stability.py
+  0 tools/verify_digimon_behavior_declaration_order.py
+  0 tools/verify_base_pack_policy.py
+  0 tools/verify_backup_fields.py
+  0 tools/verify_waveshare_battery_v3992.py
+  0 tools/verify_battle_name_v3980.py
+  0 tools/verify_save_compatibility.py
+  0 tools/verify_full_sd_bundle.py
+  0 tools/verify_care_slots_v3980.py
+  0 tools/verify_ui_geometry_declaration_order_v3991.py
+  0 tools/verify_text_bounds_v3981.py
+  0 tools/verify_learnset_expansion.py
+  0 tools/verify_battle_hub_v31000.py
+  0 tools/verify_firmware_source_fallback_v3953.py
+  0 tools/verify_catalog_push_resilience.py
+  0 tools/verify_digimon_shiny_v3990.py
+  0 tools/verify_nurture_events_v31000.py
+  0 tools/verify_battle_ui_v31020.py
+  0 tools/verify_sprite_upgrade_v31040.py
+  0 tools/verify_pokedex_hunt_target_ui.py
+  0 tools/verify_training_rewards.py
+  0 tools/verify_compact_items_v31000.py
+  0 tools/verify_wild_encounter_v31010.py
+  0 tools/verify_battle_qol_v31060.py
+  0 tools/verify_home_motion_audio_v31108.py
+  0 tools/verify_egg_motion_v31106.py
+  0 tools/test_info_sprites.py
+  0 tools/verify_motion_fx_v31050.py
+  0 tools/verify_collection_rarity_fx_v31070.py
+  0 tools/verify_hotfix_v31081.py
+  0 tools/verify_battlehub_training_ui_v31082.py
+  0 tools/verify_finish_polish_v31080.py
+  0 tools/verify_training_assets_v31084.py
+  0 tools/verify_instant_farewell.py
+  0 tools/verify_training_user_v31088.py
+  0 tools/verify_iv_candy_bag.py
+  0 tools/verify_signature_moves.py
+  0 tools/verify_card_evolution.py
+  0 tools/verify_vitality_training.py
+  0 tools/verify_digimon_normal_evolution_v31094.py
+  0 tools/verify_roster_battle_picker.py
+  0 tools/verify_pokemon_branch_choice_v31093.py
+  0 tools/verify_battle_team_picker_v31095.py
+  0 tools/verify_digimon_system.py
+  0 tools/verify_digimon_capacity.py
+  0 tools/verify_digimon_moves.py
+  0 tools/verify_digimon_fusion_policy.py
+  0 tools/verify_jogress_choice_v3960.py
+  0 tools/verify_digimon_animation_evolution.py
+  0 tools/verify_digimon_evolution_frame2.py
+  0 tools/verify_dmul_branch_routes.py
+  0 tools/verify_digimon_type_variety.py
+  0 tools/verify_digimon_fixed_branches.py
+  0 tools/verify_dmul_sprite_species_replacements_v3951.py
+  0 tools/verify_no_care_mistake_evolution.py
+  0 tools/verify_dmul_route_integrity_v3940.py
+  0 tools/verify_runtime_stabilization_v3962.py
+  0 tools/verify_digimon_name_qol_v3970.py
+  0 tools/verify_progress_card_readability_v3972.py
+  0 tools/verify_progress_card_readability_v3971.py
+  0 tools/verify_local_includes.py
+  0 tools/verify_dmul_sprite_downloader.py
+  0 tools/verify_sd_digimon_isolation.py
+  0 tools/verify_imperial_omegax_v3950.py
+  0 tools/verify_digimon_sprite_tool_catalog_v3962.py
+  0 tools/verify_pendulum_sprite_import.py
+  0 tools/verify_casual_energy.py
+  0 tools/verify_pendulum_color.py
+  0 tools/verify_dgi48_format.py
+  0 tools/verify_reserved_species.py
+TOTAL 78

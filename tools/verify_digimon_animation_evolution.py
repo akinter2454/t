@@ -16,7 +16,7 @@ checks={
  'attack 6/7':'case DIGI_MOTION_ATTACK: return 6u+((elapsed/300u)&1u);' in ino and 'df=digiMotionFrame(DIGI_MOTION_ATTACK' in ino,
  'pose 1/2':"case DIGI_MOTION_POSE:   return 1u+((elapsed/300u)&1u);" in ino,
  'touch/training use pose reaction':'DIGI_ANIM_TOUCH' in ino and 'DIGI_ANIM_TRAIN' in ino and 'frame=digiMotionFrame(DIGI_MOTION_POSE,now);' in ino,
- 'walk faces travel direction':'bool movingRight=d>0;' in ino and 'flip=movingRight;' in ino,
+ 'walk faces travel direction':'float d = beh.targetX - beh.x;' in ino and 'beh.faceRight = d > 0;' in ino and 'bool movingRight=beh.faceRight;' in ino and 'flip=movingRight;' in ino,
  'Pokemon ground':'drawY=PET_GROUND-drawH' in ino,
  'Pokemon evolution FX shared':'drawDigiEvolveFX' in ino and 'if (pet.evolving()) {' in ino and 'drawDigiEvolveFX(now);' in ino,
  'post-evolution pose celebration':'digiEvolveCelebrateUntil=now+1800;' in ino and 'digiMotionFrame(DIGI_MOTION_POSE,now)' in ino,

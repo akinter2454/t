@@ -73,6 +73,8 @@ int main(){
    assert(fabs(target-initial)>=49);
    for(int j=0;j<100&&beh.mode==1;j++){
      float before=beh.x;now+=100;homeWalkStep(now);
+     assert(beh.faceRight == (target > before)); // original DGI artwork faces left; mirror iff moving right
+     assert((target > before && beh.x > before) || (target < before && beh.x < before));
      assert(fabs(beh.x-before)<=6.51f);
      assert(beh.x>=145&&beh.x<=321);
    }
