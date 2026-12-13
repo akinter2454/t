@@ -57,7 +57,8 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.110.8"
+#define FW_VERSION "3.111.1"
+static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
 #define CX 233
@@ -2770,7 +2771,7 @@ void onTap(int16_t x, int16_t y) {
       if (r >= 0) {
         if (r >= GAL_REGIONS) {
           uint8_t slot=(uint8_t)(r-GAL_REGIONS);
-          pet.setDigimonVersion(digimonVersionFromSlot(slot));
+          pet.setDigimonVersion(digimonVersionFromSlot(digimonMenuSlot(slot)));
           starterRegionDone = false;
         } else {
           pet.setRegion((uint8_t)r);
@@ -8310,8 +8311,11 @@ static int eggRegionTap(int16_t x, int16_t y) {
   bool hit = x >= EGGREG_X - inset && x <= EGGREG_X + EGGREG_W + inset &&
              y >= EGGREG_Y - inset && y <= EGGREG_Y + EGGREG_H + inset;
   if (hit) {
-    if(pet.eggSource>=REGION_COUNT+DIGI_DEVICE_SLOT_COUNT-1)pet.setRegion(0);
-    else if(pet.eggSource>=REGION_COUNT){uint8_t slot=pet.eggSource-REGION_COUNT+1;pet.setDigimonVersion(digimonVersionFromSlot(slot));}
+    if (pet.eggSource >= REGION_COUNT) {
+      const uint8_t menuSlot = digimonMenuSlot(pet.eggSource - REGION_COUNT);
+      if (menuSlot + 1 >= DIGI_DEVICE_SLOT_COUNT) pet.setRegion(0);
+      else pet.setDigimonVersion(digimonVersionFromSlot(digimonMenuSlot(menuSlot + 1)));
+    }
     else if(pet.eggSource==REGION_ALL)pet.setDigimonVersion(1);
     else pet.setRegion(nextAvailableRegion(pet.region));
     uiEggTapValid = false;
@@ -8413,7 +8417,7 @@ static void renderRegionPick(uint8_t mode) {
     bool open = digiChoice || forGyms || regionAvailable(i);
     gfx->fillRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_WHITE : UI_BG_DAY);
     gfx->drawRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_INK : UI_TRACK);
-    char digiNm[32]; if(digiChoice){uint8_t slot=i-GAL_REGIONS,ver=digimonVersionFromSlot(slot);snprintf(digiNm,sizeof(digiNm),"%s",digimonDeviceUiLabel(ver));}
+    char digiNm[32]; if(digiChoice){uint8_t slot=digimonMenuSlot(i-GAL_REGIONS),ver=digimonVersionFromSlot(slot);snprintf(digiNm,sizeof(digiNm),"%s",digimonDeviceUiLabel(ver));}
     const char *nm = digiChoice ? digiNm : localizedRegionName(forGyms ? gymRegionDexRegion(i) : i);
     gfx->setTextColor(open ? UI_INK : UI_TRACK);
     // Fit every row to the card instead of assuming a size-3 English label
@@ -8544,6 +8548,12 @@ static uint8_t digiTrainingSumNeed(uint16_t id){
 }
 static void digiJogressQuickLine(uint16_t id,char*out,size_t n){
  if(!out||!n){return;}out[0]=0;if(id>=DIGI_SPECIES_COUNT)return;
+ const uint16_t dmxPartner = digimonDmxJogressPartner(id);
+ if (dmxPartner != DIGI_NO_FUSION) {
+   const uint8_t level = digimonJogressLevel(id);
+   snprintf(out,n,"조그 L%u + X%c %s L%u → 오메가몬 X",level,digimonDmxEdition(DIGI_SPECIES[dmxPartner].version),digimonNameKoShort(dmxPartner),level);
+   return;
+ }
  const char*k=DIGI_SPECIES[id].name;
  #define JQ(src,txt) if(!strcmp(k,src)){snprintf(out,n,"%s",txt);return;}
  JQ("BlitzGreymon","조그 L55 + 크레스가루몬L55 → 오메가몬S")
@@ -8588,6 +8598,15 @@ static uint8_t digiEvolutionQuickLines(uint16_t id,char lines[4][92]){
  uint8_t used=0;const char*k=DIGI_SPECIES[id].name;
  const bool np=digimonHasNormalEvolutionPotential(id),jp=digimonHasJogressPotential(id);
  if(!np&&!jp){snprintf(lines[used++],92,"최종 형태 · 추가 진화 없음");return used;}
+ if (isDmxVersion(DIGI_SPECIES[id].version) && np) {
+   const uint8_t level = digimonEvolutionLevel(id);
+   const uint16_t next = digimonEvolutionTarget(id,max(pet.level(),level),pet.trAtk,pet.trDef,pet.trSpe,pet.trHp,pet.digiBest);
+   snprintf(lines[used++],92,"일반 L%u · 현재 훈련 기준",level);
+   snprintf(lines[used++],92,"→ %s",digimonNameKoShort(next));
+   if (digimonDmxBranchCount(id) > 4) snprintf(lines[used++],92,"네 훈련치 1 이상 동률 → 균형 분기");
+   else if (digimonDmxBranchCount(id) > 1) snprintf(lines[used++],92,"우세 훈련에 따라 분기");
+   return used;
+ }
  if(np){
    // Special normal/mode evolutions get their exact requirement instead of a generic level hint.
    if(id==83){snprintf(lines[used++],92,"일반 L60 · 공80 방60 → 카오스드라몬");}
@@ -10184,11 +10203,17 @@ static void digiDexNumber(uint16_t id,char*out,size_t n){
   else if(id==DIGI_CHAOSMON)snprintf(out,n,"DF-002");
   else if(id==DIGI_MILLENNIUMMON)snprintf(out,n,"DF-003");
   else if(id==DIGI_CHAOSDRAMON)snprintf(out,n,"DX-001");
+  else if(isDmxVersion(DIGI_SPECIES[id].version))snprintf(out,n,"X%c-%02u",digimonDmxEdition(DIGI_SPECIES[id].version),digimonDmxDexNumber(id));
   else if(isDmulVersion(DIGI_SPECIES[id].version))snprintf(out,n,"U%u-%02u",DIGI_SPECIES[id].version-16,digiLocalIndex(id));
   else if(DIGI_SPECIES[id].version>=10)snprintf(out,n,"P%u-%02u",DIGI_SPECIES[id].version-10,digiLocalIndex(id));
   else snprintf(out,n,"D%02u-%02u",DIGI_SPECIES[id].version,digiLocalIndex(id));
 }
 static const char*digiDexRule(uint16_t id){
+  if (isDmxVersion(DIGI_SPECIES[id].version)) {
+    if (digimonDmxJogressPartner(id) != DIGI_NO_FUSION) return "Lv.55 · 상대 육성 기록 또는 야생 재료";
+    if (digimonDmxBranchCount(id)) return "레벨과 훈련 분기는 성장 카드에서 확인";
+    return "최종 형태";
+  }
   if(id==DIGI_OMNIMON_ALTER_S)return "블리츠그레이몬 Lv.55 + 크레스가루루몬 Lv.55";
   if(id==DIGI_CHAOSMON)return "반쵸레오몬 Lv.55 + 다크드라몬 Lv.55";
   if(id==DIGI_MILLENNIUMMON)return "키메라몬 Lv.55 + 파워드라몬 Lv.55";

@@ -404,11 +404,161 @@ const DigiSpecies DIGI_SPECIES[] = {
  D("Imperialdramon Fighter Mode",22,5,225,1),
  D("Imperialdramon Paladin Mode",22,5,225,1),
  D("Imperialdramon OmegaX",22,5,255,0),
+ // Digital Monster X. Existing DMX IDs stay in their original positions.
+ D("Puttimon",23,0,0,3),
+ D("Tokomon X",23,1,4,3),
+ D("Renamon X",23,2,22,1),
+ D("Agumon X",23,2,16,0),
+ D("Herissmon",23,2,10,1),
+ D("Dracomon X",25,2,22,1),
+ D("Gabumon X",25,2,16,1),
+ D("Sistermon Blanc",25,2,10,0),
+ D("Leomon X",23,3,46,0),
+ D("Tyranomon X",23,3,62,1),
+ D("Sangloupmon",23,3,54,2),
+ D("Tobucatmon",23,3,36,1),
+ D("Damemon",23,3,70,3),
+ D("Growmon X",25,3,46,2),
+ D("Rhinomon X",25,3,62,0),
+ D("Sistermon Ciel",25,3,54,1),
+ D("Cerberumon X",23,4,124,0),
+ D("MetalGreymon X",23,4,116,0),
+ D("Lucemon Falldown Mode",23,4,104,2),
+ D("SkullBaluchimon",23,4,96,1),
+ D("MetalTyranomon X",23,4,110,2),
+ D("Yatagaramon",23,4,88,0),
+ D("MegaloGrowlmon X",25,4,124,2),
+ D("WereGarurumon X",25,4,116,0),
+ D("Cho-Hakkaimon",25,4,96,1),
+ D("Lilimon X",25,4,104,1),
+ D("Sleipmon X",23,5,172,0),
+ D("WarGreymon X",23,5,158,0),
+ D("Sakuyamon X",23,5,180,1),
+ D("Beelzebumon X",23,5,166,2),
+ D("JESmon X",23,5,176,0),
+ D("Valdurmon",23,5,140,0),
+ D("BelialVamdemon",23,5,162,2),
+ D("Rafflesimon",23,5,152,1),
+ D("PlatinomNumemon",23,5,146,2),
+ D("Craniummon X",25,5,172,0),
+ D("MetalGarurumon X",25,5,158,1),
+ D("BeelStarmon X",25,5,180,2),
+ D("Megidramon X",25,5,166,2),
+ D("Omegamon X",23,5,196,0),
+ D("Diablomon X",23,5,220,3),
+ D("Alphamon",23,5,190,0),
+ D("Minervamon X",23,5,210,2),
+ D("Dukemon X",23,5,202,2),
+ D("LordKnightmon X",25,5,210,2),
+ D("Kiimon",24,0,0,3),
+ D("Yaamon",24,1,4,3),
+ D("Agumon Black X",24,2,22,2),
+ D("Gomamon X",24,2,10,0),
+ D("Kokuwamon X",24,2,16,1),
+ D("Herissmon",24,2,10,1),
+ D("Duskmon",24,2,40,3),
+ D("Impmon X",26,2,22,2),
+ D("Plotmon X",26,2,10,0),
+ D("Otamamon X",26,2,16,2),
+ D("DarkTyranomon X",24,3,62,2),
+ D("Mantaraymon X",24,3,54,0),
+ D("Kuwagamon X",24,3,46,2),
+ D("Allomon X",24,3,36,1),
+ D("Numemon X",24,3,70,2),
+ D("Filmon",24,3,58,1),
+ D("Velgrmon",24,3,64,3),
+ D("Ogremon X",26,3,62,2),
+ D("Nefertimon X",26,3,46,0),
+ D("Seadramon X",26,3,54,1),
+ D("MetalGreymon Virus X",24,4,124,2),
+ D("LadyDevimon X",24,4,116,2),
+ D("Okuwamon X",24,4,96,2),
+ D("Triceramon X",24,4,104,1),
+ D("Mammon X",24,4,112,0),
+ D("MameTyramon",24,4,88,1),
+ D("Stiffilmon",24,4,100,1),
+ D("KaiserLeomon",24,4,120,3),
+ D("Vamdemon X",26,4,124,2),
+ D("Mephismon X",26,4,116,2),
+ D("MegaSeadramon X",26,4,104,1),
+ D("MetalFantomon",26,4,96,1),
+ D("BlackWarGreymon X",24,5,180,2),
+ D("Ophanimon Falldown Mode X",24,5,174,0),
+ D("GrandisKuwagamon",24,5,166,2),
+ D("UltimateBrachiomon",24,5,160,1),
+ D("Chaosdramon X",24,5,172,2),
+ D("Rosemon X",24,5,156,1),
+ D("BeelStarmon X",24,5,180,2),
+ D("PrinceMamemon X",24,5,148,1),
+ D("SkullMammon X",24,5,144,0),
+ D("MetalPiranimon",24,5,140,2),
+ D("Rasenmon Fury Mode",24,5,170,1),
+ D("Raihimon",24,5,164,3),
+ D("Bagramon",24,5,176,3),
+ D("Beelzebumon X",24,5,166,2),
+ D("DarkKnightmon X",26,5,180,2),
+ D("Cherubimon Vice X",26,5,174,0),
+ D("GigaSeadramon",26,5,166,1),
+ D("Dinorexmon",26,5,160,1),
+ D("Demon X",24,5,210,2),
+ D("Lilithmon X",24,5,198,2),
+ D("Leviamon X",24,5,204,2),
+ D("Barbamon X",24,5,192,2),
+ D("Diablomon X",24,5,220,3),
+ D("Rasenmon",24,5,202,1),
+ D("AncientSphinxmon",24,5,196,2),
+ D("DarknessBagramon",24,5,208,3),
+ D("Lucemon X",26,5,210,2),
+ D("Belphemon X",26,5,198,2),
+ D("Puttimon",25,0,0,3),
+ D("Tokomon X",25,1,4,3),
+ D("Tobucatmon",25,3,36,1),
+ D("Damemon",25,3,70,3),
+ D("MetalTyranomon X",25,4,110,2),
+ D("Yatagaramon",25,4,88,0),
+ D("JESmon X",25,5,176,0),
+ D("Valdurmon",25,5,140,0),
+ D("BelialVamdemon",25,5,162,2),
+ D("Rafflesimon",25,5,152,1),
+ D("PlatinomNumemon",25,5,146,2),
+ D("Omegamon X",25,5,196,0),
+ D("Diablomon X",25,5,220,3),
+ D("Alphamon",25,5,190,0),
+ D("Dukemon X",25,5,202,2),
+ D("Kiimon",26,0,0,3),
+ D("Yaamon",26,1,4,3),
+ D("Herissmon",26,2,10,1),
+ D("Duskmon",26,2,40,3),
+ D("Allomon X",26,3,36,1),
+ D("Numemon X",26,3,70,2),
+ D("Filmon",26,3,58,1),
+ D("Velgrmon",26,3,64,3),
+ D("Mammon X",26,4,112,0),
+ D("MameTyramon",26,4,88,1),
+ D("Stiffilmon",26,4,100,1),
+ D("KaiserLeomon",26,4,120,3),
+ D("Chaosdramon X",26,5,172,2),
+ D("Rosemon X",26,5,156,1),
+ D("BeelStarmon X",26,5,180,2),
+ D("PrinceMamemon X",26,5,148,1),
+ D("SkullMammon X",26,5,144,0),
+ D("MetalPiranimon",26,5,140,2),
+ D("Rasenmon Fury Mode",26,5,170,1),
+ D("Raihimon",26,5,164,3),
+ D("Bagramon",26,5,176,3),
+ D("Leviamon X",26,5,204,2),
+ D("Barbamon X",26,5,192,2),
+ D("Beelzebumon X",26,5,166,2),
+ D("Diablomon X",26,5,220,3),
+ D("Rasenmon",26,5,202,1),
+ D("AncientSphinxmon",26,5,196,2),
+ D("DarknessBagramon",26,5,208,3),
 };
 #undef D
 const uint16_t DIGI_SPECIES_COUNT = sizeof(DIGI_SPECIES)/sizeof(DIGI_SPECIES[0]);
 static_assert(DIGI_SPECIES_COUNT <= DIGI_SPECIES_CAP, "increase DIGI_SPECIES_CAP");
 #include "digimon_types.generated.h"
+#include "digimon_dmx_routes.h"
 
 // Display-only Korean names. DIGI_SPECIES[].name deliberately remains the
 // stable ASCII key used by type rules, serial tooling and SD sprite matching.
@@ -871,6 +1021,155 @@ static const char *const DIGI_NAMES_KO[] = {
  "황제드라몬 파이터 모드",
  "황제드라몬 팔라딘 모드",
  "황제드라몬 오메가X",
+ // Digital Monster X, in persistent ID order.
+ "풋치몬",
+ "토코몬 X",
+ "레나몬 X",
+ "아구몬 X",
+ "해리몬",
+ "드라코몬 X",
+ "파피몬 X",
+ "시스터몬 블랑",
+ "레오몬 X",
+ "티라노몬 X",
+ "상루몬",
+ "토부캣몬",
+ "다메몬",
+ "그라우몬 X",
+ "라이노몬 X",
+ "시스터몬 시엘",
+ "케르베로스몬 X",
+ "메탈그레이몬 X",
+ "루체몬 폴다운 모드",
+ "스컬발루치몬",
+ "메탈티라노몬 X",
+ "야타가라몬",
+ "메가로그라우몬 X",
+ "워가루몬 X",
+ "초핫카이몬",
+ "릴리몬 X",
+ "슬레이프몬 X",
+ "워그레이몬 X",
+ "샤크라몬 X",
+ "베르제브몬 X",
+ "제스몬 X",
+ "발두르몬",
+ "묘티스네오몬",
+ "라플레시몬",
+ "플래티넘워매몬",
+ "크레니엄몬 X",
+ "메탈가루루몬 X",
+ "베르스타몬 X",
+ "메기드라몬 X",
+ "오메가몬 X",
+ "디아블로몬 X",
+ "알파몬",
+ "미네르바몬 X",
+ "듀크몬 X",
+ "로드나이트몬 X",
+ "키몬",
+ "야몬",
+ "아구몬 블랙 X",
+ "쉬라몬 X",
+ "코쿠와몬 X",
+ "해리몬",
+ "더스크몬",
+ "임프몬 X",
+ "플롯트몬 X",
+ "올챙몬 X",
+ "다크티라노몬 X",
+ "만타레이몬 X",
+ "쿠가몬 X",
+ "알로몬 X",
+ "워매몬 X",
+ "필몬",
+ "벨그몬",
+ "우가몬 X",
+ "네페르티몬 X",
+ "시드라몬 X",
+ "메탈그레이몬 바이러스 X",
+ "레이디데블몬 X",
+ "왕쿠가몬 X",
+ "트리케라몬 X",
+ "맘몬 X",
+ "콩알티라노몬",
+ "스티필몬",
+ "카이저레오몬",
+ "묘티스몬 X",
+ "메피스몬 X",
+ "메가시드라몬 X",
+ "메탈팬텀몬",
+ "블랙워그레이몬 X",
+ "오파니몬 폴다운 모드 X",
+ "그란디스쿠가몬",
+ "얼티메이트브라키몬",
+ "카오스드라몬 X",
+ "로제몬 X",
+ "베르스타몬 X",
+ "프린스콩알몬 X",
+ "스컬맘몬 X",
+ "메탈피라니몬",
+ "라센몬 퓨리 모드",
+ "라이히몬",
+ "바그라몬",
+ "베르제브몬 X",
+ "다크나이트몬 X",
+ "켈비몬 악 X",
+ "기가시드라몬",
+ "디노렉스몬",
+ "마왕몬 X",
+ "릴리스몬 X",
+ "리바이어몬 X",
+ "바르바몬 X",
+ "디아블로몬 X",
+ "라센몬",
+ "에이션트스핑크스몬",
+ "다크니스바그라몬",
+ "루체몬 X",
+ "벨페몬 X",
+ "풋치몬",
+ "토코몬 X",
+ "토부캣몬",
+ "다메몬",
+ "메탈티라노몬 X",
+ "야타가라몬",
+ "제스몬 X",
+ "발두르몬",
+ "묘티스네오몬",
+ "라플레시몬",
+ "플래티넘워매몬",
+ "오메가몬 X",
+ "디아블로몬 X",
+ "알파몬",
+ "듀크몬 X",
+ "키몬",
+ "야몬",
+ "해리몬",
+ "더스크몬",
+ "알로몬 X",
+ "워매몬 X",
+ "필몬",
+ "벨그몬",
+ "맘몬 X",
+ "콩알티라노몬",
+ "스티필몬",
+ "카이저레오몬",
+ "카오스드라몬 X",
+ "로제몬 X",
+ "베르스타몬 X",
+ "프린스콩알몬 X",
+ "스컬맘몬 X",
+ "메탈피라니몬",
+ "라센몬 퓨리 모드",
+ "라이히몬",
+ "바그라몬",
+ "리바이어몬 X",
+ "바르바몬 X",
+ "베르제브몬 X",
+ "디아블로몬 X",
+ "라센몬",
+ "에이션트스핑크스몬",
+ "다크니스바그라몬",
 };
 static_assert(sizeof(DIGI_NAMES_KO)/sizeof(DIGI_NAMES_KO[0]) == sizeof(DIGI_SPECIES)/sizeof(DIGI_SPECIES[0]),
               "Korean Digimon name table must match species catalog");
@@ -1092,8 +1391,24 @@ const char *digimonDeviceLabel(uint8_t v){
  if(v==20)return "DMUL Nightmare";
  if(v==21)return "DMUL Secret";
  if(v==22)return "DMUL Imperial";
+ if(v==DMX_XA)return "DMX XA";
+ if(v==DMX_XB)return "DMX XB";
+ if(v==DMX_XC)return "DMX XC";
+ if(v==DMX_XD)return "DMX XD";
  return "융합";
 }
+uint8_t digimonDmxBranchCount(uint16_t i) {
+  return i >= DMX_FIRST_ID && i < DIGI_SPECIES_COUNT ? DMX_ROUTES[i - DMX_FIRST_ID].count : 0;
+}
+uint8_t digimonDmxDexNumber(uint16_t i) {
+  return i >= DMX_FIRST_ID && i < DIGI_SPECIES_COUNT ? DMX_ROUTES[i - DMX_FIRST_ID].dexNumber : 0;
+}
+uint16_t digimonDmxJogressPartner(uint16_t i) {
+  if (i == DMX_WARGREYMON_X) return DMX_METALGARURUMON_X;
+  if (i == DMX_METALGARURUMON_X) return DMX_WARGREYMON_X;
+  return DIGI_NO_FUSION;
+}
+bool isDmxFusionSpecies(uint16_t i) { return i == DMX_OMEGAMON_X_XA || i == DMX_OMEGAMON_X_XB; }
 static bool digiWildMaterial(uint16_t material,const uint8_t*wildMat){
  return wildMat && material<DIGI_SPECIES_COUNT && (wildMat[material>>3]&(1<<(material&7)));
 }
@@ -1138,6 +1453,11 @@ static uint16_t pendulumFusionTarget(uint16_t i,uint8_t lv,const uint8_t*best,co
 }
 uint8_t digimonEvolutionLevel(uint16_t i){
   if(i>=DIGI_SPECIES_COUNT)return 100;
+  static const uint8_t need[]={2,5,12,25,45,100};
+  const uint8_t stage = DIGI_SPECIES[i].stage;
+  if (isDmxVersion(DIGI_SPECIES[i].version)) {
+    return stage == DIGI_ULTIMATE && digimonDmxBranchCount(i) ? 60 : need[stage];
+  }
   const char*n=DIGI_SPECIES[i].name;
   if(i==83)return 60;
   if(i==14||i==32||i==51||i==66||i==48)return 55;
@@ -1148,7 +1468,7 @@ uint8_t digimonEvolutionLevel(uint16_t i){
   if(!strcmp(n,"Imperialdramon Paladin Mode"))return 70;
   if(!strcmp(n,"Lucemon"))return 45;
   if(!strcmp(n,"Paildramon")||!strcmp(n,"Dinobeemon"))return 45;
-  static const uint8_t need[]={2,5,12,25,45,100};return need[DIGI_SPECIES[i].stage];
+  return need[stage];
 }
 static bool dmulUltimateNormalSource(const char*n){
  // Ultimate-stage forms that still have a non-Jogress evolution.  Keep this
@@ -1179,12 +1499,14 @@ static bool pendulumJogressSource(uint16_t i){
 bool digimonHasNormalEvolutionPotential(uint16_t i){
  if(i>=DIGI_SPECIES_COUNT)return false;
  const DigiSpecies&d=DIGI_SPECIES[i];
+ if (isDmxVersion(d.version)) return digimonDmxBranchCount(i) > 0;
  if(d.stage<DIGI_ULTIMATE)return true;
  if(i==83)return true; // Mugendramon -> Chaosdramon is a normal special evolution.
  return isDmulVersion(d.version)&&dmulUltimateNormalSource(d.name);
 }
 bool digimonHasJogressPotential(uint16_t i){
  if(i>=DIGI_SPECIES_COUNT)return false;
+ if (isDmxVersion(DIGI_SPECIES[i].version)) return digimonDmxJogressPartner(i) != DIGI_NO_FUSION;
  if(i==14||i==32||i==48||i==51||i==66||i==83)return true;
  if(pendulumJogressSource(i))return true;
  const DigiSpecies&d=DIGI_SPECIES[i];const char*n=d.name;
@@ -1200,6 +1522,7 @@ uint8_t digimonJogressLevel(uint16_t i){
  if(!digimonHasJogressPotential(i))return 0;
  if(i<DIGI_SPECIES_COUNT){
   const DigiSpecies&d=DIGI_SPECIES[i];
+    if (isDmxVersion(d.version)) return DMX_JOGRESS_LEVEL;
   if(d.version==22&&d.stage==DIGI_ADULT)return 25;
   if(d.version==21&&!strcmp(d.name,"Jesmon"))return 60;
  }
@@ -1381,9 +1704,24 @@ static uint8_t dmulRoute(uint16_t i,uint16_t a,uint16_t d,uint16_t s,uint16_t h)
  return 0;
 }
 
+static uint16_t dmxEvolutionTarget(uint16_t i, uint8_t count, uint8_t a, uint8_t d, uint8_t s, uint8_t h) {
+  const DmxRoute &route = DMX_ROUTES[i - DMX_FIRST_ID];
+  const uint8_t regular = count < 4 ? count : 4;
+  const uint8_t branch = count == 5 && dmulBalancedRoute(a, d, s, h) ? 4 : dmulRoute(i, a, d, s, h) % regular;
+  return DMX_FIRST_ID + route.targets[branch];
+}
+
 uint8_t digimonEvolutionBranches(uint16_t i,uint16_t out[4]){
  if(!out)return 0;for(uint8_t k=0;k<4;k++)out[k]=i;
- if(i>=DIGI_SPECIES_COUNT)return 0;const DigiSpecies&cur=DIGI_SPECIES[i];if(cur.stage>=DIGI_ULTIMATE)return 0;
+ if(i>=DIGI_SPECIES_COUNT)return 0;const DigiSpecies&cur=DIGI_SPECIES[i];
+ if (isDmxVersion(cur.version)) {
+   const uint8_t count = digimonDmxBranchCount(i);
+   if (!count) return 0;
+   const uint8_t regular = count < 4 ? count : 4;
+   for (uint8_t stat = 0; stat < 4; ++stat) out[stat] = DMX_FIRST_ID + DMX_ROUTES[i - DMX_FIRST_ID].targets[stat % regular];
+   return regular;
+ }
+ if(cur.stage>=DIGI_ULTIMATE)return 0;
  if(isDmulVersion(cur.version))return dmulBranches(i,out);
  uint16_t all[12];uint8_t count=0;
  for(uint16_t x=0;x<DIGI_SPECIES_COUNT&&count<12;x++)if(DIGI_SPECIES[x].version==cur.version&&DIGI_SPECIES[x].stage==cur.stage+1&&!isPendulumFusionSpecies(x))all[count++]=x;
@@ -1445,6 +1783,13 @@ static uint16_t dmulSpecialEvolutionTarget(uint16_t i,uint8_t lv,uint16_t a,uint
 uint16_t digimonJogressTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t s,uint8_t h,const uint8_t*best,const uint8_t*wildMat){
   (void)a;(void)d;(void)s;(void)h;
   if(i>=DIGI_SPECIES_COUNT)return DIGI_NO_FUSION;
+  if (isDmxVersion(DIGI_SPECIES[i].version)) {
+    uint16_t partner = digimonDmxJogressPartner(i);
+    if (lv >= DMX_JOGRESS_LEVEL && digiQualified(partner, i, lv, best, wildMat, DMX_JOGRESS_LEVEL)) {
+      return i == DMX_WARGREYMON_X ? DMX_OMEGAMON_X_XA : DMX_OMEGAMON_X_XB;
+    }
+    return DIGI_NO_FUSION;
+  }
   // Legacy cross-version fusions. A qualified partner in raising history unlocks
   // the option, but does not force it over a normal evolution branch.
   if(best){
@@ -1481,6 +1826,10 @@ uint16_t digimonJogressTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t 
 }
 uint16_t digimonEvolutionTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t s,uint8_t h,const uint8_t*best){
   if(i>=DIGI_SPECIES_COUNT)return i;
+  if (isDmxVersion(DIGI_SPECIES[i].version)) {
+    const uint8_t count = digimonDmxBranchCount(i);
+    return count && lv >= digimonEvolutionLevel(i) ? dmxEvolutionTarget(i, count, a, d, s, h) : i;
+  }
   // Normal/special evolution only. Jogress/fusion is resolved separately by
   // digimonJogressTarget() and must be explicitly selected by the player.
   if(i==83&&lv>=60&&a>=80&&d>=60)return DIGI_CHAOSDRAMON;

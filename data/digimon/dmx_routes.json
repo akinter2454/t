@@ -1,0 +1,2463 @@
+{
+  "schema": 2,
+  "first_id": 458,
+  "roots": [
+    458,
+    563,
+    503,
+    578
+  ],
+  "editions": [
+    "XA",
+    "XB",
+    "XC",
+    "XD"
+  ],
+  "sources": "DXRP.exe per-version resources and the Digital Monster X Ver.1 XB upper-stage guide",
+  "simplified_routes": [
+    {
+      "edition": "XC",
+      "from": 528,
+      "to": 540
+    },
+    {
+      "edition": "XC",
+      "from": 528,
+      "to": 545
+    },
+    {
+      "edition": "XC",
+      "from": 523,
+      "to": 539
+    },
+    {
+      "edition": "XC",
+      "from": 517,
+      "to": 529
+    },
+    {
+      "edition": "XD",
+      "from": 587,
+      "to": 591
+    },
+    {
+      "edition": "XD",
+      "from": 587,
+      "to": 596
+    },
+    {
+      "edition": "XD",
+      "from": 583,
+      "to": 588
+    }
+  ],
+  "entries": [
+    {
+      "id": 458,
+      "group": "XA",
+      "version": 23,
+      "name": "Puttimon",
+      "ko": "풋치몬",
+      "stage": 0,
+      "upper": false,
+      "sprite": "puttimon",
+      "level": 2,
+      "normal": [
+        459
+      ],
+      "dex": 1
+    },
+    {
+      "id": 459,
+      "group": "XA",
+      "version": 23,
+      "name": "Tokomon X",
+      "ko": "토코몬 X",
+      "stage": 1,
+      "upper": false,
+      "sprite": "tokomonx",
+      "level": 5,
+      "normal": [
+        461,
+        462,
+        460
+      ],
+      "dex": 2
+    },
+    {
+      "id": 460,
+      "group": "XA",
+      "version": 23,
+      "name": "Renamon X",
+      "ko": "레나몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "renamonx",
+      "level": 12,
+      "normal": [
+        468,
+        470,
+        466
+      ],
+      "dex": 3
+    },
+    {
+      "id": 461,
+      "group": "XA",
+      "version": 23,
+      "name": "Agumon X",
+      "ko": "아구몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "agumonx",
+      "level": 12,
+      "normal": [
+        467,
+        469,
+        470
+      ],
+      "dex": 4
+    },
+    {
+      "id": 462,
+      "group": "XA",
+      "version": 23,
+      "name": "Herissmon",
+      "ko": "해리몬",
+      "stage": 2,
+      "upper": false,
+      "sprite": "herissmon",
+      "level": 12,
+      "normal": [
+        467,
+        468,
+        470
+      ],
+      "dex": 5
+    },
+    {
+      "id": 463,
+      "group": "XB",
+      "version": 25,
+      "name": "Dracomon X",
+      "ko": "드라코몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "dracomonx",
+      "level": 12,
+      "normal": [
+        471,
+        473,
+        566
+      ],
+      "dex": 3
+    },
+    {
+      "id": 464,
+      "group": "XB",
+      "version": 25,
+      "name": "Gabumon X",
+      "ko": "파피몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "gabumonx",
+      "level": 12,
+      "normal": [
+        472,
+        565,
+        566
+      ],
+      "dex": 4
+    },
+    {
+      "id": 465,
+      "group": "XB",
+      "version": 25,
+      "name": "Sistermon Blanc",
+      "ko": "시스터몬 블랑",
+      "stage": 2,
+      "upper": false,
+      "sprite": "sistermonblanc",
+      "level": 12,
+      "normal": [
+        473,
+        472,
+        566
+      ],
+      "dex": 5
+    },
+    {
+      "id": 466,
+      "group": "XA",
+      "version": 23,
+      "name": "Leomon X",
+      "ko": "레오몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "leomonx",
+      "level": 25,
+      "normal": [
+        474,
+        478,
+        479,
+        475
+      ],
+      "dex": 6
+    },
+    {
+      "id": 467,
+      "group": "XA",
+      "version": 23,
+      "name": "Tyranomon X",
+      "ko": "티라노몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "tyranomonx",
+      "level": 25,
+      "normal": [
+        475,
+        478,
+        479
+      ],
+      "dex": 7
+    },
+    {
+      "id": 468,
+      "group": "XA",
+      "version": 23,
+      "name": "Sangloupmon",
+      "ko": "상루몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "sangloupmon",
+      "level": 25,
+      "normal": [
+        476,
+        474,
+        477
+      ],
+      "dex": 8
+    },
+    {
+      "id": 469,
+      "group": "XA",
+      "version": 23,
+      "name": "Tobucatmon",
+      "ko": "토부캣몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "tobucatmon",
+      "level": 25,
+      "normal": [
+        479,
+        477,
+        475
+      ],
+      "dex": 9
+    },
+    {
+      "id": 470,
+      "group": "XA",
+      "version": 23,
+      "name": "Damemon",
+      "ko": "다메몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "damemon",
+      "level": 25,
+      "normal": [
+        474,
+        476,
+        477
+      ],
+      "dex": 10
+    },
+    {
+      "id": 471,
+      "group": "XB",
+      "version": 25,
+      "name": "Growmon X",
+      "ko": "그라우몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "growlmonx",
+      "level": 25,
+      "normal": [
+        480,
+        482,
+        567,
+        568
+      ],
+      "dex": 6
+    },
+    {
+      "id": 472,
+      "group": "XB",
+      "version": 25,
+      "name": "Rhinomon X",
+      "ko": "라이노몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "rhinomonx",
+      "level": 25,
+      "normal": [
+        481,
+        480,
+        568
+      ],
+      "dex": 7
+    },
+    {
+      "id": 473,
+      "group": "XB",
+      "version": 25,
+      "name": "Sistermon Ciel",
+      "ko": "시스터몬 시엘",
+      "stage": 3,
+      "upper": false,
+      "sprite": "sistermonciel",
+      "level": 25,
+      "normal": [
+        482,
+        481,
+        483
+      ],
+      "dex": 8
+    },
+    {
+      "id": 474,
+      "group": "XA",
+      "version": 23,
+      "name": "Cerberumon X",
+      "ko": "케르베로스몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "cerberumonx",
+      "level": 45,
+      "normal": [
+        484,
+        486,
+        488,
+        490,
+        492
+      ],
+      "dex": 11
+    },
+    {
+      "id": 475,
+      "group": "XA",
+      "version": 23,
+      "name": "MetalGreymon X",
+      "ko": "메탈그레이몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "metalgreymonx",
+      "level": 45,
+      "normal": [
+        485,
+        488,
+        489,
+        492
+      ],
+      "dex": 12
+    },
+    {
+      "id": 476,
+      "group": "XA",
+      "version": 23,
+      "name": "Lucemon Falldown Mode",
+      "ko": "루체몬 폴다운 모드",
+      "stage": 4,
+      "upper": false,
+      "sprite": "lucemonfalldownmode",
+      "level": 45,
+      "normal": [
+        485,
+        487,
+        490,
+        491,
+        492
+      ],
+      "dex": 13
+    },
+    {
+      "id": 477,
+      "group": "XA",
+      "version": 23,
+      "name": "SkullBaluchimon",
+      "ko": "스컬발루치몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "skullbaluchimon",
+      "level": 45,
+      "normal": [
+        486,
+        489,
+        484,
+        492
+      ],
+      "dex": 14
+    },
+    {
+      "id": 478,
+      "group": "XA",
+      "version": 23,
+      "name": "MetalTyranomon X",
+      "ko": "메탈티라노몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "metaltyranomonx",
+      "level": 45,
+      "normal": [
+        484,
+        490,
+        492,
+        487,
+        485
+      ],
+      "dex": 15
+    },
+    {
+      "id": 479,
+      "group": "XA",
+      "version": 23,
+      "name": "Yatagaramon",
+      "ko": "야타가라몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "yatagaramon",
+      "level": 45,
+      "normal": [
+        489,
+        490,
+        492,
+        486
+      ],
+      "dex": 16
+    },
+    {
+      "id": 480,
+      "group": "XB",
+      "version": 25,
+      "name": "MegaloGrowlmon X",
+      "ko": "메가로그라우몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "megalogrowmonx",
+      "level": 45,
+      "normal": [
+        496,
+        493,
+        569,
+        571,
+        573
+      ],
+      "dex": 11
+    },
+    {
+      "id": 481,
+      "group": "XB",
+      "version": 25,
+      "name": "WereGarurumon X",
+      "ko": "워가루몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "weregarurumonx",
+      "level": 45,
+      "normal": [
+        494,
+        569,
+        570,
+        573
+      ],
+      "dex": 12
+    },
+    {
+      "id": 482,
+      "group": "XB",
+      "version": 25,
+      "name": "Cho-Hakkaimon",
+      "ko": "초핫카이몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "chohakkaimon",
+      "level": 45,
+      "normal": [
+        495,
+        494,
+        571,
+        573,
+        493
+      ],
+      "dex": 13
+    },
+    {
+      "id": 483,
+      "group": "XB",
+      "version": 25,
+      "name": "Lilimon X",
+      "ko": "릴리몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "lilimonx",
+      "level": 45,
+      "normal": [
+        572,
+        495,
+        570,
+        573
+      ],
+      "dex": 14
+    },
+    {
+      "id": 484,
+      "group": "XA",
+      "version": 23,
+      "name": "Sleipmon X",
+      "ko": "슬레이프몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "sleipmonx",
+      "level": 60,
+      "normal": [
+        500,
+        499
+      ],
+      "dex": 17
+    },
+    {
+      "id": 485,
+      "group": "XA",
+      "version": 23,
+      "name": "WarGreymon X",
+      "ko": "워그레이몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "wargreymonx",
+      "level": null,
+      "normal": [],
+      "dex": 18,
+      "jogress": {
+        "partner": 494,
+        "result": 497,
+        "level": 55
+      }
+    },
+    {
+      "id": 486,
+      "group": "XA",
+      "version": 23,
+      "name": "Sakuyamon X",
+      "ko": "샤크라몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "sakuyamonx",
+      "level": 60,
+      "normal": [
+        501
+      ],
+      "dex": 19
+    },
+    {
+      "id": 487,
+      "group": "XA",
+      "version": 23,
+      "name": "Beelzebumon X",
+      "ko": "베르제브몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelzebumonx",
+      "level": 60,
+      "normal": [
+        498
+      ],
+      "dex": 20
+    },
+    {
+      "id": 488,
+      "group": "XA",
+      "version": 23,
+      "name": "JESmon X",
+      "ko": "제스몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "jesmonx",
+      "level": 60,
+      "normal": [
+        499
+      ],
+      "dex": 21
+    },
+    {
+      "id": 489,
+      "group": "XA",
+      "version": 23,
+      "name": "Valdurmon",
+      "ko": "발두르몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "valdurmon",
+      "level": 60,
+      "normal": [
+        501
+      ],
+      "dex": 22
+    },
+    {
+      "id": 490,
+      "group": "XA",
+      "version": 23,
+      "name": "BelialVamdemon",
+      "ko": "묘티스네오몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "belialvamdemon",
+      "level": 60,
+      "normal": [
+        498
+      ],
+      "dex": 23
+    },
+    {
+      "id": 491,
+      "group": "XA",
+      "version": 23,
+      "name": "Rafflesimon",
+      "ko": "라플레시몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rafflesimon",
+      "level": 60,
+      "normal": [
+        500
+      ],
+      "dex": 24
+    },
+    {
+      "id": 492,
+      "group": "XA",
+      "version": 23,
+      "name": "PlatinomNumemon",
+      "ko": "플래티넘워매몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "platinomnumemon",
+      "level": null,
+      "normal": [],
+      "dex": 25
+    },
+    {
+      "id": 493,
+      "group": "XB",
+      "version": 25,
+      "name": "Craniummon X",
+      "ko": "크레니엄몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "craniummonx",
+      "level": 60,
+      "normal": [
+        502,
+        576
+      ],
+      "dex": 17
+    },
+    {
+      "id": 494,
+      "group": "XB",
+      "version": 25,
+      "name": "MetalGarurumon X",
+      "ko": "메탈가루루몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "metalgarurumonx",
+      "level": null,
+      "normal": [],
+      "dex": 18,
+      "jogress": {
+        "partner": 485,
+        "result": 574,
+        "level": 55
+      }
+    },
+    {
+      "id": 495,
+      "group": "XB",
+      "version": 25,
+      "name": "BeelStarmon X",
+      "ko": "베르스타몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelstarmonx",
+      "level": 60,
+      "normal": [
+        575
+      ],
+      "dex": 19
+    },
+    {
+      "id": 496,
+      "group": "XB",
+      "version": 25,
+      "name": "Megidramon X",
+      "ko": "메기드라몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "megidramonx",
+      "level": 60,
+      "normal": [
+        577
+      ],
+      "dex": 20
+    },
+    {
+      "id": 497,
+      "group": "XA",
+      "version": 23,
+      "name": "Omegamon X",
+      "ko": "오메가몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "omegamonx",
+      "level": null,
+      "normal": [],
+      "dex": 26
+    },
+    {
+      "id": 498,
+      "group": "XA",
+      "version": 23,
+      "name": "Diablomon X",
+      "ko": "디아블로몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "diablomonx",
+      "level": null,
+      "normal": [],
+      "dex": 27
+    },
+    {
+      "id": 499,
+      "group": "XA",
+      "version": 23,
+      "name": "Alphamon",
+      "ko": "알파몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "alphamon",
+      "level": null,
+      "normal": [],
+      "dex": 28
+    },
+    {
+      "id": 500,
+      "group": "XA",
+      "version": 23,
+      "name": "Minervamon X",
+      "ko": "미네르바몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "minervamonx",
+      "level": null,
+      "normal": [],
+      "dex": 29
+    },
+    {
+      "id": 501,
+      "group": "XA",
+      "version": 23,
+      "name": "Dukemon X",
+      "ko": "듀크몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "dukemonx",
+      "level": null,
+      "normal": [],
+      "dex": 30
+    },
+    {
+      "id": 502,
+      "group": "XB",
+      "version": 25,
+      "name": "LordKnightmon X",
+      "ko": "로드나이트몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "lordknightmonx",
+      "level": null,
+      "normal": [],
+      "dex": 29
+    },
+    {
+      "id": 503,
+      "group": "XC",
+      "version": 24,
+      "name": "Kiimon",
+      "ko": "키몬",
+      "stage": 0,
+      "upper": false,
+      "sprite": "kiimon",
+      "level": 2,
+      "normal": [
+        504
+      ],
+      "dex": 1
+    },
+    {
+      "id": 504,
+      "group": "XC",
+      "version": 24,
+      "name": "Yaamon",
+      "ko": "야몬",
+      "stage": 1,
+      "upper": false,
+      "sprite": "yaamon",
+      "level": 5,
+      "normal": [
+        505,
+        506,
+        509,
+        507,
+        508
+      ],
+      "dex": 2
+    },
+    {
+      "id": 505,
+      "group": "XC",
+      "version": 24,
+      "name": "Agumon Black X",
+      "ko": "아구몬 블랙 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "agumon(black)x",
+      "level": 12,
+      "normal": [
+        513,
+        515,
+        517,
+        516
+      ],
+      "dex": 3
+    },
+    {
+      "id": 506,
+      "group": "XC",
+      "version": 24,
+      "name": "Gomamon X",
+      "ko": "쉬라몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "gomamonx",
+      "level": 12,
+      "normal": [
+        514,
+        515,
+        516
+      ],
+      "dex": 4
+    },
+    {
+      "id": 507,
+      "group": "XC",
+      "version": 24,
+      "name": "Kokuwamon X",
+      "ko": "코쿠와몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "kokuwamonx",
+      "level": 12,
+      "normal": [
+        515,
+        518,
+        517,
+        519,
+        516
+      ],
+      "dex": 5
+    },
+    {
+      "id": 508,
+      "group": "XC",
+      "version": 24,
+      "name": "Herissmon",
+      "ko": "해리몬",
+      "stage": 2,
+      "upper": false,
+      "sprite": "herissmon",
+      "level": 12,
+      "normal": [
+        515,
+        518,
+        517
+      ],
+      "dex": 6
+    },
+    {
+      "id": 509,
+      "group": "XC",
+      "version": 24,
+      "name": "Duskmon",
+      "ko": "더스크몬",
+      "stage": 2,
+      "upper": false,
+      "sprite": "duskmon",
+      "level": 12,
+      "normal": [
+        513,
+        519,
+        517
+      ],
+      "dex": 7
+    },
+    {
+      "id": 510,
+      "group": "XD",
+      "version": 26,
+      "name": "Impmon X",
+      "ko": "임프몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "impmonx",
+      "level": 12,
+      "normal": [
+        520,
+        522,
+        583,
+        582
+      ],
+      "dex": 3
+    },
+    {
+      "id": 511,
+      "group": "XD",
+      "version": 26,
+      "name": "Plotmon X",
+      "ko": "플롯트몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "plotmonx",
+      "level": 12,
+      "normal": [
+        521,
+        522,
+        582
+      ],
+      "dex": 4
+    },
+    {
+      "id": 512,
+      "group": "XD",
+      "version": 26,
+      "name": "Otamamon X",
+      "ko": "올챙몬 X",
+      "stage": 2,
+      "upper": false,
+      "sprite": "otamamonx",
+      "level": 12,
+      "normal": [
+        522,
+        584,
+        583,
+        585,
+        582
+      ],
+      "dex": 5
+    },
+    {
+      "id": 513,
+      "group": "XC",
+      "version": 24,
+      "name": "DarkTyranomon X",
+      "ko": "다크티라노몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "darktyranomonx",
+      "level": 25,
+      "normal": [
+        523,
+        527,
+        526,
+        528
+      ],
+      "dex": 8
+    },
+    {
+      "id": 514,
+      "group": "XC",
+      "version": 24,
+      "name": "Mantaraymon X",
+      "ko": "만타레이몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "mantaraymonx",
+      "level": 25,
+      "normal": [
+        524,
+        528,
+        525
+      ],
+      "dex": 9
+    },
+    {
+      "id": 515,
+      "group": "XC",
+      "version": 24,
+      "name": "Kuwagamon X",
+      "ko": "쿠가몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "kuwagamonx",
+      "level": 25,
+      "normal": [
+        525,
+        528,
+        527
+      ],
+      "dex": 10
+    },
+    {
+      "id": 516,
+      "group": "XC",
+      "version": 24,
+      "name": "Allomon X",
+      "ko": "알로몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "allomonx",
+      "level": 25,
+      "normal": [
+        526,
+        527,
+        528
+      ],
+      "dex": 11
+    },
+    {
+      "id": 517,
+      "group": "XC",
+      "version": 24,
+      "name": "Numemon X",
+      "ko": "워매몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "numemonx",
+      "level": 25,
+      "normal": [
+        530,
+        523,
+        525,
+        524,
+        526
+      ],
+      "dex": 12
+    },
+    {
+      "id": 518,
+      "group": "XC",
+      "version": 24,
+      "name": "Filmon",
+      "ko": "필몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "filmon",
+      "level": 25,
+      "normal": [
+        530,
+        523,
+        526,
+        529,
+        528
+      ],
+      "dex": 13
+    },
+    {
+      "id": 519,
+      "group": "XC",
+      "version": 24,
+      "name": "Velgrmon",
+      "ko": "벨그몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "velgrmon",
+      "level": 25,
+      "normal": [
+        529,
+        524,
+        525,
+        530,
+        528
+      ],
+      "dex": 14
+    },
+    {
+      "id": 520,
+      "group": "XD",
+      "version": 26,
+      "name": "Ogremon X",
+      "ko": "우가몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "ogremonx",
+      "level": 25,
+      "normal": [
+        531,
+        586,
+        534,
+        587
+      ],
+      "dex": 8
+    },
+    {
+      "id": 521,
+      "group": "XD",
+      "version": 26,
+      "name": "Nefertimon X",
+      "ko": "네페르티몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "nefertimonx",
+      "level": 25,
+      "normal": [
+        532,
+        587,
+        533
+      ],
+      "dex": 9
+    },
+    {
+      "id": 522,
+      "group": "XD",
+      "version": 26,
+      "name": "Seadramon X",
+      "ko": "시드라몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "seadramonx",
+      "level": 25,
+      "normal": [
+        533,
+        587,
+        586
+      ],
+      "dex": 10
+    },
+    {
+      "id": 523,
+      "group": "XC",
+      "version": 24,
+      "name": "MetalGreymon Virus X",
+      "ko": "메탈그레이몬 바이러스 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "metalgreymon(virus)x",
+      "level": 45,
+      "normal": [
+        535,
+        538,
+        543,
+        542,
+        544
+      ],
+      "dex": 15
+    },
+    {
+      "id": 524,
+      "group": "XC",
+      "version": 24,
+      "name": "LadyDevimon X",
+      "ko": "레이디데블몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "ladydevimonx",
+      "level": 45,
+      "normal": [
+        536,
+        537,
+        540,
+        541
+      ],
+      "dex": 16
+    },
+    {
+      "id": 525,
+      "group": "XC",
+      "version": 24,
+      "name": "Okuwamon X",
+      "ko": "왕쿠가몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "okuwamonx",
+      "level": 45,
+      "normal": [
+        537,
+        540,
+        541,
+        543
+      ],
+      "dex": 17
+    },
+    {
+      "id": 526,
+      "group": "XC",
+      "version": 24,
+      "name": "Triceramon X",
+      "ko": "트리케라몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "triceramonx",
+      "level": 45,
+      "normal": [
+        538,
+        539,
+        542,
+        543,
+        544
+      ],
+      "dex": 18
+    },
+    {
+      "id": 527,
+      "group": "XC",
+      "version": 24,
+      "name": "Mammon X",
+      "ko": "맘몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "mammonx",
+      "level": 45,
+      "normal": [
+        537,
+        536,
+        543,
+        541,
+        540
+      ],
+      "dex": 19
+    },
+    {
+      "id": 528,
+      "group": "XC",
+      "version": 24,
+      "name": "MameTyramon",
+      "ko": "콩알티라노몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "mametyramon",
+      "level": 45,
+      "normal": [
+        542,
+        535,
+        547,
+        546,
+        539
+      ],
+      "dex": 20
+    },
+    {
+      "id": 529,
+      "group": "XC",
+      "version": 24,
+      "name": "Stiffilmon",
+      "ko": "스티필몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "stiffilmon",
+      "level": 45,
+      "normal": [
+        535,
+        537,
+        545,
+        547,
+        540
+      ],
+      "dex": 21
+    },
+    {
+      "id": 530,
+      "group": "XC",
+      "version": 24,
+      "name": "KaiserLeomon",
+      "ko": "카이저레오몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "kaiserleomon",
+      "level": 45,
+      "normal": [
+        536,
+        538,
+        546,
+        547,
+        541
+      ],
+      "dex": 22
+    },
+    {
+      "id": 531,
+      "group": "XD",
+      "version": 26,
+      "name": "Vamdemon X",
+      "ko": "묘티스몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "vamdemonx",
+      "level": 45,
+      "normal": [
+        549,
+        550,
+        595,
+        593,
+        590
+      ],
+      "dex": 15
+    },
+    {
+      "id": 532,
+      "group": "XD",
+      "version": 26,
+      "name": "Mephismon X",
+      "ko": "메피스몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "mephismonx",
+      "level": 45,
+      "normal": [
+        550,
+        552,
+        591,
+        592
+      ],
+      "dex": 16
+    },
+    {
+      "id": 533,
+      "group": "XD",
+      "version": 26,
+      "name": "MegaSeadramon X",
+      "ko": "메가시드라몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "megaseadramonx",
+      "level": 45,
+      "normal": [
+        551,
+        590,
+        594
+      ],
+      "dex": 17
+    },
+    {
+      "id": 534,
+      "group": "XD",
+      "version": 26,
+      "name": "MetalFantomon",
+      "ko": "메탈팬텀몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "metalfantomon",
+      "level": 45,
+      "normal": [
+        552,
+        590,
+        594,
+        595,
+        549
+      ],
+      "dex": 18
+    },
+    {
+      "id": 535,
+      "group": "XC",
+      "version": 24,
+      "name": "BlackWarGreymon X",
+      "ko": "블랙워그레이몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "blackwargreymonx",
+      "level": 60,
+      "normal": [
+        553,
+        558,
+        556
+      ],
+      "dex": 23
+    },
+    {
+      "id": 536,
+      "group": "XC",
+      "version": 24,
+      "name": "Ophanimon Falldown Mode X",
+      "ko": "오파니몬 폴다운 모드 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "ofanimonfalldownmodex",
+      "level": 60,
+      "normal": [
+        554,
+        556
+      ],
+      "dex": 24
+    },
+    {
+      "id": 537,
+      "group": "XC",
+      "version": 24,
+      "name": "GrandisKuwagamon",
+      "ko": "그란디스쿠가몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "grandiskuwagamon",
+      "level": 60,
+      "normal": [
+        555,
+        556
+      ],
+      "dex": 25
+    },
+    {
+      "id": 538,
+      "group": "XC",
+      "version": 24,
+      "name": "UltimateBrachiomon",
+      "ko": "얼티메이트브라키몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "ultimatebrachiomon",
+      "level": 60,
+      "normal": [
+        555,
+        556
+      ],
+      "dex": 26
+    },
+    {
+      "id": 539,
+      "group": "XC",
+      "version": 24,
+      "name": "Chaosdramon X",
+      "ko": "카오스드라몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "chaosdramonx",
+      "level": 60,
+      "normal": [
+        553,
+        557
+      ],
+      "dex": 27
+    },
+    {
+      "id": 540,
+      "group": "XC",
+      "version": 24,
+      "name": "Rosemon X",
+      "ko": "로제몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rosemonx",
+      "level": 60,
+      "normal": [
+        554,
+        556
+      ],
+      "dex": 28
+    },
+    {
+      "id": 541,
+      "group": "XC",
+      "version": 24,
+      "name": "BeelStarmon X",
+      "ko": "베르스타몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelstarmonx",
+      "level": 60,
+      "normal": [
+        548
+      ],
+      "dex": 29
+    },
+    {
+      "id": 542,
+      "group": "XC",
+      "version": 24,
+      "name": "PrinceMamemon X",
+      "ko": "프린스콩알몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "princemamemonx",
+      "level": 60,
+      "normal": [
+        553,
+        557
+      ],
+      "dex": 30
+    },
+    {
+      "id": 543,
+      "group": "XC",
+      "version": 24,
+      "name": "SkullMammon X",
+      "ko": "스컬맘몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "skullmammonx",
+      "level": 60,
+      "normal": [
+        555,
+        556
+      ],
+      "dex": 31
+    },
+    {
+      "id": 544,
+      "group": "XC",
+      "version": 24,
+      "name": "MetalPiranimon",
+      "ko": "메탈피라니몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "metalpiranimon",
+      "level": 60,
+      "normal": [
+        554,
+        556
+      ],
+      "dex": 32
+    },
+    {
+      "id": 545,
+      "group": "XC",
+      "version": 24,
+      "name": "Rasenmon Fury Mode",
+      "ko": "라센몬 퓨리 모드",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rasenmonfurymode",
+      "level": 60,
+      "normal": [
+        558,
+        557
+      ],
+      "dex": 33
+    },
+    {
+      "id": 546,
+      "group": "XC",
+      "version": 24,
+      "name": "Raihimon",
+      "ko": "라이히몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "raihimon",
+      "level": 60,
+      "normal": [
+        559,
+        548
+      ],
+      "dex": 34
+    },
+    {
+      "id": 547,
+      "group": "XC",
+      "version": 24,
+      "name": "Bagramon",
+      "ko": "바그라몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "bagramon",
+      "level": 60,
+      "normal": [
+        560,
+        556
+      ],
+      "dex": 35
+    },
+    {
+      "id": 548,
+      "group": "XC",
+      "version": 24,
+      "name": "Beelzebumon X",
+      "ko": "베르제브몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelzebumonx",
+      "level": 60,
+      "normal": [
+        557
+      ],
+      "dex": 40
+    },
+    {
+      "id": 549,
+      "group": "XD",
+      "version": 26,
+      "name": "DarkKnightmon X",
+      "ko": "다크나이트몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "darkknightmonx",
+      "level": 60,
+      "normal": [
+        561,
+        605,
+        600
+      ],
+      "dex": 23
+    },
+    {
+      "id": 550,
+      "group": "XD",
+      "version": 26,
+      "name": "Cherubimon Vice X",
+      "ko": "켈비몬 악 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "cherubimon(vice)x",
+      "level": 60,
+      "normal": [
+        562,
+        600
+      ],
+      "dex": 24
+    },
+    {
+      "id": 551,
+      "group": "XD",
+      "version": 26,
+      "name": "GigaSeadramon",
+      "ko": "기가시드라몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "gigaseadramon",
+      "level": 60,
+      "normal": [
+        599,
+        600
+      ],
+      "dex": 25
+    },
+    {
+      "id": 552,
+      "group": "XD",
+      "version": 26,
+      "name": "Dinorexmon",
+      "ko": "디노렉스몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "dinorexmon",
+      "level": 60,
+      "normal": [
+        599,
+        600
+      ],
+      "dex": 26
+    },
+    {
+      "id": 553,
+      "group": "XC",
+      "version": 24,
+      "name": "Demon X",
+      "ko": "마왕몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "demonx",
+      "level": null,
+      "normal": [],
+      "dex": 36
+    },
+    {
+      "id": 554,
+      "group": "XC",
+      "version": 24,
+      "name": "Lilithmon X",
+      "ko": "릴리스몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "lilithmonx",
+      "level": null,
+      "normal": [],
+      "dex": 37
+    },
+    {
+      "id": 555,
+      "group": "XC",
+      "version": 24,
+      "name": "Leviamon X",
+      "ko": "리바이어몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "leviamonx",
+      "level": null,
+      "normal": [],
+      "dex": 38
+    },
+    {
+      "id": 556,
+      "group": "XC",
+      "version": 24,
+      "name": "Barbamon X",
+      "ko": "바르바몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "barbamonx",
+      "level": null,
+      "normal": [],
+      "dex": 39
+    },
+    {
+      "id": 557,
+      "group": "XC",
+      "version": 24,
+      "name": "Diablomon X",
+      "ko": "디아블로몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "diablomonx",
+      "level": null,
+      "normal": [],
+      "dex": 41
+    },
+    {
+      "id": 558,
+      "group": "XC",
+      "version": 24,
+      "name": "Rasenmon",
+      "ko": "라센몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "rasenmon",
+      "level": null,
+      "normal": [],
+      "dex": 42
+    },
+    {
+      "id": 559,
+      "group": "XC",
+      "version": 24,
+      "name": "AncientSphinxmon",
+      "ko": "에이션트스핑크스몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "ancientsphinxmon",
+      "level": null,
+      "normal": [],
+      "dex": 43
+    },
+    {
+      "id": 560,
+      "group": "XC",
+      "version": 24,
+      "name": "DarknessBagramon",
+      "ko": "다크니스바그라몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "darknessbagramon",
+      "level": null,
+      "normal": [],
+      "dex": 44
+    },
+    {
+      "id": 561,
+      "group": "XD",
+      "version": 26,
+      "name": "Lucemon X",
+      "ko": "루체몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "lucemonx",
+      "level": null,
+      "normal": [],
+      "dex": 36
+    },
+    {
+      "id": 562,
+      "group": "XD",
+      "version": 26,
+      "name": "Belphemon X",
+      "ko": "벨페몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "belphemonx",
+      "level": null,
+      "normal": [],
+      "dex": 37
+    },
+    {
+      "id": 563,
+      "group": "XB",
+      "version": 25,
+      "name": "Puttimon",
+      "ko": "풋치몬",
+      "stage": 0,
+      "upper": false,
+      "sprite": "puttimon",
+      "level": 2,
+      "normal": [
+        564
+      ],
+      "dex": 1
+    },
+    {
+      "id": 564,
+      "group": "XB",
+      "version": 25,
+      "name": "Tokomon X",
+      "ko": "토코몬 X",
+      "stage": 1,
+      "upper": false,
+      "sprite": "tokomonx",
+      "level": 5,
+      "normal": [
+        463,
+        464,
+        465
+      ],
+      "dex": 2
+    },
+    {
+      "id": 565,
+      "group": "XB",
+      "version": 25,
+      "name": "Tobucatmon",
+      "ko": "토부캣몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "tobucatmon",
+      "level": 25,
+      "normal": [
+        482,
+        481,
+        568
+      ],
+      "dex": 9
+    },
+    {
+      "id": 566,
+      "group": "XB",
+      "version": 25,
+      "name": "Damemon",
+      "ko": "다메몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "damemon",
+      "level": 25,
+      "normal": [
+        480,
+        482,
+        483
+      ],
+      "dex": 10
+    },
+    {
+      "id": 567,
+      "group": "XB",
+      "version": 25,
+      "name": "MetalTyranomon X",
+      "ko": "메탈티라노몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "metaltyranomonx",
+      "level": 45,
+      "normal": [
+        496,
+        494,
+        493,
+        571
+      ],
+      "dex": 15
+    },
+    {
+      "id": 568,
+      "group": "XB",
+      "version": 25,
+      "name": "Yatagaramon",
+      "ko": "야타가라몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "yatagaramon",
+      "level": 45,
+      "normal": [
+        495,
+        571
+      ],
+      "dex": 16
+    },
+    {
+      "id": 569,
+      "group": "XB",
+      "version": 25,
+      "name": "JESmon X",
+      "ko": "제스몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "jesmonx",
+      "level": 60,
+      "normal": [
+        576
+      ],
+      "dex": 21
+    },
+    {
+      "id": 570,
+      "group": "XB",
+      "version": 25,
+      "name": "Valdurmon",
+      "ko": "발두르몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "valdurmon",
+      "level": null,
+      "normal": [],
+      "dex": 22
+    },
+    {
+      "id": 571,
+      "group": "XB",
+      "version": 25,
+      "name": "BelialVamdemon",
+      "ko": "묘티스네오몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "belialvamdemon",
+      "level": 60,
+      "normal": [
+        575
+      ],
+      "dex": 23
+    },
+    {
+      "id": 572,
+      "group": "XB",
+      "version": 25,
+      "name": "Rafflesimon",
+      "ko": "라플레시몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rafflesimon",
+      "level": 60,
+      "normal": [
+        502
+      ],
+      "dex": 24
+    },
+    {
+      "id": 573,
+      "group": "XB",
+      "version": 25,
+      "name": "PlatinomNumemon",
+      "ko": "플래티넘워매몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "platinomnumemon",
+      "level": null,
+      "normal": [],
+      "dex": 25
+    },
+    {
+      "id": 574,
+      "group": "XB",
+      "version": 25,
+      "name": "Omegamon X",
+      "ko": "오메가몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "omegamonx",
+      "level": null,
+      "normal": [],
+      "dex": 26
+    },
+    {
+      "id": 575,
+      "group": "XB",
+      "version": 25,
+      "name": "Diablomon X",
+      "ko": "디아블로몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "diablomonx",
+      "level": null,
+      "normal": [],
+      "dex": 27
+    },
+    {
+      "id": 576,
+      "group": "XB",
+      "version": 25,
+      "name": "Alphamon",
+      "ko": "알파몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "alphamon",
+      "level": null,
+      "normal": [],
+      "dex": 28
+    },
+    {
+      "id": 577,
+      "group": "XB",
+      "version": 25,
+      "name": "Dukemon X",
+      "ko": "듀크몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "dukemonx",
+      "level": null,
+      "normal": [],
+      "dex": 30
+    },
+    {
+      "id": 578,
+      "group": "XD",
+      "version": 26,
+      "name": "Kiimon",
+      "ko": "키몬",
+      "stage": 0,
+      "upper": false,
+      "sprite": "kiimon",
+      "level": 2,
+      "normal": [
+        579
+      ],
+      "dex": 1
+    },
+    {
+      "id": 579,
+      "group": "XD",
+      "version": 26,
+      "name": "Yaamon",
+      "ko": "야몬",
+      "stage": 1,
+      "upper": false,
+      "sprite": "yaamon",
+      "level": 5,
+      "normal": [
+        581,
+        512,
+        510,
+        511,
+        580
+      ],
+      "dex": 2
+    },
+    {
+      "id": 580,
+      "group": "XD",
+      "version": 26,
+      "name": "Herissmon",
+      "ko": "해리몬",
+      "stage": 2,
+      "upper": false,
+      "sprite": "herissmon",
+      "level": 12,
+      "normal": [
+        521,
+        584,
+        583
+      ],
+      "dex": 6
+    },
+    {
+      "id": 581,
+      "group": "XD",
+      "version": 26,
+      "name": "Duskmon",
+      "ko": "더스크몬",
+      "stage": 2,
+      "upper": false,
+      "sprite": "duskmon",
+      "level": 12,
+      "normal": [
+        520,
+        585,
+        583
+      ],
+      "dex": 7
+    },
+    {
+      "id": 582,
+      "group": "XD",
+      "version": 26,
+      "name": "Allomon X",
+      "ko": "알로몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "allomonx",
+      "level": 25,
+      "normal": [
+        534,
+        587
+      ],
+      "dex": 11
+    },
+    {
+      "id": 583,
+      "group": "XD",
+      "version": 26,
+      "name": "Numemon X",
+      "ko": "워매몬 X",
+      "stage": 3,
+      "upper": false,
+      "sprite": "numemonx",
+      "level": 25,
+      "normal": [
+        589,
+        531,
+        533,
+        532,
+        534
+      ],
+      "dex": 12
+    },
+    {
+      "id": 584,
+      "group": "XD",
+      "version": 26,
+      "name": "Filmon",
+      "ko": "필몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "filmon",
+      "level": 25,
+      "normal": [
+        589,
+        531,
+        533,
+        588,
+        587
+      ],
+      "dex": 13
+    },
+    {
+      "id": 585,
+      "group": "XD",
+      "version": 26,
+      "name": "Velgrmon",
+      "ko": "벨그몬",
+      "stage": 3,
+      "upper": false,
+      "sprite": "velgrmon",
+      "level": 25,
+      "normal": [
+        588,
+        532,
+        534,
+        589,
+        587
+      ],
+      "dex": 14
+    },
+    {
+      "id": 586,
+      "group": "XD",
+      "version": 26,
+      "name": "Mammon X",
+      "ko": "맘몬 X",
+      "stage": 4,
+      "upper": false,
+      "sprite": "mammonx",
+      "level": 45,
+      "normal": [
+        551,
+        550,
+        594,
+        592,
+        591
+      ],
+      "dex": 19
+    },
+    {
+      "id": 587,
+      "group": "XD",
+      "version": 26,
+      "name": "MameTyramon",
+      "ko": "콩알티라노몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "mametyramon",
+      "level": 45,
+      "normal": [
+        549,
+        595,
+        598,
+        597,
+        590
+      ],
+      "dex": 20
+    },
+    {
+      "id": 588,
+      "group": "XD",
+      "version": 26,
+      "name": "Stiffilmon",
+      "ko": "스티필몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "stiffilmon",
+      "level": 45,
+      "normal": [
+        549,
+        551,
+        596,
+        598,
+        591
+      ],
+      "dex": 21
+    },
+    {
+      "id": 589,
+      "group": "XD",
+      "version": 26,
+      "name": "KaiserLeomon",
+      "ko": "카이저레오몬",
+      "stage": 4,
+      "upper": false,
+      "sprite": "kaiserleomon",
+      "level": 45,
+      "normal": [
+        550,
+        552,
+        597,
+        598,
+        592
+      ],
+      "dex": 22
+    },
+    {
+      "id": 590,
+      "group": "XD",
+      "version": 26,
+      "name": "Chaosdramon X",
+      "ko": "카오스드라몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "chaosdramonx",
+      "level": 60,
+      "normal": [
+        561,
+        602
+      ],
+      "dex": 27
+    },
+    {
+      "id": 591,
+      "group": "XD",
+      "version": 26,
+      "name": "Rosemon X",
+      "ko": "로제몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rosemonx",
+      "level": 60,
+      "normal": [
+        562,
+        600
+      ],
+      "dex": 28
+    },
+    {
+      "id": 592,
+      "group": "XD",
+      "version": 26,
+      "name": "BeelStarmon X",
+      "ko": "베르스타몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelstarmonx",
+      "level": 60,
+      "normal": [
+        601
+      ],
+      "dex": 29
+    },
+    {
+      "id": 593,
+      "group": "XD",
+      "version": 26,
+      "name": "PrinceMamemon X",
+      "ko": "프린스콩알몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "princemamemonx",
+      "level": 60,
+      "normal": [
+        561,
+        602
+      ],
+      "dex": 30
+    },
+    {
+      "id": 594,
+      "group": "XD",
+      "version": 26,
+      "name": "SkullMammon X",
+      "ko": "스컬맘몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "skullmammonx",
+      "level": 60,
+      "normal": [
+        599,
+        600
+      ],
+      "dex": 31
+    },
+    {
+      "id": 595,
+      "group": "XD",
+      "version": 26,
+      "name": "MetalPiranimon",
+      "ko": "메탈피라니몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "metalpiranimon",
+      "level": 60,
+      "normal": [
+        562,
+        600
+      ],
+      "dex": 32
+    },
+    {
+      "id": 596,
+      "group": "XD",
+      "version": 26,
+      "name": "Rasenmon Fury Mode",
+      "ko": "라센몬 퓨리 모드",
+      "stage": 5,
+      "upper": false,
+      "sprite": "rasenmonfurymode",
+      "level": 60,
+      "normal": [
+        603,
+        602
+      ],
+      "dex": 33
+    },
+    {
+      "id": 597,
+      "group": "XD",
+      "version": 26,
+      "name": "Raihimon",
+      "ko": "라이히몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "raihimon",
+      "level": 60,
+      "normal": [
+        604,
+        601
+      ],
+      "dex": 34
+    },
+    {
+      "id": 598,
+      "group": "XD",
+      "version": 26,
+      "name": "Bagramon",
+      "ko": "바그라몬",
+      "stage": 5,
+      "upper": false,
+      "sprite": "bagramon",
+      "level": 60,
+      "normal": [
+        605,
+        600
+      ],
+      "dex": 35
+    },
+    {
+      "id": 599,
+      "group": "XD",
+      "version": 26,
+      "name": "Leviamon X",
+      "ko": "리바이어몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "leviamonx",
+      "level": null,
+      "normal": [],
+      "dex": 38
+    },
+    {
+      "id": 600,
+      "group": "XD",
+      "version": 26,
+      "name": "Barbamon X",
+      "ko": "바르바몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "barbamonx",
+      "level": null,
+      "normal": [],
+      "dex": 39
+    },
+    {
+      "id": 601,
+      "group": "XD",
+      "version": 26,
+      "name": "Beelzebumon X",
+      "ko": "베르제브몬 X",
+      "stage": 5,
+      "upper": false,
+      "sprite": "beelzebumonx",
+      "level": 60,
+      "normal": [
+        602
+      ],
+      "dex": 40
+    },
+    {
+      "id": 602,
+      "group": "XD",
+      "version": 26,
+      "name": "Diablomon X",
+      "ko": "디아블로몬 X",
+      "stage": 5,
+      "upper": true,
+      "sprite": "diablomonx",
+      "level": null,
+      "normal": [],
+      "dex": 41
+    },
+    {
+      "id": 603,
+      "group": "XD",
+      "version": 26,
+      "name": "Rasenmon",
+      "ko": "라센몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "rasenmon",
+      "level": null,
+      "normal": [],
+      "dex": 42
+    },
+    {
+      "id": 604,
+      "group": "XD",
+      "version": 26,
+      "name": "AncientSphinxmon",
+      "ko": "에이션트스핑크스몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "ancientsphinxmon",
+      "level": null,
+      "normal": [],
+      "dex": 43
+    },
+    {
+      "id": 605,
+      "group": "XD",
+      "version": 26,
+      "name": "DarknessBagramon",
+      "ko": "다크니스바그라몬",
+      "stage": 5,
+      "upper": true,
+      "sprite": "darknessbagramon",
+      "level": null,
+      "normal": [],
+      "dex": 44
+    }
+  ]
+}

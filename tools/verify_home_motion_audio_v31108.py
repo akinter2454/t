@@ -2,11 +2,12 @@
 """Host execution of production home movement, mirror renderer, and cue policy."""
 from pathlib import Path
 import re, tempfile, subprocess, shutil
+from tamapoke_version import require_semver
 r=Path(__file__).resolve().parents[1]
 s=(r/'TamaPoke.ino').read_text(); a=(r/'audio.cpp').read_text(); p=(r/'pet.cpp').read_text(); i=(r/'i18n.cpp').read_text()
 assert (r/'firmware_source/TamaPoke.ino').read_text()==s
 assert (r/'.github/workflows/main.yml').read_bytes()==(r/'GITHUB_WORKFLOW_COPY.txt').read_bytes()
-assert '#define FW_VERSION "3.110.8"' in s
+require_semver(r, "3.110.8")
 n=lambda key: int(re.search(r'^#define '+key+r' (\d+)',s,re.M).group(1))
 size,cy,rad=n('HOME_EGG_SIZE'),n('HOME_EGG_CY'),n('HOME_EGG_AURA_R')
 assert cy-max(size//2,rad)>n('CARE_TAB_Y')+n('CARE_TAB_H')

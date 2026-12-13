@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep all user-facing Digimon sprite tools aligned with the 458-species firmware catalog."""
+"""Keep all user-facing Digimon sprite tools aligned with the 458 DMC, Pendulum and DMUL slots."""
 from pathlib import Path
 import json
 import re
@@ -12,7 +12,9 @@ cpp = (root / 'digimon.cpp').read_text(encoding='utf-8')
 catalog = [(name, int(v), int(st)) for name, v, st in re.findall(
     r'D\("([^"]+)",(\d+),(\d+),\d+,\d+\)', cpp
 )]
-assert len(catalog) == 458, len(catalog)
+assert len(catalog) >= 458, len(catalog)
+# This converter serves the original DMC, Pendulum and DMUL SD files.
+catalog = catalog[:458]
 
 latest_pack = tools / 'TamaPoke-Digimon-SD-Pack-Maker-v3.96.2-r18-458.html'
 canonical_pack = tools / 'Digimon-SD-Pack-Maker.html'

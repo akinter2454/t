@@ -28,10 +28,12 @@ jobs:
       - name: Check required tracked Digimon catalog metadata
         run: |
           set -euxo pipefail
-          git ls-files --error-unmatch data/digimon/types.json
+          git ls-files --error-unmatch data/digimon/types.json data/digimon/dmx_routes.json
           test -s data/digimon/types.json
+          test -s data/digimon/dmx_routes.json
           python3 tools/generate_digimon_types.py --check
           python3 tools/verify_digimon_catalog_v3930.py
+          python3 tools/verify_dmx_routes.py
 
       - name: Install Python sprite tools
         run: |

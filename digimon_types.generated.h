@@ -461,7 +461,155 @@ static const DigiTypeProfile DIGI_TYPE_PROFILE[] = {
   { T_DRAGON, T_FIGHTING },  // 455 v22 Imperialdramon Fighter Mode
   { T_DRAGON, T_FAIRY },  // 456 v22 Imperialdramon Paladin Mode
   { T_DRAGON, T_STEEL },  // 457 v22 Imperialdramon OmegaX
+  { T_FAIRY, T_NONE },  // 458 v23 Puttimon
+  { T_FAIRY, T_NONE },  // 459 v23 Tokomon X
+  { T_PSYCHIC, T_FIGHTING },  // 460 v23 Renamon X
+  { T_FIRE, T_DRAGON },  // 461 v23 Agumon X
+  { T_ELECTRIC, T_NORMAL },  // 462 v23 Herissmon
+  { T_DRAGON, T_FIRE },  // 463 v25 Dracomon X
+  { T_ICE, T_NORMAL },  // 464 v25 Gabumon X
+  { T_FAIRY, T_FIGHTING },  // 465 v25 Sistermon Blanc
+  { T_FIGHTING, T_FIRE },  // 466 v23 Leomon X
+  { T_DRAGON, T_FIRE },  // 467 v23 Tyranomon X
+  { T_DARK, T_NORMAL },  // 468 v23 Sangloupmon
+  { T_FLYING, T_STEEL },  // 469 v23 Tobucatmon
+  { T_STEEL, T_POISON },  // 470 v23 Damemon
+  { T_DRAGON, T_FIRE },  // 471 v25 Growmon X
+  { T_STEEL, T_GROUND },  // 472 v25 Rhinomon X
+  { T_FAIRY, T_STEEL },  // 473 v25 Sistermon Ciel
+  { T_DARK, T_FIGHTING },  // 474 v23 Cerberumon X
+  { T_FIRE, T_STEEL },  // 475 v23 MetalGreymon X
+  { T_DARK, T_FAIRY },  // 476 v23 Lucemon Falldown Mode
+  { T_DARK, T_GROUND },  // 477 v23 SkullBaluchimon
+  { T_STEEL, T_DRAGON },  // 478 v23 MetalTyranomon X
+  { T_FLYING, T_DARK },  // 479 v23 Yatagaramon
+  { T_STEEL, T_DRAGON },  // 480 v25 MegaloGrowlmon X
+  { T_ICE, T_FIGHTING },  // 481 v25 WereGarurumon X
+  { T_FIGHTING, T_GROUND },  // 482 v25 Cho-Hakkaimon
+  { T_GRASS, T_FAIRY },  // 483 v25 Lilimon X
+  { T_ICE, T_STEEL },  // 484 v23 Sleipmon X
+  { T_FIRE, T_DRAGON },  // 485 v23 WarGreymon X
+  { T_PSYCHIC, T_FAIRY },  // 486 v23 Sakuyamon X
+  { T_DARK, T_STEEL },  // 487 v23 Beelzebumon X
+  { T_STEEL, T_FIGHTING },  // 488 v23 JESmon X
+  { T_FLYING, T_FAIRY },  // 489 v23 Valdurmon
+  { T_DARK, T_GHOST },  // 490 v23 BelialVamdemon
+  { T_GRASS, T_POISON },  // 491 v23 Rafflesimon
+  { T_STEEL, T_POISON },  // 492 v23 PlatinomNumemon
+  { T_STEEL, T_FIGHTING },  // 493 v25 Craniummon X
+  { T_ICE, T_STEEL },  // 494 v25 MetalGarurumon X
+  { T_DARK, T_STEEL },  // 495 v25 BeelStarmon X
+  { T_FIRE, T_DRAGON },  // 496 v25 Megidramon X
+  { T_DRAGON, T_STEEL },  // 497 v23 Omegamon X
+  { T_DARK, T_BUG },  // 498 v23 Diablomon X
+  { T_FIGHTING, T_STEEL },  // 499 v23 Alphamon
+  { T_FIGHTING, T_STEEL },  // 500 v23 Minervamon X
+  { T_STEEL, T_DRAGON },  // 501 v23 Dukemon X
+  { T_STEEL, T_FAIRY },  // 502 v25 LordKnightmon X
+  { T_DARK, T_NONE },  // 503 v24 Kiimon
+  { T_DARK, T_NONE },  // 504 v24 Yaamon
+  { T_DARK, T_FIRE },  // 505 v24 Agumon Black X
+  { T_WATER, T_ICE },  // 506 v24 Gomamon X
+  { T_BUG, T_ELECTRIC },  // 507 v24 Kokuwamon X
+  { T_ELECTRIC, T_NORMAL },  // 508 v24 Herissmon
+  { T_DARK, T_STEEL },  // 509 v24 Duskmon
+  { T_DARK, T_FIRE },  // 510 v26 Impmon X
+  { T_FAIRY, T_NORMAL },  // 511 v26 Plotmon X
+  { T_WATER, T_NORMAL },  // 512 v26 Otamamon X
+  { T_DARK, T_DRAGON },  // 513 v24 DarkTyranomon X
+  { T_WATER, T_FLYING },  // 514 v24 Mantaraymon X
+  { T_BUG, T_FIGHTING },  // 515 v24 Kuwagamon X
+  { T_DRAGON, T_FIRE },  // 516 v24 Allomon X
+  { T_POISON, T_NORMAL },  // 517 v24 Numemon X
+  { T_ELECTRIC, T_FIGHTING },  // 518 v24 Filmon
+  { T_DARK, T_FLYING },  // 519 v24 Velgrmon
+  { T_FIGHTING, T_DARK },  // 520 v26 Ogremon X
+  { T_FAIRY, T_FLYING },  // 521 v26 Nefertimon X
+  { T_WATER, T_DRAGON },  // 522 v26 Seadramon X
+  { T_STEEL, T_DARK },  // 523 v24 MetalGreymon Virus X
+  { T_DARK, T_FLYING },  // 524 v24 LadyDevimon X
+  { T_BUG, T_STEEL },  // 525 v24 Okuwamon X
+  { T_ROCK, T_DRAGON },  // 526 v24 Triceramon X
+  { T_ICE, T_GROUND },  // 527 v24 Mammon X
+  { T_DRAGON, T_ROCK },  // 528 v24 MameTyramon
+  { T_ELECTRIC, T_FIGHTING },  // 529 v24 Stiffilmon
+  { T_DARK, T_FIGHTING },  // 530 v24 KaiserLeomon
+  { T_DARK, T_GHOST },  // 531 v26 Vamdemon X
+  { T_DARK, T_PSYCHIC },  // 532 v26 Mephismon X
+  { T_WATER, T_ELECTRIC },  // 533 v26 MegaSeadramon X
+  { T_GHOST, T_STEEL },  // 534 v26 MetalFantomon
+  { T_DARK, T_DRAGON },  // 535 v24 BlackWarGreymon X
+  { T_DARK, T_FAIRY },  // 536 v24 Ophanimon Falldown Mode X
+  { T_BUG, T_FIGHTING },  // 537 v24 GrandisKuwagamon
+  { T_STEEL, T_DRAGON },  // 538 v24 UltimateBrachiomon
+  { T_STEEL, T_DARK },  // 539 v24 Chaosdramon X
+  { T_GRASS, T_POISON },  // 540 v24 Rosemon X
+  { T_DARK, T_STEEL },  // 541 v24 BeelStarmon X
+  { T_STEEL, T_FAIRY },  // 542 v24 PrinceMamemon X
+  { T_GHOST, T_ICE },  // 543 v24 SkullMammon X
+  { T_WATER, T_STEEL },  // 544 v24 MetalPiranimon
+  { T_DARK, T_ELECTRIC },  // 545 v24 Rasenmon Fury Mode
+  { T_DARK, T_STEEL },  // 546 v24 Raihimon
+  { T_DARK, T_PSYCHIC },  // 547 v24 Bagramon
+  { T_DARK, T_STEEL },  // 548 v24 Beelzebumon X
+  { T_DARK, T_STEEL },  // 549 v26 DarkKnightmon X
+  { T_DARK, T_ELECTRIC },  // 550 v26 Cherubimon Vice X
+  { T_WATER, T_STEEL },  // 551 v26 GigaSeadramon
+  { T_DRAGON, T_FIRE },  // 552 v26 Dinorexmon
+  { T_DARK, T_FIRE },  // 553 v24 Demon X
+  { T_DARK, T_POISON },  // 554 v24 Lilithmon X
+  { T_WATER, T_DARK },  // 555 v24 Leviamon X
+  { T_DARK, T_PSYCHIC },  // 556 v24 Barbamon X
+  { T_DARK, T_BUG },  // 557 v24 Diablomon X
+  { T_ELECTRIC, T_FIGHTING },  // 558 v24 Rasenmon
+  { T_DARK, T_GHOST },  // 559 v24 AncientSphinxmon
+  { T_DARK, T_STEEL },  // 560 v24 DarknessBagramon
+  { T_DARK, T_FAIRY },  // 561 v26 Lucemon X
+  { T_DARK, T_FIRE },  // 562 v26 Belphemon X
+  { T_FAIRY, T_NONE },  // 563 v25 Puttimon
+  { T_FAIRY, T_NONE },  // 564 v25 Tokomon X
+  { T_FLYING, T_STEEL },  // 565 v25 Tobucatmon
+  { T_STEEL, T_POISON },  // 566 v25 Damemon
+  { T_STEEL, T_DRAGON },  // 567 v25 MetalTyranomon X
+  { T_FLYING, T_DARK },  // 568 v25 Yatagaramon
+  { T_STEEL, T_FIGHTING },  // 569 v25 JESmon X
+  { T_FLYING, T_FAIRY },  // 570 v25 Valdurmon
+  { T_DARK, T_GHOST },  // 571 v25 BelialVamdemon
+  { T_GRASS, T_POISON },  // 572 v25 Rafflesimon
+  { T_STEEL, T_POISON },  // 573 v25 PlatinomNumemon
+  { T_DRAGON, T_STEEL },  // 574 v25 Omegamon X
+  { T_DARK, T_BUG },  // 575 v25 Diablomon X
+  { T_FIGHTING, T_STEEL },  // 576 v25 Alphamon
+  { T_STEEL, T_DRAGON },  // 577 v25 Dukemon X
+  { T_DARK, T_NONE },  // 578 v26 Kiimon
+  { T_DARK, T_NONE },  // 579 v26 Yaamon
+  { T_ELECTRIC, T_NORMAL },  // 580 v26 Herissmon
+  { T_DARK, T_STEEL },  // 581 v26 Duskmon
+  { T_DRAGON, T_FIRE },  // 582 v26 Allomon X
+  { T_POISON, T_NORMAL },  // 583 v26 Numemon X
+  { T_ELECTRIC, T_FIGHTING },  // 584 v26 Filmon
+  { T_DARK, T_FLYING },  // 585 v26 Velgrmon
+  { T_ICE, T_GROUND },  // 586 v26 Mammon X
+  { T_DRAGON, T_ROCK },  // 587 v26 MameTyramon
+  { T_ELECTRIC, T_FIGHTING },  // 588 v26 Stiffilmon
+  { T_DARK, T_FIGHTING },  // 589 v26 KaiserLeomon
+  { T_STEEL, T_DARK },  // 590 v26 Chaosdramon X
+  { T_GRASS, T_POISON },  // 591 v26 Rosemon X
+  { T_DARK, T_STEEL },  // 592 v26 BeelStarmon X
+  { T_STEEL, T_FAIRY },  // 593 v26 PrinceMamemon X
+  { T_GHOST, T_ICE },  // 594 v26 SkullMammon X
+  { T_WATER, T_STEEL },  // 595 v26 MetalPiranimon
+  { T_DARK, T_ELECTRIC },  // 596 v26 Rasenmon Fury Mode
+  { T_DARK, T_STEEL },  // 597 v26 Raihimon
+  { T_DARK, T_PSYCHIC },  // 598 v26 Bagramon
+  { T_WATER, T_DARK },  // 599 v26 Leviamon X
+  { T_DARK, T_PSYCHIC },  // 600 v26 Barbamon X
+  { T_DARK, T_STEEL },  // 601 v26 Beelzebumon X
+  { T_DARK, T_BUG },  // 602 v26 Diablomon X
+  { T_ELECTRIC, T_FIGHTING },  // 603 v26 Rasenmon
+  { T_DARK, T_GHOST },  // 604 v26 AncientSphinxmon
+  { T_DARK, T_STEEL },  // 605 v26 DarknessBagramon
 };
 static_assert(sizeof(DIGI_TYPE_PROFILE)/sizeof(DIGI_TYPE_PROFILE[0]) == DIGI_SPECIES_COUNT, "Digimon type table mismatch");
 
-// dual=421 single=37
+// dual=561 single=45

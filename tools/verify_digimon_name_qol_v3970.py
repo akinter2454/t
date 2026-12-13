@@ -16,13 +16,13 @@ save_h = (root / "save.h").read_text(encoding="utf-8")
 # Feature release must not alter the persistent format or catalog size/IDs.
 assert re.search(r"#define\s+SAVE_VERSION\s+2\b", save_h), "SAVE_VERSION changed"
 rows = re.findall(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)', cpp)
-assert len(rows) == 458, len(rows)
+assert len(rows) == 606, len(rows)
 assert rows[0][0] and rows[457][0] == "Imperialdramon OmegaX"
 
-# Full Korean-name table remains index-aligned with all 458 species.
+# Full Korean-name table remains index-aligned with all 606 species.
 kb = cpp.split('static const char *const DIGI_NAMES_KO[] = {', 1)[1].split('};', 1)[0]
 ko_names = re.findall(r'"([^"]+)"', kb)
-assert len(ko_names) == 458, len(ko_names)
+assert len(ko_names) == 606, len(ko_names)
 
 # Confirmed Korean localized names corrected in the current UI table.
 required_names = [
@@ -93,4 +93,4 @@ assert "무겐드라몬" not in ino
 # Fallback source used by CI must remain byte/text identical to the root sketch.
 assert ino == fallback, "firmware_source/TamaPoke.ino drift"
 
-print(f"v{fw} Digimon name/evolution QoL OK: 458 names aligned, compact labels, on-device evolution conditions")
+print(f"v{fw} Digimon name/evolution QoL OK: 606 names aligned, compact labels, on-device evolution conditions")

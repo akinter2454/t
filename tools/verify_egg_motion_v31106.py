@@ -27,6 +27,19 @@ for t in range(29):
   assert bounds(f[j+5])[0]>bounds(f[j])[0],(t,j,'squash height')
  unique.add((f[0],tuple(colors[t*16:t*16+16])))
 assert len(unique)==29
+# The two DMX themes are separate blocks. Their squat poses share the base anchor.
+dx = (ROOT/'egg_dmx_themes.h').read_text(encoding='utf-8')
+dx_raw = dx.split('DMX_EGG_PX[4][EGG_THEME_FRAMES][EGG_ART_BYTES] = {')[1].split('};')[0]
+dx_pix = bytes(int(x,16) for x in re.findall(r'0x([0-9a-fA-F]{2})',dx_raw))
+assert len(dx_pix) == 4*8*800
+for theme in range(4):
+ frames = [dx_pix[(theme*8+i)*800:(theme*8+i+1)*800] for i in range(8)]
+ assert len(set(frames)) == 8 and all(any(f) for f in frames)
+ for stage in range(3):
+  tall, squat = bounds(frames[stage]), bounds(frames[stage+5])
+  assert tall[1] == squat[1] and tall[0] < squat[0]
+assert len({dx_pix[i*6400:i*6400+800] for i in range(4)}) == 4
+
 cc=shutil.which('g++') or shutil.which('c++');assert cc,'host C++ compiler required'
 with tempfile.TemporaryDirectory() as d:
  p=Path(d);(p/'Arduino.h').write_text('#pragma once\n#include <stdint.h>\n')
@@ -43,7 +56,7 @@ static void canvasFillRectFast(int x,int y,int w,int h,uint16_t c){
 int main(){
  for(int rc : {8,11}) {
   for(int s=0;s<rc;s++) assert(eggThemeForSource(s,rc,rc-1)==(s==rc-1?10:s));
-  for(int i=0;i<18;i++) assert(eggThemeForSource(rc+i,rc,rc-1)==11+i);
+  for(int i=0;i<22;i++) assert(eggThemeForSource(rc+i,rc,rc-1)==11+i);
   assert(eggThemeForSource(255,rc,rc-1)==10);
  }
  for(unsigned c=0;c<4;c++){
@@ -55,9 +68,9 @@ int main(){
   assert(eggMotionFrame(c,20,0xfffffff0u,true)==stage+5);
   for(unsigned now=0;now<10000;now++) {unsigned f=eggMotionFrame(c,now,0,false);assert(f==stage||f==stage+5);}
  }
- for(unsigned t=0;t<29;t++)for(unsigned f=0;f<8;f++){auto v=eggThemeSprite(t,f);assert(v.px&&v.pal);}
+ for(unsigned t=0;t<EGG_THEME_COUNT;t++)for(unsigned f=0;f<8;f++){auto v=eggThemeSprite(t,f);assert(v.px&&v.pal);}
  assert(eggThemeSprite(255,255).px==eggThemeSprite(10,0).px);
- for(unsigned t=0;t<29;t++)for(unsigned f=0;f<8;f++){
+ for(unsigned t=0;t<EGG_THEME_COUNT;t++)for(unsigned f=0;f<8;f++){
   auto v=eggThemeSprite(t,f);
   for(int size : {24,40,120,168}){
    for(auto &row:pixels)for(auto &px:row)px=0x0001;
@@ -72,4 +85,4 @@ int main(){
 }''')
  subprocess.run([cc,'-std=c++11','-Wall','-Wextra','-I'+str(p),'-I'+str(ROOT),str(p/'check.cpp'),'-o',str(p/'check')],check=True)
  subprocess.run([str(p/'check')],check=True)
-print('PASS: 29 themes / 232 frames (40x40, 16 palette slots), three squash states, fixed anchors, both region layouts, timer rollover, C++11 header, source/workflow mirrors, actual renderer at 24/40/120/168px')
+print('PASS: 33 themes / 264 frames (40x40, 16 palette slots), three squash states, fixed anchors, both region layouts, timer rollover, C++11 header, source/workflow mirrors, actual renderer at 24/40/120/168px')

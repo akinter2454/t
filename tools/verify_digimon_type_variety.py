@@ -8,7 +8,7 @@ doc=json.loads((root/'data/digimon/types.json').read_text(encoding='utf-8'))
 entries=doc['entries']
 cpp=(root/'digimon.cpp').read_text(encoding='utf-8')
 species=[(m.group(1),int(m.group(2)),int(m.group(3))) for m in re.finditer(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)]
-assert len(entries)==len(species)==458, (len(entries),len(species))
+assert len(entries)==len(species)==606, (len(entries),len(species))
 
 valid={'NORMAL','FIRE','WATER','ELECTRIC','GRASS','ICE','FIGHTING','POISON','GROUND','FLYING','PSYCHIC','BUG','ROCK','GHOST','DRAGON','DARK','STEEL','FAIRY'}
 seen_types=set(); by={}; names={}
@@ -23,7 +23,7 @@ for i,(e,(name,ver,stage)) in enumerate(zip(entries,species)):
     if name in names: assert names[name]==(t1,t2), f'inconsistent duplicate {name}: {names[name]} vs {(t1,t2)}'
     names[name]=(t1,t2); by[(ver,name)]=(t1,t2)
 assert seen_types==valid, f'missing types: {sorted(valid-seen_types)}'
-assert dual>=290, f'dual type coverage regressed: {dual}/458'
+assert dual>=290, f'dual type coverage regressed: {dual}/606'
 assert 'digiThemeType' not in cpp and 'hasWord(n,' not in cpp, 'runtime name/version typing must stay removed'
 assert 'DIGI_TYPE_PROFILE[i].type1' in cpp and 'DIGI_TYPE_PROFILE[i].type2' in cpp
 
@@ -59,5 +59,7 @@ check_idx(86,14,32) # Alter-S = BlitzGreymon + CresGarurumon
 check_idx(87,51,66) # Chaosmon = BanchoLeomon + Darkdramon
 check_idx(88,48,83) # Millenniummon = Chimairamon + Mugendramon
 check((15,'Chaosdramon'), ((15,'Mugendramon'),(15,'HiAndromon')))
+for version in (23, 25):
+    check((version,'Omegamon X'), ((23,'WarGreymon X'),(25,'MetalGarurumon X')))
 
-print(f'Digimon explicit typing OK: {dual}/458 dual typed, all 18 types covered, Jogress material mixing guarded')
+print(f'Digimon explicit typing OK: {dual}/606 dual typed, all 18 types covered, Jogress material mixing guarded')

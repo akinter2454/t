@@ -1,7 +1,8 @@
 #pragma once
 #include "ui_sprites.h"
 // R4: 40x40 4bpp, 15 opaque RGB565 colors + transparent. Low nibble first.
-static constexpr uint8_t EGG_THEME_COUNT = 29;
+static constexpr uint8_t EGG_LEGACY_THEME_COUNT = 29;
+static constexpr uint8_t EGG_THEME_COUNT = EGG_LEGACY_THEME_COUNT + 4;
 static constexpr uint8_t EGG_THEME_FRAMES = 8;
 static constexpr uint8_t EGG_ART_W = 40;
 static constexpr uint16_t EGG_ART_BYTES = 800;
@@ -8449,15 +8450,21 @@ static const uint8_t EGG_THEME_PX[29][8][EGG_ART_BYTES] = {
   },
 };
 static_assert(sizeof(EGG_THEME_PX)==29u*8u*800u,"egg frame geometry");
+#include "egg_dmx_themes.h"
+static_assert(sizeof(DMX_EGG_PX)==4u*8u*800u,"DMX egg frame geometry");
 static inline UiSprite4bpp eggThemeSprite(uint8_t theme,uint8_t frame) {
   if(theme>=EGG_THEME_COUNT) theme=10;
   if(frame>=EGG_THEME_FRAMES) frame=0;
+  if (theme >= EGG_LEGACY_THEME_COUNT) {
+    uint8_t dmx = theme - EGG_LEGACY_THEME_COUNT;
+    return {DMX_EGG_PX[dmx][frame], DMX_EGG_PAL[dmx]};
+  }
   return {EGG_THEME_PX[theme][frame], EGG_THEME_PAL[theme]};
 }
 static inline uint8_t eggThemeForSource(uint8_t source,uint8_t regionCount,uint8_t regionAll) {
   if(source<regionCount) return (source==regionAll || source>=10)?10:source;
   uint8_t slot=source-regionCount;
-  return slot<18 ? (uint8_t)(11+slot):10;
+  return slot<EGG_THEME_COUNT-11 ? (uint8_t)(11+slot):10;
 }
 // One compressed pose at rest; after each tap, two quicker pulses.
 // UI clock only: does not change egg taps, hatch timing, or RNG.

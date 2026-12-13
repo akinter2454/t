@@ -1,0 +1,21 @@
+TamaPoke v3.110.8 전체 통합 소스 재검증
+
+기준: v3.110.7-NewRepository-FullSource-Fixed.zip → v3.110.8-HomeMotionAudio-GitHub-Patch.zip → v3.110.8-CI-Verification-Fix.zip (순서대로 덮어쓰기).
+최신 CI 파일 우선. 펌웨어 및 workflow 변경 없음. README 최신화.
+
+이번 통합본에서 직접 실행한 검사:
+PASS 신규 Git 초기화 및 git add --all, 필수 catalog metadata 및 workflow, egg_themes.h, 최신 CI 스크립트 추적 확인
+PASS workflow에서 참조하는 tools Python 경로 83개 모두 추적 확인
+PASS 두 패치 파일 내용 일치(중복 검사 파일은 최신 CI 수정본 우선)
+PASS 루트/firmware_source 스케치 및 workflow/복사용 사본 바이트 일치
+PASS 펌웨어 및 설치기 버전 3.110.8
+PASS verify_digimon_animation_evolution.py
+PASS verify_home_motion_audio_v31108.py (C++ 호스트 검사 포함; unused-function 경고 1건)
+PASS verify_egg_motion_v31106.py (29종, 232프레임, 렌더러 검사)
+PASS generate_digimon_types.py --check
+PASS verify_digimon_catalog_v3930.py (458종)
+PASS verify_save_compatibility.py
+PASS verify_digimon_pmd_motion.py
+
+이전 CI 수정 패치의 78종 검사 결과는 VALIDATION_CI_FIX_LOG.txt에 포함되어 있음(76 통과, 온라인 생성 pmd_catalog.json 의존 2종 미검증). 이번 통합 작업에서는 위 7종을 다시 실행했으며 78종 전체를 재실행하지 않았음.
+ESP32 전체 컴파일/실기 구동/원격 Actions 실행 미실시. 소스 ZIP이며 컴파일된 새 펌웨어/완성 설치 HTML은 미포함. 기존 Actions 빌드에서 생성.

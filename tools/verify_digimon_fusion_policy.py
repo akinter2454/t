@@ -10,7 +10,7 @@ gi_path=r/'.gitignore'
 gi=gi_path.read_text(encoding='utf-8') if gi_path.is_file() else ''
 rows=re.findall(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)
 assert re.search(r'^#define\s+FW_VERSION\s+"\d+\.\d+\.\d+"',ino,re.M), 'semantic firmware version missing'
-assert len(rows)==458, len(rows)
+assert len(rows)==606, len(rows)
 base=rows[:90]
 assert [x[0] for x in base[-4:]]==['Omnimon Alter-S','Chaosmon','Millenniummon','Chaosdramon']
 assert all(x[1]=='0' for x in base[-4:])
@@ -33,4 +33,4 @@ for p in r.rglob('*'):
     rel=p.relative_to(r).as_posix().lower()
     assert not rel.endswith('.dgi'), f'private DGI leaked: {rel}'
     assert not (rel.endswith('.png') and ('digimon' in rel or 'sprite_private' in rel)), f'private PNG leaked: {rel}'
-print('Digimon fusion/Git policy OK: stable first-90 base, 458-species catalog, legacy save migration, no private sprite payload'+('' if gi else ' (.gitignore absent; content scan used)'))
+print('Digimon fusion/Git policy OK: stable first-90 base, 606-species catalog, legacy save migration, no private sprite payload'+('' if gi else ' (.gitignore absent; content scan used)'))

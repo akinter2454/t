@@ -21,7 +21,9 @@ cpp = (root / 'digimon.cpp').read_text(encoding='utf-8')
 catalog = [(name, int(v), int(st)) for name, v, st in re.findall(
     r'D\("([^"]+)",(\d+),(\d+),\d+,\d+\)', cpp
 )]
-assert len(catalog) == 458, len(catalog)
+assert len(catalog) >= 458, len(catalog)
+# This converter serves the original DMC, Pendulum and DMUL SD files.
+catalog = catalog[:458]
 for row in rows:
     i = int(row['id'])
     assert row['name'] == catalog[i][0], (i, row['name'], catalog[i][0])

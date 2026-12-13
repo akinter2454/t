@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "policy": "explicit_per_species; v3.96.2 keeps all IDs 0-457 stable, replaces sprite-unavailable DMUL roster entries at IDs 360/393/410, and preserves DMUL 16-22 routes/special evolutions",
+  "policy": "Explicit type profiles. v3.111.1 keeps existing creature IDs and appends the additional version slots.",
   "entries": [
     {
       "index": 0,
@@ -3999,6 +3999,1338 @@
       "type1": "DRAGON",
       "type2": "STEEL",
       "basis": "Imperial final mode; dragon/armored weapon profile"
+    },
+    {
+      "index": 458,
+      "name": "Puttimon",
+      "version": 23,
+      "stage": 0,
+      "type1": "FAIRY",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 459,
+      "name": "Tokomon X",
+      "version": 23,
+      "stage": 1,
+      "type1": "FAIRY",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 460,
+      "name": "Renamon X",
+      "version": 23,
+      "stage": 2,
+      "type1": "PSYCHIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 461,
+      "name": "Agumon X",
+      "version": 23,
+      "stage": 2,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 462,
+      "name": "Herissmon",
+      "version": 23,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 463,
+      "name": "Dracomon X",
+      "version": 25,
+      "stage": 2,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 464,
+      "name": "Gabumon X",
+      "version": 25,
+      "stage": 2,
+      "type1": "ICE",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 465,
+      "name": "Sistermon Blanc",
+      "version": 25,
+      "stage": 2,
+      "type1": "FAIRY",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 466,
+      "name": "Leomon X",
+      "version": 23,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 467,
+      "name": "Tyranomon X",
+      "version": 23,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 468,
+      "name": "Sangloupmon",
+      "version": 23,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 469,
+      "name": "Tobucatmon",
+      "version": 23,
+      "stage": 3,
+      "type1": "FLYING",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 470,
+      "name": "Damemon",
+      "version": 23,
+      "stage": 3,
+      "type1": "STEEL",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 471,
+      "name": "Growmon X",
+      "version": 25,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 472,
+      "name": "Rhinomon X",
+      "version": 25,
+      "stage": 3,
+      "type1": "STEEL",
+      "type2": "GROUND",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 473,
+      "name": "Sistermon Ciel",
+      "version": 25,
+      "stage": 3,
+      "type1": "FAIRY",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 474,
+      "name": "Cerberumon X",
+      "version": 23,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 475,
+      "name": "MetalGreymon X",
+      "version": 23,
+      "stage": 4,
+      "type1": "FIRE",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 476,
+      "name": "Lucemon Falldown Mode",
+      "version": 23,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 477,
+      "name": "SkullBaluchimon",
+      "version": 23,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GROUND",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 478,
+      "name": "MetalTyranomon X",
+      "version": 23,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 479,
+      "name": "Yatagaramon",
+      "version": 23,
+      "stage": 4,
+      "type1": "FLYING",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 480,
+      "name": "MegaloGrowlmon X",
+      "version": 25,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 481,
+      "name": "WereGarurumon X",
+      "version": 25,
+      "stage": 4,
+      "type1": "ICE",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 482,
+      "name": "Cho-Hakkaimon",
+      "version": 25,
+      "stage": 4,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 483,
+      "name": "Lilimon X",
+      "version": 25,
+      "stage": 4,
+      "type1": "GRASS",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 484,
+      "name": "Sleipmon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "ICE",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 485,
+      "name": "WarGreymon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 486,
+      "name": "Sakuyamon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "PSYCHIC",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 487,
+      "name": "Beelzebumon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 488,
+      "name": "JESmon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 489,
+      "name": "Valdurmon",
+      "version": 23,
+      "stage": 5,
+      "type1": "FLYING",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 490,
+      "name": "BelialVamdemon",
+      "version": 23,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 491,
+      "name": "Rafflesimon",
+      "version": 23,
+      "stage": 5,
+      "type1": "GRASS",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 492,
+      "name": "PlatinomNumemon",
+      "version": 23,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 493,
+      "name": "Craniummon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 494,
+      "name": "MetalGarurumon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "ICE",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 495,
+      "name": "BeelStarmon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 496,
+      "name": "Megidramon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 497,
+      "name": "Omegamon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 498,
+      "name": "Diablomon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "BUG",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 499,
+      "name": "Alphamon",
+      "version": 23,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 500,
+      "name": "Minervamon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 501,
+      "name": "Dukemon X",
+      "version": 23,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 502,
+      "name": "LordKnightmon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 503,
+      "name": "Kiimon",
+      "version": 24,
+      "stage": 0,
+      "type1": "DARK",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 504,
+      "name": "Yaamon",
+      "version": 24,
+      "stage": 1,
+      "type1": "DARK",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 505,
+      "name": "Agumon Black X",
+      "version": 24,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 506,
+      "name": "Gomamon X",
+      "version": 24,
+      "stage": 2,
+      "type1": "WATER",
+      "type2": "ICE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 507,
+      "name": "Kokuwamon X",
+      "version": 24,
+      "stage": 2,
+      "type1": "BUG",
+      "type2": "ELECTRIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 508,
+      "name": "Herissmon",
+      "version": 24,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 509,
+      "name": "Duskmon",
+      "version": 24,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 510,
+      "name": "Impmon X",
+      "version": 26,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 511,
+      "name": "Plotmon X",
+      "version": 26,
+      "stage": 2,
+      "type1": "FAIRY",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 512,
+      "name": "Otamamon X",
+      "version": 26,
+      "stage": 2,
+      "type1": "WATER",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 513,
+      "name": "DarkTyranomon X",
+      "version": 24,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 514,
+      "name": "Mantaraymon X",
+      "version": 24,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "FLYING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 515,
+      "name": "Kuwagamon X",
+      "version": 24,
+      "stage": 3,
+      "type1": "BUG",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 516,
+      "name": "Allomon X",
+      "version": 24,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 517,
+      "name": "Numemon X",
+      "version": 24,
+      "stage": 3,
+      "type1": "POISON",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 518,
+      "name": "Filmon",
+      "version": 24,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 519,
+      "name": "Velgrmon",
+      "version": 24,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 520,
+      "name": "Ogremon X",
+      "version": 26,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 521,
+      "name": "Nefertimon X",
+      "version": 26,
+      "stage": 3,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 522,
+      "name": "Seadramon X",
+      "version": 26,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 523,
+      "name": "MetalGreymon Virus X",
+      "version": 24,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 524,
+      "name": "LadyDevimon X",
+      "version": 24,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 525,
+      "name": "Okuwamon X",
+      "version": 24,
+      "stage": 4,
+      "type1": "BUG",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 526,
+      "name": "Triceramon X",
+      "version": 24,
+      "stage": 4,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 527,
+      "name": "Mammon X",
+      "version": 24,
+      "stage": 4,
+      "type1": "ICE",
+      "type2": "GROUND",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 528,
+      "name": "MameTyramon",
+      "version": 24,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "ROCK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 529,
+      "name": "Stiffilmon",
+      "version": 24,
+      "stage": 4,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 530,
+      "name": "KaiserLeomon",
+      "version": 24,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 531,
+      "name": "Vamdemon X",
+      "version": 26,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 532,
+      "name": "Mephismon X",
+      "version": 26,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "PSYCHIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 533,
+      "name": "MegaSeadramon X",
+      "version": 26,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "ELECTRIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 534,
+      "name": "MetalFantomon",
+      "version": 26,
+      "stage": 4,
+      "type1": "GHOST",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 535,
+      "name": "BlackWarGreymon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 536,
+      "name": "Ophanimon Falldown Mode X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 537,
+      "name": "GrandisKuwagamon",
+      "version": 24,
+      "stage": 5,
+      "type1": "BUG",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 538,
+      "name": "UltimateBrachiomon",
+      "version": 24,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 539,
+      "name": "Chaosdramon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 540,
+      "name": "Rosemon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "GRASS",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 541,
+      "name": "BeelStarmon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 542,
+      "name": "PrinceMamemon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 543,
+      "name": "SkullMammon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "GHOST",
+      "type2": "ICE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 544,
+      "name": "MetalPiranimon",
+      "version": 24,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 545,
+      "name": "Rasenmon Fury Mode",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "ELECTRIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 546,
+      "name": "Raihimon",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 547,
+      "name": "Bagramon",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "PSYCHIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 548,
+      "name": "Beelzebumon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 549,
+      "name": "DarkKnightmon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 550,
+      "name": "Cherubimon Vice X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "ELECTRIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 551,
+      "name": "GigaSeadramon",
+      "version": 26,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 552,
+      "name": "Dinorexmon",
+      "version": 26,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 553,
+      "name": "Demon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 554,
+      "name": "Lilithmon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 555,
+      "name": "Leviamon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 556,
+      "name": "Barbamon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "PSYCHIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 557,
+      "name": "Diablomon X",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "BUG",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 558,
+      "name": "Rasenmon",
+      "version": 24,
+      "stage": 5,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 559,
+      "name": "AncientSphinxmon",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 560,
+      "name": "DarknessBagramon",
+      "version": 24,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 561,
+      "name": "Lucemon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 562,
+      "name": "Belphemon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 563,
+      "name": "Puttimon",
+      "version": 25,
+      "stage": 0,
+      "type1": "FAIRY",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 564,
+      "name": "Tokomon X",
+      "version": 25,
+      "stage": 1,
+      "type1": "FAIRY",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 565,
+      "name": "Tobucatmon",
+      "version": 25,
+      "stage": 3,
+      "type1": "FLYING",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 566,
+      "name": "Damemon",
+      "version": 25,
+      "stage": 3,
+      "type1": "STEEL",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 567,
+      "name": "MetalTyranomon X",
+      "version": 25,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 568,
+      "name": "Yatagaramon",
+      "version": 25,
+      "stage": 4,
+      "type1": "FLYING",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 569,
+      "name": "JESmon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 570,
+      "name": "Valdurmon",
+      "version": 25,
+      "stage": 5,
+      "type1": "FLYING",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 571,
+      "name": "BelialVamdemon",
+      "version": 25,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 572,
+      "name": "Rafflesimon",
+      "version": 25,
+      "stage": 5,
+      "type1": "GRASS",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 573,
+      "name": "PlatinomNumemon",
+      "version": 25,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 574,
+      "name": "Omegamon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 575,
+      "name": "Diablomon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "BUG",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 576,
+      "name": "Alphamon",
+      "version": 25,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 577,
+      "name": "Dukemon X",
+      "version": 25,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 578,
+      "name": "Kiimon",
+      "version": 26,
+      "stage": 0,
+      "type1": "DARK",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 579,
+      "name": "Yaamon",
+      "version": 26,
+      "stage": 1,
+      "type1": "DARK",
+      "type2": "NONE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 580,
+      "name": "Herissmon",
+      "version": 26,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 581,
+      "name": "Duskmon",
+      "version": 26,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 582,
+      "name": "Allomon X",
+      "version": 26,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 583,
+      "name": "Numemon X",
+      "version": 26,
+      "stage": 3,
+      "type1": "POISON",
+      "type2": "NORMAL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 584,
+      "name": "Filmon",
+      "version": 26,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 585,
+      "name": "Velgrmon",
+      "version": 26,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 586,
+      "name": "Mammon X",
+      "version": 26,
+      "stage": 4,
+      "type1": "ICE",
+      "type2": "GROUND",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 587,
+      "name": "MameTyramon",
+      "version": 26,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "ROCK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 588,
+      "name": "Stiffilmon",
+      "version": 26,
+      "stage": 4,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 589,
+      "name": "KaiserLeomon",
+      "version": 26,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 590,
+      "name": "Chaosdramon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 591,
+      "name": "Rosemon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "GRASS",
+      "type2": "POISON",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 592,
+      "name": "BeelStarmon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 593,
+      "name": "PrinceMamemon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "FAIRY",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 594,
+      "name": "SkullMammon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "GHOST",
+      "type2": "ICE",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 595,
+      "name": "MetalPiranimon",
+      "version": 26,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 596,
+      "name": "Rasenmon Fury Mode",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "ELECTRIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 597,
+      "name": "Raihimon",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 598,
+      "name": "Bagramon",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "PSYCHIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 599,
+      "name": "Leviamon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "DARK",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 600,
+      "name": "Barbamon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "PSYCHIC",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 601,
+      "name": "Beelzebumon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 602,
+      "name": "Diablomon X",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "BUG",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 603,
+      "name": "Rasenmon",
+      "version": 26,
+      "stage": 5,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 604,
+      "name": "AncientSphinxmon",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "basis": "dmx-family"
+    },
+    {
+      "index": 605,
+      "name": "DarknessBagramon",
+      "version": 26,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "STEEL",
+      "basis": "dmx-family"
     }
   ]
 }

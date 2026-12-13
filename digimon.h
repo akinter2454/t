@@ -21,24 +21,42 @@ struct DigiTypeProfile {
 // functions below reference the catalog count during header compilation.
 extern const DigiSpecies DIGI_SPECIES[];
 extern const uint16_t DIGI_SPECIES_COUNT;
-// Reserved Digimon progress capacity. 2048 is intentionally close to the
-// scale of the Pokemon catalog and leaves 1,590 free slots at the current
-// 458-species roster. The live catalog count remains DIGI_SPECIES_COUNT, so
-// unused reserved slots never become selectable creatures.
+// Reserved save capacity. Only DIGI_SPECIES_COUNT entries are selectable.
 static const uint16_t DIGI_SPECIES_CAP = 2048;
 static const uint16_t DIGI_NO_FUSION = 0xFFFF;
-static const uint8_t DIGI_DEVICE_SLOT_COUNT = 18;
+static const uint8_t DIGI_DEVICE_SLOT_COUNT = 22;
+enum DmxVersion : uint8_t { DMX_XA = 23, DMX_XC, DMX_XB, DMX_XD };
 static inline bool isDmulVersion(uint8_t v) { return v>=16&&v<=22; }
-static inline bool isDigimonDeviceVersion(uint8_t v) { return (v>=1&&v<=5)||(v>=10&&v<=22); }
+static inline bool isDmxVersion(uint8_t v) { return v>=DMX_XA&&v<=DMX_XD; }
+static inline bool isDigimonDeviceVersion(uint8_t v) { return (v>=1&&v<=5)||(v>=10&&v<=26); }
 static inline uint8_t digimonVersionFromSlot(uint8_t slot) {
   if(slot<5)return (uint8_t)(slot+1);
-  if(slot<DIGI_DEVICE_SLOT_COUNT)return (uint8_t)(slot+5); // P0-P5 then seven DMUL DigiTama (Dragon..Imperial)
+  if(slot<DIGI_DEVICE_SLOT_COUNT)return (uint8_t)(slot+5);
   return 1;
 }
 static inline uint8_t digimonSlotFromVersion(uint8_t v) {
   if(v>=1&&v<=5)return (uint8_t)(v-1);
-  if(v>=10&&v<=22)return (uint8_t)(v-5);
+  if(v>=10&&v<=26)return (uint8_t)(v-5);
   return 0;
+}
+
+// Saved slots 18 and 19 already belonged to the two combined eggs.
+// Swap XC and XB in the menu only, giving an alphabetical display order.
+static inline uint8_t digimonMenuSlot(uint8_t slot) {
+  const uint8_t xc = digimonSlotFromVersion(DMX_XC);
+  const uint8_t xb = digimonSlotFromVersion(DMX_XB);
+  if (slot == xc) return xb;
+  if (slot == xb) return xc;
+  return slot;
+}
+static inline char digimonDmxEdition(uint8_t version) {
+  switch (version) {
+    case DMX_XA: return 'A';
+    case DMX_XB: return 'B';
+    case DMX_XC: return 'C';
+    case DMX_XD: return 'D';
+    default: return '?';
+  }
 }
 
 // Digimon share Pet/PartyMon/Combatant with Pokemon. Pokemon keep their exact
@@ -82,6 +100,10 @@ uint16_t digimonJogressTarget(uint16_t index, uint8_t level, uint8_t atkRuns,
 // family has fewer than four sensible next-stage branches.
 uint8_t digimonEvolutionBranches(uint16_t index, uint16_t out[4]);
 uint8_t digimonEvolutionLevel(uint16_t index);
+uint8_t digimonDmxBranchCount(uint16_t index);
+uint8_t digimonDmxDexNumber(uint16_t index);
+uint16_t digimonDmxJogressPartner(uint16_t index);
+bool isDmxFusionSpecies(uint16_t index);
 // Progress-card helpers distinguish ordinary/special evolution from optional Jogress.
 // Keeping these separate prevents final Ultimate forms from being shown as "Lv.100 to evolve"
 // and lets the UI explain a partner-history gate without pretending care stats are missing.
@@ -149,5 +171,5 @@ static const uint8_t DIGI_OMNIMON_ALTER_S = 86;
 static const uint8_t DIGI_CHAOSMON = 87;
 static const uint8_t DIGI_MILLENNIUMMON = 88;
 static const uint8_t DIGI_CHAOSDRAMON = 89;
-static inline bool isDigiFusionSpecies(uint16_t id) { return (id>=DIGI_OMNIMON_ALTER_S && id<=DIGI_MILLENNIUMMON) || id==342 || id==425 || id==432 || (id>=448&&id<=451) || id==456 || isPendulumFusionSpecies(id); }
+static inline bool isDigiFusionSpecies(uint16_t id) { return (id>=DIGI_OMNIMON_ALTER_S && id<=DIGI_MILLENNIUMMON) || id==342 || id==425 || id==432 || (id>=448&&id<=451) || id==456 || isPendulumFusionSpecies(id) || isDmxFusionSpecies(id); }
 static inline bool isDigiExtraSpecies(uint16_t id) { return id>=DIGI_OMNIMON_ALTER_S && id<=DIGI_CHAOSDRAMON; }

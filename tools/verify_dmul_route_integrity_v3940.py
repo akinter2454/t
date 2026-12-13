@@ -12,14 +12,14 @@ ino=(root/'TamaPoke.ino').read_text(encoding='utf-8')
 rows=[]
 for idx,m in enumerate(re.finditer(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)):
     rows.append({'id':idx,'name':m.group(1),'version':int(m.group(2)),'stage':int(m.group(3)),'power':int(m.group(4)),'style':int(m.group(5))})
-assert len(rows)==458, len(rows)
+assert len(rows)==606, len(rows)
 by_nv={(r['name'],r['version']):r for r in rows}
 names={r['name'] for r in rows}
 
 FW_VERSION = require_semver(root, "3.94.0")
-assert 'DIGI_DEVICE_SLOT_COUNT = 18' in h
+assert 'DIGI_DEVICE_SLOT_COUNT = 22' in h
 assert 'return v>=16&&v<=22' in h
-assert 'return (v>=1&&v<=5)||(v>=10&&v<=22)' in h
+assert 'return (v>=1&&v<=5)||(v>=10&&v<=26)' in h
 
 start=cpp.index('static uint8_t dmulBranches')
 end=cpp.index('static uint8_t dmulRoute',start)
@@ -81,4 +81,4 @@ assert 'Alphamon Ouryuken' in cpp
 assert 'pendulumFusionTarget' in cpp
 assert 'DIGI_OMNIMON_ALTER_S' in cpp and 'DIGI_CHAOSMON' in cpp and 'DIGI_MILLENNIUMMON' in cpp
 
-print(f'DMUL route integrity OK: {len(route_defs)} route sources, versions 16-22, 458 species; all normal targets stay in-version and advance one stage')
+print(f'DMUL route integrity OK: {len(route_defs)} route sources, versions 16-22, 606 species; all normal targets stay in-version and advance one stage')
