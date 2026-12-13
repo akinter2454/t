@@ -55,10 +55,11 @@
 #include "habitat_assets.h"
 #include "habitat_time_assets.h"
 #include "training_art.h"
+#include "sketch_types.h"
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.112.6"
+#define FW_VERSION "3.112.7"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -9345,6 +9346,7 @@ static const AdventureEntry ADVENTURE_MAIN[] = {
 static uint8_t adventureEntryCount() { return sizeof(ADVENTURE_MAIN)/sizeof(ADVENTURE_MAIN[0]); }
 
 struct ChallengeRoute { uint8_t mode, region, trainer; bool hard; };
+static ChallengeRoute nextChallenge();
 static ChallengeRoute nextChallenge() {
   const uint32_t stage=(uint32_t)extras.challengeStage()+1;
   if(stage%5==0 && localRosterAvailable()>=3) return {PICK_BOSS,0,0,false};
@@ -9654,6 +9656,7 @@ static void backExplore() {
   exploreChoosingType=false; exploreOpen=false; openBattleHub();
 }
 
+static AdventureButton exploreRegionButton(uint8_t row);
 static AdventureButton exploreRegionButton(uint8_t row) { return {62,94+67*row,342,56}; }
 static void renderExploreTypes() {
   uiGamePageBase("탐험 지역",nullptr,UI_BAR_OK);

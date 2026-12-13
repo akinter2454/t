@@ -113,6 +113,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/verify_compact_items_v31000.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_wild_encounter_v31010.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_battle_ui_v31020.py"
+          python3 "$GITHUB_WORKSPACE/tools/verify_sketch_prototypes.py"
           python3 "$GITHUB_WORKSPACE/tools/test_info_sprites.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_sprite_upgrade_v31040.py"
           python3 "$GITHUB_WORKSPACE/tools/verify_egg_motion_v31106.py"
@@ -485,6 +486,15 @@ jobs:
 
           # Keep downstream binary collection paths unchanged.
           cp "$OUTPUT_DIR"/TamaPoke.ino*.bin "$GITHUB_WORKSPACE/build/"
+
+      - name: Save compiler log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TamaPoke-compiler-error-log
+          path: build/compile.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Collect four flash binaries
         run: |
