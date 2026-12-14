@@ -7,7 +7,7 @@ ino=(R/'TamaPoke.ino').read_text(encoding='utf-8')
 types=json.loads((R/'data/digimon/types.json').read_text(encoding='utf-8'))
 FW_VERSION = require_semver(R, "3.94.1")
 rows=[m.groups() for m in re.finditer(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)]
-assert len(rows)==606
+assert len(rows)==740
 assert rows[442][0]=='Snimon' and rows[442][1]=='22' and rows[442][2]=='3'
 assert all(name!='Stingmon' for name, *_ in rows)
 assert 'if(!strcmp(n,"Wormmon"))return set4("Snimon"' in cpp

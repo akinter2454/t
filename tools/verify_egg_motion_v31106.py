@@ -40,6 +40,17 @@ for theme in range(4):
   assert tall[1] == squat[1] and tall[0] < squat[0]
 assert len({dx_pix[i*6400:i*6400+800] for i in range(4)}) == 4
 
+# ROM-inspired redesigned eggs retain distinct stages and ground anchors.
+rx=(ROOT/'egg_rom_expansion.h').read_text(encoding='utf-8')
+rx_raw=rx.split('ROM_EGG_PX[4][8][800]={')[1].split('};')[0]
+rx_pix=bytes(int(x,16) for x in re.findall(r'0x([0-9a-fA-F]{2})',rx_raw))
+assert len(rx_pix)==4*8*800
+for theme in range(4):
+ frames=[rx_pix[(theme*8+i)*800:(theme*8+i+1)*800] for i in range(8)]
+ assert len(set(frames))==8 and all(any(f) for f in frames)
+ for stage in range(3):
+  tall,squat=bounds(frames[stage]),bounds(frames[stage+5]);assert tall[1]==squat[1] and tall[0]<squat[0]
+
 cc=shutil.which('g++') or shutil.which('c++');assert cc,'host C++ compiler required'
 with tempfile.TemporaryDirectory() as d:
  p=Path(d);(p/'Arduino.h').write_text('#pragma once\n#include <stdint.h>\n')
@@ -56,7 +67,7 @@ static void canvasFillRectFast(int x,int y,int w,int h,uint16_t c){
 int main(){
  for(int rc : {8,11}) {
   for(int s=0;s<rc;s++) assert(eggThemeForSource(s,rc,rc-1)==(s==rc-1?10:s));
-  for(int i=0;i<22;i++) assert(eggThemeForSource(rc+i,rc,rc-1)==11+i);
+  for(int i=0;i<26;i++) assert(eggThemeForSource(rc+i,rc,rc-1)==11+i);
   assert(eggThemeForSource(255,rc,rc-1)==10);
  }
  for(unsigned c=0;c<4;c++){
@@ -85,4 +96,4 @@ int main(){
 }''')
  subprocess.run([cc,'-std=c++11','-Wall','-Wextra','-I'+str(p),'-I'+str(ROOT),str(p/'check.cpp'),'-o',str(p/'check')],check=True)
  subprocess.run([str(p/'check')],check=True)
-print('PASS: 33 themes / 264 frames (40x40, 16 palette slots), three squash states, fixed anchors, both region layouts, timer rollover, C++11 header, source/workflow mirrors, actual renderer at 24/40/120/168px')
+print('PASS: 37 themes / 296 frames (40x40, 16 palette slots), three squash states, fixed anchors, both region layouts, timer rollover, C++11 header, source/workflow mirrors, actual renderer at 24/40/120/168px')

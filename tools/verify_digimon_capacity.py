@@ -15,8 +15,8 @@ maxval=int(re.search(r'#define\s+MAX_VAL\s+(\d+)',save).group(1))
 serial=int(re.search(r'#define\s+SAVE_SERIAL_CAP\s+(\d+)',sh).group(1))
 
 assert cap==2048, cap
-assert count==606, count
-assert cap-count==1442, (cap,count)
+assert count==740, count
+assert cap-count==1308, (cap,count)
 assert count<=cap
 assert maxval>=cap, (maxval,cap)
 assert 2000+cap-1 < 32768, 'Digimon creature namespace exceeds int16_t'

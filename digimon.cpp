@@ -553,12 +553,147 @@ const DigiSpecies DIGI_SPECIES[] = {
  D("Rasenmon",26,5,202,1),
  D("AncientSphinxmon",26,5,196,2),
  D("DarknessBagramon",26,5,208,3),
+ D("Fukamon",27,0,10,0),
+ D("Mococomon",27,1,15,1),
+ D("Kakamon",27,2,20,2),
+ D("Kamemon",27,2,15,3),
+ D("Fujamon",27,2,25,0),
+ D("Takinmon",27,2,10,1),
+ D("Hanumon",27,3,36,2),
+ D("Xiquemon",27,3,48,3),
+ D("Gawappamon",27,3,44,0),
+ D("Lianpumon",27,3,50,1),
+ D("Ginkakumon",27,3,40,2),
+ D("Kinkakumon",27,3,55,3),
+ D("Hakubamon",27,3,60,0),
+ D("Turuiemon",27,3,32,1),
+ D("Sanzomon",27,4,110,2),
+ D("Huankunmon",27,4,96,3),
+ D("Cho-Hakkaimon",27,4,80,0),
+ D("Pandamon",27,4,100,1),
+ D("Gokuwmon",27,4,92,2),
+ D("Xingtianmon",27,4,105,3),
+ D("Sagomon",27,4,84,0),
+ D("Andiramon (Deva)",27,4,88,1),
+ D("Erlangmon",27,5,145,2),
+ D("Xiangpengmon",27,5,140,3),
+ D("Shagaramon",27,5,155,0),
+ D("Nezhamon",27,5,165,1),
+ D("Seiten Gokuwmon",27,5,180,2),
+ D("Dijiangmon",27,5,150,3),
+ D("Takutoumon",27,5,170,0),
+ D("Jougamon",27,5,160,1),
+ D("Shakamon",27,5,205,2),
+ D("Tomorimon",28,0,10,0),
+ D("Onibimon",28,1,15,1),
+ D("Wankomon",28,2,25,2),
+ D("Hanimon",28,2,20,3),
+ D("Gasamon",28,2,15,0),
+ D("Renamon",28,2,10,1),
+ D("Siesamon",28,3,44,2),
+ D("Peckmon",28,3,32,3),
+ D("Kokeshimon",28,3,50,0),
+ D("Shellmon",28,3,40,1),
+ D("Musyamon",28,3,36,2),
+ D("Fugamon",28,3,48,3),
+ D("Manekimon",28,3,55,0),
+ D("Tenkomon",28,3,60,1),
+ D("Shishimamon",28,4,100,2),
+ D("Yatagaramon (2006)",28,4,84,3),
+ D("Karakurumon",28,4,110,0),
+ D("Marin Bullmon",28,4,92,1),
+ D("Oboromon",28,4,88,2),
+ D("Karatenmon",28,4,80,3),
+ D("Darumamon",28,4,96,0),
+ D("Sekkamon",28,4,105,1),
+ D("Amaterasumon",28,5,170,2),
+ D("Ravmon",28,5,155,3),
+ D("Kaguyamon",28,5,160,0),
+ D("Ryugumon",28,5,180,1),
+ D("Zanbamon",28,5,140,2),
+ D("Tengumon",28,5,165,3),
+ D("Ariemon",28,5,145,0),
+ D("Yukinamon",28,5,150,1),
+ D("Enmamon",28,5,205,2),
+ D("Botamon",29,0,10,0),
+ D("Koromon",29,1,15,1),
+ D("Baby Godzilla",29,2,30,2),
+ D("Agumon",29,2,25,3),
+ D("Monodramon",29,2,22,0),
+ D("Little Godzilla",29,3,52,1),
+ D("Greymon",29,3,50,2),
+ D("Biollante",29,3,40,3),
+ D("Godzillasaurus",29,3,46,0),
+ D("Raremon",29,3,40,1),
+ D("Gigan",29,3,45,2),
+ D("Mothra",29,3,42,3),
+ D("King Ghidorah (1991)",29,3,48,0),
+ D("Rodan",29,3,45,1),
+ D("Godzilla Jr",29,4,95,2),
+ D("Metal Greymon (Vaccine): G-Erosion Mode",29,4,110,3),
+ D("Metal Greymon (Vaccine)",29,4,90,0),
+ D("Space Godzilla",29,4,78,1),
+ D("Godzilla (1954)",29,4,90,2),
+ D("Skull Greymon: G-Erosion Mode",29,4,100,3),
+ D("Zilla",29,4,70,0),
+ D("Kiryu",29,4,85,1),
+ D("Mecha-King Ghidorah",29,4,78,2),
+ D("Fire Rodan",29,4,80,3),
+ D("Godzilla (1994)",29,5,170,0),
+ D("War Greymon: G-Erosion Mode",29,5,190,1),
+ D("WarGreymon",29,5,145,2),
+ D("Destoroyah",29,5,155,3),
+ D("Godzilla (1999)",29,5,170,0),
+ D("Mugendramon: MFS-3",29,5,185,1),
+ D("Mechagodzilla (1993)",29,5,160,2),
+ D("Burning Godzilla",29,5,220,3),
+ D("Chibi Godzilla",29,3,130,0),
+ D("Chibi Mechagodzilla",29,3,130,1),
+ D("Egg (Phase I)",30,0,10,0),
+ D("Egg (Phase II)",30,1,15,1),
+ D("Rathalos (Young)",30,2,28,2),
+ D("Tigrex (Young)",30,2,26,3),
+ D("Nargacuga (Young)",30,2,25,0),
+ D("Zinogre (Young)",30,2,28,1),
+ D("Gore Magala (Young)",30,2,30,2),
+ D("Mizutsune (Young)",30,2,22,3),
+ D("Rajang (Young)",30,2,32,0),
+ D("Khezu (Young)",30,2,20,1),
+ D("Rathalos",30,3,46,2),
+ D("Azure Rathalos",30,3,50,3),
+ D("Tigrex",30,3,48,0),
+ D("Brute Tigrex",30,3,52,1),
+ D("Zinogre",30,3,48,2),
+ D("Stygian Zinogre",30,3,52,3),
+ D("Nargacuga",30,3,45,0),
+ D("Green Nargacuga",30,3,46,1),
+ D("Gore Magala",30,3,50,2),
+ D("Mizutsune",30,3,43,3),
+ D("Rajang",30,3,45,0),
+ D("Khezu",30,3,40,1),
+ D("Red Khezu",30,3,45,2),
+ D("Dreadking Rathalos",30,4,180,3),
+ D("Silver Rathalos",30,4,95,0),
+ D("Grimclaw Tigrex",30,4,150,1),
+ D("Molten Tigrex",30,4,110,2),
+ D("Silverwind Nargacuga",30,4,140,3),
+ D("Lucent Nargacuga",30,4,85,0),
+ D("Thunderlord Zinogre",30,4,170,1),
+ D("Shagaru Magala",30,4,180,2),
+ D("Chaotic Gore Magala",30,4,100,3),
+ D("Apex Mizutsune",30,4,80,0),
+ D("Violet Mizutsune",30,4,100,1),
+ D("Soulseer Mizutsune",30,4,150,2),
+ D("Furious Rajang",30,4,165,3),
+ D("Rathalos Greymon",30,5,200,0),
+ D("Zino Garurumon",30,5,200,1),
 };
 #undef D
 const uint16_t DIGI_SPECIES_COUNT = sizeof(DIGI_SPECIES)/sizeof(DIGI_SPECIES[0]);
 static_assert(DIGI_SPECIES_COUNT <= DIGI_SPECIES_CAP, "increase DIGI_SPECIES_CAP");
 #include "digimon_types.generated.h"
 #include "digimon_dmx_routes.h"
+#include "digimon_rom_expansion.h"
 
 // Display-only Korean names. DIGI_SPECIES[].name deliberately remains the
 // stable ASCII key used by type rules, serial tooling and SD sprite matching.
@@ -1170,6 +1305,140 @@ static const char *const DIGI_NAMES_KO[] = {
  "라센몬",
  "에이션트스핑크스몬",
  "다크니스바그라몬",
+ "후카몬",
+ "모코코몬",
+ "카카몬",
+ "카메몬",
+ "후자몬",
+ "타킨몬",
+ "하누몬",
+ "시취몬",
+ "가왓파몬",
+ "리안푸몬",
+ "은각몬",
+ "금각몬",
+ "하쿠바몬",
+ "토리에몬",
+ "삼장몬",
+ "환쿤몬",
+ "초핫카이몬",
+ "판다몬",
+ "오공몬",
+ "싱톈몬",
+ "사오정몬",
+ "안티라몬(데바)",
+ "얼랑몬",
+ "샹펑몬",
+ "샤가라몬",
+ "나타몬",
+ "제천오공몬",
+ "디장몬",
+ "탁토우몬",
+ "항아몬",
+ "샤카몬",
+ "토모리몬",
+ "오니비몬",
+ "완코몬",
+ "하니몬",
+ "가사몬",
+ "레나몬",
+ "시사몬",
+ "펙몬",
+ "코케시몬",
+ "쉘몬",
+ "무샤몬",
+ "푸가몬",
+ "마네키몬",
+ "텐코몬",
+ "시시마몬",
+ "야타가라몬(2006)",
+ "카라쿠루몬",
+ "마린불몬",
+ "오보로몬",
+ "카라텐몬",
+ "다루마몬",
+ "세카몬",
+ "아마테라스몬",
+ "레이브몬",
+ "카구야몬",
+ "류구몬",
+ "잔바몬",
+ "텐구몬",
+ "아리에몬",
+ "유키나몬",
+ "엔마몬",
+ "보타몬",
+ "코로몬",
+ "베이비 고질라",
+ "아구몬",
+ "모노드라몬",
+ "리틀 고질라",
+ "그레이몬",
+ "비오란테",
+ "고질라사우루스",
+ "레어몬",
+ "가이강",
+ "모스라",
+ "킹기도라 1991",
+ "라돈",
+ "고질라 주니어",
+ "메탈그레이몬 G침식",
+ "메탈그레이몬 백신",
+ "스페이스 고질라",
+ "고질라 1954",
+ "스컬그레이몬 G침식",
+ "질라",
+ "키류",
+ "메카 킹기도라",
+ "파이어 라돈",
+ "고질라 1994",
+ "워그레이몬 G침식",
+ "워그레이몬",
+ "데스토로이아",
+ "고질라 1999",
+ "파워드라몬 MFS-3",
+ "메카고질라 1993",
+ "버닝 고질라",
+ "치비 고질라",
+ "치비 메카고질라",
+ "알 1단계",
+ "알 2단계",
+ "리오레우스 유체",
+ "티가렉스 유체",
+ "나르가쿠르가 유체",
+ "진오우거 유체",
+ "고어 마가라 유체",
+ "타마미츠네 유체",
+ "라잔 유체",
+ "푸루푸루 유체",
+ "리오레우스",
+ "창화룡 리오레우스",
+ "티가렉스",
+ "흑굉룡 티가렉스",
+ "진오우거",
+ "옥랑룡 진오우거",
+ "나르가쿠르가",
+ "녹신룡 나르가쿠르가",
+ "고어 마가라",
+ "타마미츠네",
+ "라잔",
+ "푸루푸루",
+ "푸루푸루 아종",
+ "흑염왕 리오레우스",
+ "은화룡 리오레우스",
+ "황구조 티가렉스",
+ "대굉룡 티가렉스",
+ "백질풍 나르가쿠르가",
+ "월신룡 나르가쿠르가",
+ "금뢰공 진오우거",
+ "샤가르마가라",
+ "혼돈 고어 마가라",
+ "주인 타마미츠네",
+ "희소종 타마미츠네",
+ "천안 타마미츠네",
+ "격앙 라잔",
+ "리오레우스 그레이몬",
+ "진오우거 가루루몬",
 };
 static_assert(sizeof(DIGI_NAMES_KO)/sizeof(DIGI_NAMES_KO[0]) == sizeof(DIGI_SPECIES)/sizeof(DIGI_SPECIES[0]),
               "Korean Digimon name table must match species catalog");
@@ -1373,7 +1642,7 @@ static uint16_t digiFind(uint8_t ver,const char*name){
  return DIGI_NO_FUSION;
 }
 bool isPendulumFusionSpecies(uint16_t i){
- if(i>=DIGI_SPECIES_COUNT||DIGI_SPECIES[i].version<10)return false;
+ if(i>=ROM_EXPANSION_FIRST||DIGI_SPECIES[i].version<10)return false;
  const char*n=DIGI_SPECIES[i].name;
  return !strcmp(n,"Mastemon")||!strcmp(n,"Tlalocmon")||!strcmp(n,"Aegisdramon")||
         !strcmp(n,"Mitamamon")||!strcmp(n,"Voltobautamon")||!strcmp(n,"Cernumon")||
@@ -1395,13 +1664,14 @@ const char *digimonDeviceLabel(uint8_t v){
  if(v==DMX_XB)return "DMX XB";
  if(v==DMX_XC)return "DMX XC";
  if(v==DMX_XD)return "DMX XD";
+ if(v>=27&&v<=30){static const char*const expansion[]={"P6 Saiyu","P7 Toho","DMC Godzilla","DMC MH"};return expansion[v-27];}
  return "융합";
 }
 uint8_t digimonDmxBranchCount(uint16_t i) {
-  return i >= DMX_FIRST_ID && i < DIGI_SPECIES_COUNT ? DMX_ROUTES[i - DMX_FIRST_ID].count : 0;
+  return i >= DMX_FIRST_ID && i < DMX_FIRST_ID + sizeof(DMX_ROUTES)/sizeof(DMX_ROUTES[0]) ? DMX_ROUTES[i - DMX_FIRST_ID].count : 0;
 }
 uint8_t digimonDmxDexNumber(uint16_t i) {
-  return i >= DMX_FIRST_ID && i < DIGI_SPECIES_COUNT ? DMX_ROUTES[i - DMX_FIRST_ID].dexNumber : 0;
+  return i >= DMX_FIRST_ID && i < DMX_FIRST_ID + sizeof(DMX_ROUTES)/sizeof(DMX_ROUTES[0]) ? DMX_ROUTES[i - DMX_FIRST_ID].dexNumber : 0;
 }
 uint16_t digimonDmxJogressPartner(uint16_t i) {
   if (i == DMX_WARGREYMON_X) return DMX_METALGARURUMON_X;
@@ -1455,6 +1725,7 @@ uint8_t digimonEvolutionLevel(uint16_t i){
   if(i>=DIGI_SPECIES_COUNT)return 100;
   static const uint8_t need[]={2,5,12,25,45,100};
   const uint8_t stage = DIGI_SPECIES[i].stage;
+  if(i>=ROM_EXPANSION_FIRST)return ROM_EXPANSION_ROUTES[i-ROM_EXPANSION_FIRST].level;
   if (isDmxVersion(DIGI_SPECIES[i].version)) {
     return stage == DIGI_ULTIMATE && digimonDmxBranchCount(i) ? 60 : need[stage];
   }
@@ -1499,6 +1770,7 @@ static bool pendulumJogressSource(uint16_t i){
 bool digimonHasNormalEvolutionPotential(uint16_t i){
  if(i>=DIGI_SPECIES_COUNT)return false;
  const DigiSpecies&d=DIGI_SPECIES[i];
+ if(i>=ROM_EXPANSION_FIRST)return ROM_EXPANSION_ROUTES[i-ROM_EXPANSION_FIRST].count>0;
  if (isDmxVersion(d.version)) return digimonDmxBranchCount(i) > 0;
  if(d.stage<DIGI_ULTIMATE)return true;
  if(i==83)return true; // Mugendramon -> Chaosdramon is a normal special evolution.
@@ -1506,6 +1778,7 @@ bool digimonHasNormalEvolutionPotential(uint16_t i){
 }
 bool digimonHasJogressPotential(uint16_t i){
  if(i>=DIGI_SPECIES_COUNT)return false;
+ if(i>=ROM_EXPANSION_FIRST)return false;
  if (isDmxVersion(DIGI_SPECIES[i].version)) return digimonDmxJogressPartner(i) != DIGI_NO_FUSION;
  if(i==14||i==32||i==48||i==51||i==66||i==83)return true;
  if(pendulumJogressSource(i))return true;
@@ -1543,11 +1816,11 @@ static uint8_t digiStageCount(uint8_t version,uint8_t stage){
 }
 static uint16_t digiFindAny(const char*name){
  for(uint8_t v=16;v<=22;v++){uint16_t x=digiFind(v,name);if(x!=DIGI_NO_FUSION)return x;}
- for(uint16_t i=0;i<DIGI_SPECIES_COUNT;i++)if(!strcmp(DIGI_SPECIES[i].name,name))return i;
+ for(uint16_t i=0;i<ROM_EXPANSION_FIRST;i++)if(!strcmp(DIGI_SPECIES[i].name,name))return i;
  return DIGI_NO_FUSION;
 }
 static bool digiQualifiedAnyName(const char*name,uint16_t current,uint8_t lv,const uint8_t*best,const uint8_t*wildMat,uint8_t need){
- for(uint16_t x=0;x<DIGI_SPECIES_COUNT;x++)if(!strcmp(DIGI_SPECIES[x].name,name)){
+ for(uint16_t x=0;x<ROM_EXPANSION_FIRST;x++)if(!strcmp(DIGI_SPECIES[x].name,name)){
   if((x==current&&lv>=need)||(best&&best[x]>=need)||digiWildMaterial(x,wildMat))return true;
  }
  return false;
@@ -1714,6 +1987,7 @@ static uint16_t dmxEvolutionTarget(uint16_t i, uint8_t count, uint8_t a, uint8_t
 uint8_t digimonEvolutionBranches(uint16_t i,uint16_t out[4]){
  if(!out)return 0;for(uint8_t k=0;k<4;k++)out[k]=i;
  if(i>=DIGI_SPECIES_COUNT)return 0;const DigiSpecies&cur=DIGI_SPECIES[i];
+ if(i>=ROM_EXPANSION_FIRST){const RomExpansionRoute&r=ROM_EXPANSION_ROUTES[i-ROM_EXPANSION_FIRST];if(!r.count)return 0;uint8_t n=r.count>4?4:r.count;for(uint8_t k=0;k<4;k++)out[k]=r.targets[k%n];return n;}
  if (isDmxVersion(cur.version)) {
    const uint8_t count = digimonDmxBranchCount(i);
    if (!count) return 0;
@@ -1783,6 +2057,7 @@ static uint16_t dmulSpecialEvolutionTarget(uint16_t i,uint8_t lv,uint16_t a,uint
 uint16_t digimonJogressTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t s,uint8_t h,const uint8_t*best,const uint8_t*wildMat){
   (void)a;(void)d;(void)s;(void)h;
   if(i>=DIGI_SPECIES_COUNT)return DIGI_NO_FUSION;
+  if(i>=ROM_EXPANSION_FIRST)return DIGI_NO_FUSION;
   if (isDmxVersion(DIGI_SPECIES[i].version)) {
     uint16_t partner = digimonDmxJogressPartner(i);
     if (lv >= DMX_JOGRESS_LEVEL && digiQualified(partner, i, lv, best, wildMat, DMX_JOGRESS_LEVEL)) {
@@ -1826,6 +2101,7 @@ uint16_t digimonJogressTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t 
 }
 uint16_t digimonEvolutionTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_t s,uint8_t h,const uint8_t*best){
   if(i>=DIGI_SPECIES_COUNT)return i;
+  if(i>=ROM_EXPANSION_FIRST){const RomExpansionRoute&r=ROM_EXPANSION_ROUTES[i-ROM_EXPANSION_FIRST];if(!r.count||lv<r.level)return i;uint8_t stat=dmulRoute(i,a,d,s,h);uint8_t tr[4]={a,d,s,h};return r.targets[r.count==8?stat+(tr[stat]>=8?4:0):stat%r.count];}
   if (isDmxVersion(DIGI_SPECIES[i].version)) {
     const uint8_t count = digimonDmxBranchCount(i);
     return count && lv >= digimonEvolutionLevel(i) ? dmxEvolutionTarget(i, count, a, d, s, h) : i;

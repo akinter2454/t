@@ -9,15 +9,15 @@ rows=re.findall(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)
 ko_block=cpp.split('static const char *const DIGI_NAMES_KO[] = {',1)[1].split('};',1)[0]
 ko_names=re.findall(r'"([^"]+)"',ko_block)
 FW_VERSION = require_semver(r)
-assert len(rows)==606
+assert len(rows)==740
 assert len(ko_names)>=90 and all(re.search(r'[가-힣]',name) for name in ko_names[:90])
 assert '#include "pendulum_species.inc"' not in cpp
 assert '#include "pendulum_names_ko.inc"' not in cpp
-assert len(rows)==606 and len(ko_names)==606
+assert len(rows)==740 and len(ko_names)==740
 assert rows[457][0]=='Imperialdramon OmegaX' and ko_names[457]=='황제드라몬 오메가X'
 assert 'return digimonNameKoShort(digimonIndex(id));' in cpp
 assert 'DIGI_SPECIES[id].name:"???"' not in ino
-assert 'DIGI_CREATURE_BASE = 2000' in h and 'isCreatureId' in h and 'DIGI_DEVICE_SLOT_COUNT = 22' in h and 'isDmulVersion' in h
+assert 'DIGI_CREATURE_BASE = 2000' in h and 'isCreatureId' in h and 'DIGI_DEVICE_SLOT_COUNT = 26' in h and 'isDmulVersion' in h
 assert 'setDigimonVersion' in pet and 'eggSource' in pet and 'eggShiny = (random(shinyBase) == 0);' in pet
 assert 'digimonEvolutionTarget' in pet and 'trAtk,trDef,trSpe,trHp' in pet
 assert 'creatureBaseAtk' in party and 'isCreatureId(m.dex)' in party
@@ -31,4 +31,4 @@ assert 'if (isDigimonId(dex)) return digimonLearnableMoves' in ino
 assert 'moves[0]=MV_TACKLE; moves[1]=(uint8_t)(MV_DIGI_PULSE' not in pet
 assert 'digimonDefaultMoves(next,level()' in pet
 assert 'digimonMovesNeedRefresh(m.moves)' in party
-print('unified Digimon system OK: 606 species, shared Pet/party/box/battle IDs, DMC/Pendulum, 7 DMUL and 4 DMX DigiTama, separate dex')
+print('unified Digimon system OK: 740 species, shared Pet/party/box/battle IDs, DMC/Pendulum, 7 DMUL and 4 DMX DigiTama, separate dex')

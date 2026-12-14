@@ -1758,18 +1758,8 @@ void Pet::feedBerry(uint8_t color) {
   } else {
     fullness = clamp100(fullness + 25);
   }
-  eatUntil = millis() + EAT_ANIM_MS;
-  registerCare();
-  extras.recordDailyCare(*this);
-  save();
-}
-
-void Pet::feedCandy() {
-  if (ceremony != CER_NONE) return;
-  if (isEgg() || sleeping) return;
-  fullness = clamp100(fullness + 10);
-  joy = clamp100(joy + 12);
-  weight = clamp100(weight + 12);  // las chuches pasan factura
+  // All three berry colours add a small amount of weight.
+  weight = clamp100(weight + 2);
   eatUntil = millis() + EAT_ANIM_MS;
   registerCare();
   extras.recordDailyCare(*this);

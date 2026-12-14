@@ -25,7 +25,7 @@ static int clicks,hits[4],grants[4],reacts,homeInputs,queued,ivGrants,shinyGrant
 static uint16_t sackHits=1,spdHits=1;
 static uint8_t sackGain,spdGain,sackIvReward,spdIvReward,sackIvRewardCount,spdIvRewardCount;
 static bool sackNewHi,spdNewHi,sackShinyBerryReward,spdShinyBerryReward;
-static const int SFX_MEDAL=1,SFX_PLAY=2,DIGI_ANIM_TRAIN=1;
+static const int SFX_MEDAL=1,SFX_PLAY=2,SFX_TRAIN_DONE=3,SFX_TRAIN_MISS=4,DIGI_ANIM_TRAIN=1;
 static uint32_t millis(){return clockMs;}
 static void digiReact(int){++reacts;}
 static void audioTrainingPress(){++clicks;}

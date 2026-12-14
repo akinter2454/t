@@ -7,7 +7,7 @@ cpp=(ROOT/'digimon.cpp').read_text(encoding='utf-8')
 ino=(ROOT/'TamaPoke.ino').read_text(encoding='utf-8')
 rows=[m.groups() for m in re.finditer(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)]
 FW_VERSION = require_semver(ROOT, "3.95.1")
-assert len(rows)==606
+assert len(rows)==740
 assert rows[360][0]=='Lilithmon' and rows[360][1:3]==('17','5')
 assert rows[393][0]=='Gazimon' and rows[393][1:3]==('20','2')
 assert rows[410][0]=='Patamon' and rows[410][1:3]==('21','2')

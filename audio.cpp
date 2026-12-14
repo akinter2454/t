@@ -26,6 +26,7 @@ static QueueHandle_t gQ = nullptr;
 static SemaphoreHandle_t gAudioMutex = nullptr;
 static TaskHandle_t gAudioTaskHandle = nullptr;
 static volatile bool gAmpOn = false;
+static volatile bool gTrainingActive = false;
 static volatile bool gScreenAwake = true;  // transient power-state mute; never persisted
 static volatile uint32_t gAmpHoldUntil = 0;
 static const uint8_t AUDIO_SELFTEST_ID = 0xFE;
@@ -89,13 +90,13 @@ static bool es8311Init() {
 struct Note { uint16_t f, ms; };
 
 static const Note N_TAP[]    = {{784, 58}, {0, 10}, {1047, 72}};  // v3.34: repeatable virtual-pet chirp on the original synth path
-static const Note N_EAT[]    = {{660, 45}, {0, 12}, {660, 45}};
-static const Note N_PLAY[]   = {{784, 45}, {988, 60}};
+// Feeding reuses the play sound, but its audible PCM is reversed.
+static constexpr Note N_PLAY[]   = {{784, 45}, {988, 60}};
 static const Note N_HEART[]  = {{1047, 55}, {1319, 90}};
 static const Note N_HATCH[]  = {{523, 80}, {659, 80}, {784, 110}, {1047, 170}};
 static const Note N_EVOLVE[] = {{523, 80}, {659, 80}, {784, 80}, {1047, 90}, {1319, 230}};
 static const Note N_MEDAL[]  = {{784, 70}, {0, 25}, {784, 70}, {0, 25}, {1047, 200}};
-static const Note N_DENY[]   = {{300, 110}, {200, 170}};
+static const Note N_DENY[]   = {{440, 65}, {0, 45}, {330, 105}};
 static const Note N_BYE[]    = {{784, 150}, {659, 150}, {523, 280}};
 static const Note N_LEVEL[]  = {{784, 70}, {1047, 130}};
 
@@ -113,13 +114,17 @@ static const Note N_VICTORY[] = { {784, 120}, {784, 120}, {784, 120}, {1047, 320
                                   {880, 140}, {1047, 420} };
 static const Note N_CRIT[]     = { {1568, 35}, {1976, 45}, {2637, 95} };
 static const Note N_DISCOVER[] = { {659, 65}, {784, 65}, {1047, 90}, {1319, 180} };
+static const Note N_DEFEAT[] = {{440, 100}, {0, 80}, {330, 200}, {262, 140}};
+static const Note N_TRAIN_DONE[] = {{784, 55}, {1047, 95}};
+static const Note N_TRAIN_MISS[] = {{392, 75}, {0, 75}, {294, 150}};
 static const Note N_JOGRESS[]  = { {330, 70}, {494, 70}, {659, 80}, {988, 100}, {1319, 240} };
 
 static const SfxDef SFX[SFX_COUNT] = {
-  {N_TAP, 3, 10}, {N_EAT, 3, 7}, {N_PLAY, 2, 7}, {N_HEART, 2, 7}, {N_HATCH, 4, 9},
-  {N_EVOLVE, 5, 9}, {N_MEDAL, 5, 8}, {N_DENY, 2, 6}, {N_BYE, 3, 7}, {N_LEVEL, 2, 7},
+  {N_TAP, 3, 10}, {N_PLAY, 2, 7}, {N_PLAY, 2, 7}, {N_HEART, 2, 7}, {N_HATCH, 4, 9},
+  {N_EVOLVE, 5, 9}, {N_MEDAL, 5, 8}, {N_DENY, 3, 6}, {N_BYE, 3, 7}, {N_LEVEL, 2, 7},
   {N_HIT, 2, 6}, {N_BEAM, 3, 7}, {N_STATUS, 3, 6}, {N_SUPER, 3, 8}, {N_FAINT, 4, 7},
   {N_VICTORY, 6, 9}, {N_CRIT, 3, 8}, {N_DISCOVER, 4, 8}, {N_JOGRESS, 5, 9},
+  {N_DEFEAT, 4, 8}, {N_TRAIN_DONE, 2, 8}, {N_TRAIN_MISS, 3, 7},
 };
 
 // A loop, not a one-shot: the task walks it and starts over.
@@ -146,11 +151,12 @@ static bool gUiActionSound = false; // owned by input/loop task
 struct AudioCue { uint8_t id; uint32_t at; };
 static volatile uint8_t gActiveEffect = 0xFF;
 static bool cueFresh(const AudioCue &cue, uint32_t now) {
-  return cue.id==AUDIO_SELFTEST_ID || now-cue.at<=(cue.id==AUDIO_TRAIN_TAP_ID ? 180u : 350u);
+  const bool milestone = cue.id==SFX_HATCH || cue.id==SFX_EVOLVE || cue.id==SFX_JOGRESS || cue.id==SFX_VICTORY || cue.id==SFX_DEFEAT || cue.id==SFX_BYE;
+  return cue.id==AUDIO_SELFTEST_ID || now-cue.at<=(cue.id==AUDIO_TRAIN_TAP_ID ? 180u : milestone ? 1200u : 350u);
 }
 static uint8_t cuePriority(uint8_t id){
   if(id==AUDIO_SELFTEST_ID)return 3;
-  if(id==SFX_HATCH||id==SFX_EVOLVE||id==SFX_JOGRESS||id==SFX_VICTORY||id==SFX_FAINT||id==SFX_BYE)return 2;
+  if(id==SFX_HATCH||id==SFX_EVOLVE||id==SFX_JOGRESS||id==SFX_VICTORY||id==SFX_DEFEAT||id==SFX_BYE)return 2;
   return (id==SFX_TAP || id==AUDIO_TRAIN_TAP_ID)?0:1;
 }
 // A single pending cue: no backlog of stale clicks or notifications.
@@ -202,22 +208,22 @@ static uint16_t hzToGb(uint16_t hz) {
 static void playRawSquare(uint16_t f, uint16_t ms, uint8_t volume) {
   int total = SAMPLE_RATE * ms / 1000;
   if (total <= 0) return;
-  int half = f ? (SAMPLE_RATE / (2 * (int)f)) : 0;
-  if (f && half < 1) half = 1;
+  const uint32_t step = (uint32_t)(((uint64_t)f << 32) / SAMPLE_RATE);
   const int16_t amp = (int16_t)(850 * (volume > 10 ? 10 : volume));  // max 8500
-  int phase = 0, done = 0;
-  bool high = true;
+  uint32_t phase = 0;
+  int done = 0;
   while (done < total) {
+    if (!gScreenAwake || ((gActiveEffect==SFX_TAP || gActiveEffect==AUDIO_TRAIN_TAP_ID) && (!gBtnOn || !gBtnVol))) break;
     int n = total - done; if (n > 256) n = 256;
     for (int i = 0; i < n; i++) {
       int16_t v = 0;
       if (f && volume) {
-        v = high ? amp : -amp;
+        v = (phase & 0x80000000u) ? -amp : amp;
         int idx = done + i;
         // Short ramps avoid a loud click when PA wakes up.
         if (idx < 24) v = (int16_t)(v * idx / 24);
         else if (idx > total - 40) v = (int16_t)(v * ((total - idx) > 0 ? (total - idx) : 0) / 40);
-        if (++phase >= half) { phase = 0; high = !high; }
+        phase += step;
       }
       buf[i * 2] = v;
       buf[i * 2 + 1] = v;
@@ -230,10 +236,10 @@ static void playRawSquare(uint16_t f, uint16_t ms, uint8_t volume) {
 static void playUiChirpDirect(uint8_t volume) {
   // v3.38: use frequencies/durations close to the known-good speaker self-test.
   // The previous 52/60 ms chirp could finish while the tiny PA was still waking.
-  playRawSquare(700, 82, volume);
-  playRawSquare(0, 12, volume);
-  playRawSquare(940, 92, volume);
-  playRawSquare(0, 14, volume);
+  playRawSquare(720, 42, volume);
+  playRawSquare(0, 8, volume);
+  playRawSquare(1020, 52, volume);
+  playRawSquare(0, 8, volume);
 }
 
 static void playAudioSelfTest() {
@@ -248,15 +254,72 @@ static void playAudioSelfTest() {
 
 // Renders `ms` of GbSynth game/music audio and pushes it to the codec. UI
 // feedback and the explicit settings self-test use the direct raw I2S helper.
+static bool battleTransient(uint8_t id) {
+  return id==SFX_HIT || id==SFX_BEAM || id==SFX_STATUS || id==SFX_SUPER || id==SFX_FAINT || id==SFX_CRIT;
+}
+static bool effectCanContinue() {
+  if (!gScreenAwake) return false;
+  const uint8_t id=gActiveEffect;
+  if (id==AUDIO_SELFTEST_ID) return true;
+  if (id==SFX_TAP || id==AUDIO_TRAIN_TAP_ID) return gBtnOn && gBtnVol;
+  if (!gOn || !gVol) return false;
+  if (id==0xFF) return gMusic!=MUS_NONE;
+  if (battleTransient(id) && gMusic==MUS_NONE) return false;
+  AudioCue pending;
+  if (gQ && xQueuePeek(gQ,&pending,0)==pdTRUE && cueFresh(pending,millis()) && cuePriority(pending.id)>cuePriority(id)) return false;
+  return true;
+}
+
 static void pump(uint32_t ms, uint8_t volume) {
   uint32_t left = (uint32_t)((uint64_t)ms * GB_RATE / 1000);
   while (left) {
+    if (!gScreenAwake || (volume && !effectCanContinue())) break;
     size_t n = left > 256 ? 256 : left;
     gSyn.render(mono, n, volume);
     for (size_t i = 0; i < n; i++) { buf[i * 2] = mono[i]; buf[i * 2 + 1] = mono[i]; }
     i2s.write((uint8_t *)buf, n * 4);
     left -= n;
   }
+}
+
+// Reverse the actual play PCM, not just the note order. Keep the common
+// 24 ms silent tail outside the reversal, and use the same volume and synth.
+// Static scratch avoids allocating memory or growing the audio task stack.
+static constexpr size_t EAT_PCM_SAMPLES = (N_PLAY[0].ms + N_PLAY[1].ms) * GB_RATE / 1000;
+static_assert(sizeof(N_PLAY)/sizeof(N_PLAY[0]) == 2, "Update feeding PCM size if play notes change");
+static int16_t eatPcm[EAT_PCM_SAMPLES];
+static void playEatReversed(uint8_t volume) {
+  size_t used = 0;
+  const SfxDef &d = SFX[SFX_PLAY];
+  gSyn.allOff();
+  for (uint8_t i = 0; i < d.len; ++i) {
+    if (!effectCanContinue()) return;
+    const uint16_t f = hzToGb(d.n[i].f);
+    const size_t count = (uint32_t)d.n[i].ms * GB_RATE / 1000;
+    if (count > EAT_PCM_SAMPLES - used) return;
+    if (f) gSyn.note(0, f, 1, 14, -1, 4, d.n[i].ms);
+    else gSyn.silence(0);
+    gSyn.render(eatPcm + used, count, volume);
+    used += count;
+  }
+  while (used && effectCanContinue()) {
+    const size_t n = used > 256 ? 256 : used;
+    for (size_t i = 0; i < n; ++i) {
+      const int16_t v = eatPcm[--used];
+      buf[i * 2] = v;
+      buf[i * 2 + 1] = v;
+    }
+    i2s.write((uint8_t *)buf, n * 4);
+  }
+}
+
+// 110% battle tempo. Carry fractional milliseconds separately per channel
+// so two equal-duration tracks stay aligned even with different note counts.
+static uint32_t musicNoteMs(uint16_t ms, uint8_t music, uint8_t &remainder) {
+  if (music != MUS_BATTLE) return ms;
+  const uint32_t scaled=(uint32_t)ms*10u+remainder;
+  remainder=(uint8_t)(scaled%11u);
+  return scaled/11u;
 }
 
 static bool audioLock(uint32_t waitMs = 250) {
@@ -272,6 +335,7 @@ static void audioTask(void *) {
   uint16_t mi1 = 0, mi2 = 0;
   uint32_t at1 = 0, at2 = 0, clock = 0;
   uint8_t playing = MUS_NONE;
+  uint8_t rem1=5, rem2=5; // nearest-ms cumulative rounding
 
   for (;;) {
     // Game audio and the little handheld button beep are independent. Turning
@@ -280,7 +344,15 @@ static void audioTask(void *) {
     // stop any melody envelope that was already active; a button beep can then
     // start cleanly from the queue below.
     if (!gReady || !gOn || !gScreenAwake) gSyn.allOff();
-    uint8_t m = (gOn && gReady && gScreenAwake) ? gMusic : MUS_NONE;
+    uint8_t m = (gOn && gReady && gScreenAwake && gVol) ? gMusic : MUS_NONE;
+    if (gReady && gScreenAwake && gTrainingActive && ((gBtnOn && gBtnVol) || (gOn && gVol)) && !gAmpOn && audioLock(20)) {
+      digitalWrite(PA, HIGH);
+      delay(85);
+      gAmpOn = true;
+      playRawSquare(0, 20, 0);
+      gAmpHoldUntil = millis() + 1200;
+      audioUnlock();
+    }
     bool wantAudio = (m != MUS_NONE) || gSyn.busy();
     if (!gReady) { m = MUS_NONE; wantAudio = false; }
 
@@ -336,16 +408,20 @@ static void audioTask(void *) {
           else playUiChirpDirect(effectVol);
           gAmpHoldUntil = millis() + 1200;
         } else {
-          const SfxDef &d = SFX[id];
-          for (uint8_t i = 0; i < d.len && gScreenAwake && gOn; i++) {
-            uint16_t f = hzToGb(d.n[i].f);
-            if (id == SFX_HIT || id == SFX_FAINT)
-              gSyn.noise(13, -1, 2, d.n[i].ms, (uint16_t)(4 + i * 4));
-            else if (f)
-              gSyn.note(0, f, 1, 14, -1, 4, d.n[i].ms);
-            else
-              gSyn.silence(0);
-            pump(d.n[i].ms, effectVol);
+          if (id == SFX_EAT) {
+            playEatReversed(effectVol);
+          } else {
+            const SfxDef &d = SFX[id];
+            for (uint8_t i = 0; i < d.len && effectCanContinue(); i++) {
+              uint16_t f = hzToGb(d.n[i].f);
+              if (id == SFX_HIT || id == SFX_FAINT)
+                gSyn.noise(13, -1, 2, d.n[i].ms, (uint16_t)(4 + i * 4));
+              else if (f)
+                gSyn.note(0, f, 1, 14, -1, 4, d.n[i].ms);
+              else
+                gSyn.silence(0);
+              pump(d.n[i].ms, effectVol);
+            }
           }
           // Keep the PA awake across the defence game's 520 ms feedback flash
           // so the next result tone does not pay the cold-start penalty again.
@@ -361,6 +437,7 @@ static void audioTask(void *) {
       continue;
     }
 
+    m = (gOn && gReady && gScreenAwake && gVol) ? gMusic : MUS_NONE;
     if (m == MUS_NONE) {
       // v3.62.9: when a battle/result screen hands control back to a hub, stop
       // any note envelope from the previous music immediately. Previously
@@ -371,18 +448,18 @@ static void audioTask(void *) {
       if (gSyn.busy()) gSyn.allOff();
       // Do not shut the PA down immediately after a UI click. Keeping it warm
       // briefly is what makes rapid consecutive presses audible on this board.
-      if (gAmpOn && !gSyn.busy() && (int32_t)(millis() - gAmpHoldUntil) >= 0 && audioLock(20)) {
-        if (gAmpOn && !gSyn.busy() && (int32_t)(millis() - gAmpHoldUntil) >= 0) {
+      if (gAmpOn && !gSyn.busy() && (!gScreenAwake || ((!gTrainingActive || ((!gBtnOn || !gBtnVol) && (!gOn || !gVol))) && (int32_t)(millis() - gAmpHoldUntil) >= 0)) && audioLock(20)) {
+        if (gAmpOn && !gSyn.busy()) {
           digitalWrite(PA, LOW);
           gAmpOn = false;
         }
         audioUnlock();
       }
-      playing = MUS_NONE; mi1 = mi2 = 0; at1 = at2 = clock = 0;
+      playing = MUS_NONE; mi1 = mi2 = 0; at1 = at2 = clock = 0; rem1=rem2=5;
       continue;
     }
 
-    if (m != playing) { playing = m; mi1 = mi2 = 0; at1 = at2 = clock = 0; }
+    if (m != playing) { playing = m; mi1 = mi2 = 0; at1 = at2 = clock = 0; rem1=rem2=5; }
 
     // 0 = the gym leader battle, 3 = the victory fanfare. Winning used to play
     // index 2, which is the WILD BATTLE theme -- so a win sounded like the fight
@@ -395,16 +472,18 @@ static void audioTask(void *) {
         mi1 = 0; at1 = clock;
       }
       const MusicNote &n = t.ch1[mi1++];
-      if (n.freq) gSyn.note(0, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, n.ms);
+      const uint32_t duration = musicNoteMs(n.ms,m,rem1);
+      if (n.freq) gSyn.note(0, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, duration);
       else gSyn.silence(0);
-      at1 = clock + n.ms;
+      at1 = clock + duration;
     }
     if (clock >= at2) {
       if (mi2 >= t.n2) { mi2 = 0; at2 = clock; }
       const MusicNote &n = t.ch2[mi2++];
-      if (n.freq) gSyn.note(1, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, n.ms);
+      const uint32_t duration = musicNoteMs(n.ms,m,rem2);
+      if (n.freq) gSyn.note(1, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, duration);
       else gSyn.silence(1);
-      at2 = clock + n.ms;
+      at2 = clock + duration;
     }
     uint32_t next = (at1 < at2) ? at1 : at2;
     if (next <= clock) next = clock + 5;
@@ -412,7 +491,7 @@ static void audioTask(void *) {
     if (step > 60) step = 60;                  // stay responsive to an effect
     if (audioLock(120)) {
       if (!gAmpOn) { digitalWrite(PA, HIGH); delay(6); gAmpOn = true; }
-      pump(step, mixedVolume(gVol, 8));
+      pump(step, mixedVolume(gVol, 6));
       audioUnlock();
       clock += step;
     } else {
@@ -425,8 +504,9 @@ static void audioTask(void *) {
 
 void audioMusic(uint8_t id) {
   uint8_t next = (id < 3) ? id : MUS_NONE;
-  if (next==MUS_NONE && gMusic!=MUS_NONE && gQ) xQueueReset(gQ);
+  const uint8_t previous=gMusic;
   gMusic=next;
+  if (next==MUS_NONE && previous!=MUS_NONE && gQ) xQueueReset(gQ);
 }
 
 void audioSetVolume(uint8_t v) {
@@ -573,12 +653,12 @@ void audioUiPress() {
     gAmpOn = true;
     playRawSquare(0, 24, gBtnVol);
   }
-  playRawSquare(720, 58, gBtnVol);
-  playRawSquare(0, 8, gBtnVol);
-  playRawSquare(1020, 68, gBtnVol);
+  playUiChirpDirect(gBtnVol);
   gAmpHoldUntil = millis() + 1800;
   audioUnlock();
 }
+
+void audioSetTrainingActive(bool active) { gTrainingActive = active; }
 
 void audioTrainingPress() {
   if (!gReady || !gScreenAwake || !gQ || !gBtnOn || !gBtnVol) return;
@@ -587,7 +667,7 @@ void audioTrainingPress() {
 
 void sfxPlay(uint8_t id) {
   if (!gReady || !gScreenAwake || !gQ || id >= SFX_COUNT) return;
-  bool allowed = (id == SFX_TAP) ? gBtnOn : gOn;
+  bool allowed = (id == SFX_TAP) ? (gBtnOn && gBtnVol) : (gOn && gVol);
   if (!allowed) return;
 
   if (id == SFX_TAP && gUiTapResolving) return;
@@ -637,7 +717,6 @@ void audioSetScreenAwake(bool awake) {
   // preserved and may resume after the physical-button wake.
   if (gQ) xQueueReset(gQ);
   if (gAudioMutex && audioLock(80)) {
-    gSyn.allOff();
     if (gAmpOn) { digitalWrite(PA, LOW); gAmpOn = false; }
     gAmpHoldUntil = 0;
     audioUnlock();

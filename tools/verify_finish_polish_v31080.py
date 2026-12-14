@@ -46,7 +46,7 @@ ck('evolution result forces safe home present', 'homeCrossBandActive' in ino and
 
 ck('SFX definitions have per-effect mix', re.search(r'struct\s+SfxDef\s*\{[^}]*mix', ac, re.S) is not None)
 ck('mixedVolume helper exists', 'static uint8_t mixedVolume' in ac)
-ck('music mixed below SFX', 'pump(step, mixedVolume(gVol, 8));' in ac)
+ck('music mixed below SFX', 'pump(step, mixedVolume(gVol, 6));' in ac)
 ck('UI press is async queue-first', 'xQueueSendToFront(gQ, &cue, 0)' in ac and 'gUiActionSound' in ac and 'v3.108 async' in ah)
 
 # v3.108.1 intentionally removes the second-poll release debounce because it

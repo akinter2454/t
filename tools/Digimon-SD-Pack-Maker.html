@@ -606,9 +606,143 @@ Beelzebumon X|26|5
 Diablomon X|26|5
 Rasenmon|26|5
 AncientSphinxmon|26|5
-DarknessBagramon|26|5`.trim().split('\n').map(x=>{let [name,v,s]=x.split('|');return{name,v:+v,s:+s}});
-if(CAT.length!==606||CAT[283]?.name!=='Guilmon'||CAT[456]?.name!=='Imperialdramon Paladin Mode'||CAT[457]?.name!=='Imperialdramon OmegaX'||CAT.slice(283,458).length!==175) throw Error('카탈로그 검증 실패: 전체 606종, DMUL ID 283~457, DMX ID 458~605이어야 합니다.');
-const $=x=>document.getElementById(x),log=$('log'),go=$('go'),dev=v=>v>=23?({23:"XA",24:"XC",25:"XB",26:"XD"}[v]):v>=16&&v<=22?['DMUL Dragon','DMUL Dark','DMUL Deep','DMUL Nature','DMUL Nightmare','DMUL Secret','DMUL Imperial'][v-16]:(v>=10?`P${v-10}`:(v?`DMC ${v}`:'DF/DX'));CAT.forEach((d,i)=>$('species').add(new Option(`${String(i).padStart(3,'0')} · ${d.name} · ${dev(d.v)}`,i)));$('src').onchange=()=>go.disabled=!$('src').files[0];
+DarknessBagramon|26|5
+Fukamon|27|0
+Mococomon|27|1
+Kakamon|27|2
+Kamemon|27|2
+Fujamon|27|2
+Takinmon|27|2
+Hanumon|27|3
+Xiquemon|27|3
+Gawappamon|27|3
+Lianpumon|27|3
+Ginkakumon|27|3
+Kinkakumon|27|3
+Hakubamon|27|3
+Turuiemon|27|3
+Sanzomon|27|4
+Huankunmon|27|4
+Cho-Hakkaimon|27|4
+Pandamon|27|4
+Gokuwmon|27|4
+Xingtianmon|27|4
+Sagomon|27|4
+Andiramon (Deva)|27|4
+Erlangmon|27|5
+Xiangpengmon|27|5
+Shagaramon|27|5
+Nezhamon|27|5
+Seiten Gokuwmon|27|5
+Dijiangmon|27|5
+Takutoumon|27|5
+Jougamon|27|5
+Shakamon|27|5
+Tomorimon|28|0
+Onibimon|28|1
+Wankomon|28|2
+Hanimon|28|2
+Gasamon|28|2
+Renamon|28|2
+Siesamon|28|3
+Peckmon|28|3
+Kokeshimon|28|3
+Shellmon|28|3
+Musyamon|28|3
+Fugamon|28|3
+Manekimon|28|3
+Tenkomon|28|3
+Shishimamon|28|4
+Yatagaramon (2006)|28|4
+Karakurumon|28|4
+Marin Bullmon|28|4
+Oboromon|28|4
+Karatenmon|28|4
+Darumamon|28|4
+Sekkamon|28|4
+Amaterasumon|28|5
+Ravmon|28|5
+Kaguyamon|28|5
+Ryugumon|28|5
+Zanbamon|28|5
+Tengumon|28|5
+Ariemon|28|5
+Yukinamon|28|5
+Enmamon|28|5
+Botamon|29|0
+Koromon|29|1
+Baby Godzilla|29|2
+Agumon|29|2
+Monodramon|29|2
+Little Godzilla|29|3
+Greymon|29|3
+Biollante|29|3
+Godzillasaurus|29|3
+Raremon|29|3
+Gigan|29|3
+Mothra|29|3
+King Ghidorah (1991)|29|3
+Rodan|29|3
+Godzilla Jr|29|4
+Metal Greymon (Vaccine): G-Erosion Mode|29|4
+Metal Greymon (Vaccine)|29|4
+Space Godzilla|29|4
+Godzilla (1954)|29|4
+Skull Greymon: G-Erosion Mode|29|4
+Zilla|29|4
+Kiryu|29|4
+Mecha-King Ghidorah|29|4
+Fire Rodan|29|4
+Godzilla (1994)|29|5
+War Greymon: G-Erosion Mode|29|5
+WarGreymon|29|5
+Destoroyah|29|5
+Godzilla (1999)|29|5
+Mugendramon: MFS-3|29|5
+Mechagodzilla (1993)|29|5
+Burning Godzilla|29|5
+Chibi Godzilla|29|3
+Chibi Mechagodzilla|29|3
+Egg (Phase I)|30|0
+Egg (Phase II)|30|1
+Rathalos (Young)|30|2
+Tigrex (Young)|30|2
+Nargacuga (Young)|30|2
+Zinogre (Young)|30|2
+Gore Magala (Young)|30|2
+Mizutsune (Young)|30|2
+Rajang (Young)|30|2
+Khezu (Young)|30|2
+Rathalos|30|3
+Azure Rathalos|30|3
+Tigrex|30|3
+Brute Tigrex|30|3
+Zinogre|30|3
+Stygian Zinogre|30|3
+Nargacuga|30|3
+Green Nargacuga|30|3
+Gore Magala|30|3
+Mizutsune|30|3
+Rajang|30|3
+Khezu|30|3
+Red Khezu|30|3
+Dreadking Rathalos|30|4
+Silver Rathalos|30|4
+Grimclaw Tigrex|30|4
+Molten Tigrex|30|4
+Silverwind Nargacuga|30|4
+Lucent Nargacuga|30|4
+Thunderlord Zinogre|30|4
+Shagaru Magala|30|4
+Chaotic Gore Magala|30|4
+Apex Mizutsune|30|4
+Violet Mizutsune|30|4
+Soulseer Mizutsune|30|4
+Furious Rajang|30|4
+Rathalos Greymon|30|5
+Zino Garurumon|30|5`.trim().split('\n').map(x=>{let [name,v,s]=x.split('|');return{name,v:+v,s:+s}});
+if(CAT.length!==740||CAT[283]?.name!=='Guilmon'||CAT[456]?.name!=='Imperialdramon Paladin Mode'||CAT[457]?.name!=='Imperialdramon OmegaX'||CAT.slice(283,458).length!==175) throw Error('카탈로그 검증 실패: 전체 740종, DMUL ID 283~457, DMX ID 458~605이어야 합니다.');
+const $=x=>document.getElementById(x),log=$('log'),go=$('go'),dev=v=>v>=23?({23:"XA",24:"XC",25:"XB",26:"XD",27:"P6",28:"P7",29:"GZ",30:"MH"}[v]):v>=16&&v<=22?['DMUL Dragon','DMUL Dark','DMUL Deep','DMUL Nature','DMUL Nightmare','DMUL Secret','DMUL Imperial'][v-16]:(v>=10?`P${v-10}`:(v?`DMC ${v}`:'DF/DX'));CAT.forEach((d,i)=>$('species').add(new Option(`${String(i).padStart(3,'0')} · ${d.name} · ${dev(d.v)}`,i)));$('src').onchange=()=>go.disabled=!$('src').files[0];
 const DMX_SOURCE={"458":"puttimon","459":"tokomonx","460":"renamonx","461":"agumonx","462":"herissmon","463":"dracomonx","464":"gabumonx","465":"sistermonblanc","466":"leomonx","467":"tyranomonx","468":"sangloupmon","469":"tobucatmon","470":"damemon","471":"growlmonx","472":"rhinomonx","473":"sistermonciel","474":"cerberumonx","475":"metalgreymonx","476":"lucemonfalldownmode","477":"skullbaluchimon","478":"metaltyranomonx","479":"yatagaramon","480":"megalogrowmonx","481":"weregarurumonx","482":"chohakkaimon","483":"lilimonx","484":"sleipmonx","485":"wargreymonx","486":"sakuyamonx","487":"beelzebumonx","488":"jesmonx","489":"valdurmon","490":"belialvamdemon","491":"rafflesimon","492":"platinomnumemon","493":"craniummonx","494":"metalgarurumonx","495":"beelstarmonx","496":"megidramonx","497":"omegamonx","498":"diablomonx","499":"alphamon","500":"minervamonx","501":"dukemonx","502":"lordknightmonx","503":"kiimon","504":"yaamon","505":"agumon(black)x","506":"gomamonx","507":"kokuwamonx","508":"herissmon","509":"duskmon","510":"impmonx","511":"plotmonx","512":"otamamonx","513":"darktyranomonx","514":"mantaraymonx","515":"kuwagamonx","516":"allomonx","517":"numemonx","518":"filmon","519":"velgrmon","520":"ogremonx","521":"nefertimonx","522":"seadramonx","523":"metalgreymon(virus)x","524":"ladydevimonx","525":"okuwamonx","526":"triceramonx","527":"mammonx","528":"mametyramon","529":"stiffilmon","530":"kaiserleomon","531":"vamdemonx","532":"mephismonx","533":"megaseadramonx","534":"metalfantomon","535":"blackwargreymonx","536":"ofanimonfalldownmodex","537":"grandiskuwagamon","538":"ultimatebrachiomon","539":"chaosdramonx","540":"rosemonx","541":"beelstarmonx","542":"princemamemonx","543":"skullmammonx","544":"metalpiranimon","545":"rasenmonfurymode","546":"raihimon","547":"bagramon","548":"beelzebumonx","549":"darkknightmonx","550":"cherubimon(vice)x","551":"gigaseadramon","552":"dinorexmon","553":"demonx","554":"lilithmonx","555":"leviamonx","556":"barbamonx","557":"diablomonx","558":"rasenmon","559":"ancientsphinxmon","560":"darknessbagramon","561":"lucemonx","562":"belphemonx","563":"puttimon","564":"tokomonx","565":"tobucatmon","566":"damemon","567":"metaltyranomonx","568":"yatagaramon","569":"jesmonx","570":"valdurmon","571":"belialvamdemon","572":"rafflesimon","573":"platinomnumemon","574":"omegamonx","575":"diablomonx","576":"alphamon","577":"dukemonx","578":"kiimon","579":"yaamon","580":"herissmon","581":"duskmon","582":"allomonx","583":"numemonx","584":"filmon","585":"velgrmon","586":"mammonx","587":"mametyramon","588":"stiffilmon","589":"kaiserleomon","590":"chaosdramonx","591":"rosemonx","592":"beelstarmonx","593":"princemamemonx","594":"skullmammonx","595":"metalpiranimon","596":"rasenmonfurymode","597":"raihimon","598":"bagramon","599":"leviamonx","600":"barbamonx","601":"beelzebumonx","602":"diablomonx","603":"rasenmon","604":"ancientsphinxmon","605":"darknessbagramon"};
 const rawKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 

@@ -51,5 +51,5 @@ current = canonical_pack.read_text(encoding='utf-8')
 m = re.search(r"let CAT=`(.*?)`\.trim\(\)\.split\('\\n'\)", current, re.S)
 assert m
 assert [tuple([a,int(b),int(c)]) for a,b,c in (line.split('|') for line in m.group(1).splitlines())] == [(a,int(b),int(c)) for a,b,c in re.findall(r'D\("([^"]+)",(\d+),(\d+),\d+,\d+\)', cpp)]
-assert 'CAT.length!==606' in current
+assert 'CAT.length!==740' in current
 print(f'v{fw} Digimon sprite tools OK: 458-entry pack maker + 175-entry DMUL downloader stay catalog-aligned')

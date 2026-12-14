@@ -5331,6 +5331,1078 @@
       "type1": "DARK",
       "type2": "STEEL",
       "basis": "dmx-family"
+    },
+    {
+      "name": "Fukamon",
+      "version": 27,
+      "stage": 0,
+      "type1": "FIGHTING",
+      "type2": "NONE",
+      "index": 606
+    },
+    {
+      "name": "Mococomon",
+      "version": 27,
+      "stage": 1,
+      "type1": "WATER",
+      "type2": "NONE",
+      "index": 607
+    },
+    {
+      "name": "Kakamon",
+      "version": 27,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 608
+    },
+    {
+      "name": "Kamemon",
+      "version": 27,
+      "stage": 2,
+      "type1": "WATER",
+      "type2": "STEEL",
+      "index": 609
+    },
+    {
+      "name": "Fujamon",
+      "version": 27,
+      "stage": 2,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 610
+    },
+    {
+      "name": "Takinmon",
+      "version": 27,
+      "stage": 2,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 611
+    },
+    {
+      "name": "Hanumon",
+      "version": 27,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "NORMAL",
+      "index": 612
+    },
+    {
+      "name": "Xiquemon",
+      "version": 27,
+      "stage": 3,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 613
+    },
+    {
+      "name": "Gawappamon",
+      "version": 27,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 614
+    },
+    {
+      "name": "Lianpumon",
+      "version": 27,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 615
+    },
+    {
+      "name": "Ginkakumon",
+      "version": 27,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 616
+    },
+    {
+      "name": "Kinkakumon",
+      "version": 27,
+      "stage": 3,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 617
+    },
+    {
+      "name": "Hakubamon",
+      "version": 27,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 618
+    },
+    {
+      "name": "Turuiemon",
+      "version": 27,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 619
+    },
+    {
+      "name": "Sanzomon",
+      "version": 27,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 620
+    },
+    {
+      "name": "Huankunmon",
+      "version": 27,
+      "stage": 4,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 621
+    },
+    {
+      "name": "Cho-Hakkaimon",
+      "version": 27,
+      "stage": 4,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 622
+    },
+    {
+      "name": "Pandamon",
+      "version": 27,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 623
+    },
+    {
+      "name": "Gokuwmon",
+      "version": 27,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 624
+    },
+    {
+      "name": "Xingtianmon",
+      "version": 27,
+      "stage": 4,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 625
+    },
+    {
+      "name": "Sagomon",
+      "version": 27,
+      "stage": 4,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 626
+    },
+    {
+      "name": "Andiramon (Deva)",
+      "version": 27,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 627
+    },
+    {
+      "name": "Erlangmon",
+      "version": 27,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 628
+    },
+    {
+      "name": "Xiangpengmon",
+      "version": 27,
+      "stage": 5,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 629
+    },
+    {
+      "name": "Shagaramon",
+      "version": 27,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 630
+    },
+    {
+      "name": "Nezhamon",
+      "version": 27,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 631
+    },
+    {
+      "name": "Seiten Gokuwmon",
+      "version": 27,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 632
+    },
+    {
+      "name": "Dijiangmon",
+      "version": 27,
+      "stage": 5,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 633
+    },
+    {
+      "name": "Takutoumon",
+      "version": 27,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 634
+    },
+    {
+      "name": "Jougamon",
+      "version": 27,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 635
+    },
+    {
+      "name": "Shakamon",
+      "version": 27,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 636
+    },
+    {
+      "name": "Tomorimon",
+      "version": 28,
+      "stage": 0,
+      "type1": "FIGHTING",
+      "type2": "NONE",
+      "index": 637
+    },
+    {
+      "name": "Onibimon",
+      "version": 28,
+      "stage": 1,
+      "type1": "WATER",
+      "type2": "NONE",
+      "index": 638
+    },
+    {
+      "name": "Wankomon",
+      "version": 28,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 639
+    },
+    {
+      "name": "Hanimon",
+      "version": 28,
+      "stage": 2,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 640
+    },
+    {
+      "name": "Gasamon",
+      "version": 28,
+      "stage": 2,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 641
+    },
+    {
+      "name": "Renamon",
+      "version": 28,
+      "stage": 2,
+      "type1": "PSYCHIC",
+      "type2": "FIRE",
+      "index": 642
+    },
+    {
+      "name": "Siesamon",
+      "version": 28,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 643
+    },
+    {
+      "name": "Peckmon",
+      "version": 28,
+      "stage": 3,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 644
+    },
+    {
+      "name": "Kokeshimon",
+      "version": 28,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 645
+    },
+    {
+      "name": "Shellmon",
+      "version": 28,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "ROCK",
+      "index": 646
+    },
+    {
+      "name": "Musyamon",
+      "version": 28,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "DARK",
+      "index": 647
+    },
+    {
+      "name": "Fugamon",
+      "version": 28,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "DARK",
+      "index": 648
+    },
+    {
+      "name": "Manekimon",
+      "version": 28,
+      "stage": 3,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 649
+    },
+    {
+      "name": "Tenkomon",
+      "version": 28,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 650
+    },
+    {
+      "name": "Shishimamon",
+      "version": 28,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 651
+    },
+    {
+      "name": "Yatagaramon (2006)",
+      "version": 28,
+      "stage": 4,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 652
+    },
+    {
+      "name": "Karakurumon",
+      "version": 28,
+      "stage": 4,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 653
+    },
+    {
+      "name": "Marin Bullmon",
+      "version": 28,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 654
+    },
+    {
+      "name": "Oboromon",
+      "version": 28,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 655
+    },
+    {
+      "name": "Karatenmon",
+      "version": 28,
+      "stage": 4,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 656
+    },
+    {
+      "name": "Darumamon",
+      "version": 28,
+      "stage": 4,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 657
+    },
+    {
+      "name": "Sekkamon",
+      "version": 28,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 658
+    },
+    {
+      "name": "Amaterasumon",
+      "version": 28,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 659
+    },
+    {
+      "name": "Ravmon",
+      "version": 28,
+      "stage": 5,
+      "type1": "FLYING",
+      "type2": "DARK",
+      "index": 660
+    },
+    {
+      "name": "Kaguyamon",
+      "version": 28,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 661
+    },
+    {
+      "name": "Ryugumon",
+      "version": 28,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 662
+    },
+    {
+      "name": "Zanbamon",
+      "version": 28,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 663
+    },
+    {
+      "name": "Tengumon",
+      "version": 28,
+      "stage": 5,
+      "type1": "FAIRY",
+      "type2": "FLYING",
+      "index": 664
+    },
+    {
+      "name": "Ariemon",
+      "version": 28,
+      "stage": 5,
+      "type1": "FIGHTING",
+      "type2": "GROUND",
+      "index": 665
+    },
+    {
+      "name": "Yukinamon",
+      "version": 28,
+      "stage": 5,
+      "type1": "WATER",
+      "type2": "FIGHTING",
+      "index": 666
+    },
+    {
+      "name": "Enmamon",
+      "version": 28,
+      "stage": 5,
+      "type1": "DARK",
+      "type2": "GHOST",
+      "index": 667
+    },
+    {
+      "name": "Botamon",
+      "version": 29,
+      "stage": 0,
+      "type1": "FIRE",
+      "type2": "NONE",
+      "index": 668
+    },
+    {
+      "name": "Koromon",
+      "version": 29,
+      "stage": 1,
+      "type1": "FIRE",
+      "type2": "NONE",
+      "index": 669
+    },
+    {
+      "name": "Baby Godzilla",
+      "version": 29,
+      "stage": 2,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 670
+    },
+    {
+      "name": "Agumon",
+      "version": 29,
+      "stage": 2,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "index": 671
+    },
+    {
+      "name": "Monodramon",
+      "version": 29,
+      "stage": 2,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 672
+    },
+    {
+      "name": "Little Godzilla",
+      "version": 29,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 673
+    },
+    {
+      "name": "Greymon",
+      "version": 29,
+      "stage": 3,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "index": 674
+    },
+    {
+      "name": "Biollante",
+      "version": 29,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 675
+    },
+    {
+      "name": "Godzillasaurus",
+      "version": 29,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 676
+    },
+    {
+      "name": "Raremon",
+      "version": 29,
+      "stage": 3,
+      "type1": "POISON",
+      "type2": "DARK",
+      "index": 677
+    },
+    {
+      "name": "Gigan",
+      "version": 29,
+      "stage": 3,
+      "type1": "BUG",
+      "type2": "FLYING",
+      "index": 678
+    },
+    {
+      "name": "Mothra",
+      "version": 29,
+      "stage": 3,
+      "type1": "BUG",
+      "type2": "FLYING",
+      "index": 679
+    },
+    {
+      "name": "King Ghidorah (1991)",
+      "version": 29,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 680
+    },
+    {
+      "name": "Rodan",
+      "version": 29,
+      "stage": 3,
+      "type1": "BUG",
+      "type2": "FLYING",
+      "index": 681
+    },
+    {
+      "name": "Godzilla Jr",
+      "version": 29,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 682
+    },
+    {
+      "name": "Metal Greymon (Vaccine): G-Erosion Mode",
+      "version": 29,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 683
+    },
+    {
+      "name": "Metal Greymon (Vaccine)",
+      "version": 29,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 684
+    },
+    {
+      "name": "Space Godzilla",
+      "version": 29,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 685
+    },
+    {
+      "name": "Godzilla (1954)",
+      "version": 29,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 686
+    },
+    {
+      "name": "Skull Greymon: G-Erosion Mode",
+      "version": 29,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 687
+    },
+    {
+      "name": "Zilla",
+      "version": 29,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 688
+    },
+    {
+      "name": "Kiryu",
+      "version": 29,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 689
+    },
+    {
+      "name": "Mecha-King Ghidorah",
+      "version": 29,
+      "stage": 4,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 690
+    },
+    {
+      "name": "Fire Rodan",
+      "version": 29,
+      "stage": 4,
+      "type1": "BUG",
+      "type2": "FLYING",
+      "index": 691
+    },
+    {
+      "name": "Godzilla (1994)",
+      "version": 29,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 692
+    },
+    {
+      "name": "War Greymon: G-Erosion Mode",
+      "version": 29,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 693
+    },
+    {
+      "name": "WarGreymon",
+      "version": 29,
+      "stage": 5,
+      "type1": "FIRE",
+      "type2": "DRAGON",
+      "index": 694
+    },
+    {
+      "name": "Destoroyah",
+      "version": 29,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "DARK",
+      "index": 695
+    },
+    {
+      "name": "Godzilla (1999)",
+      "version": 29,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 696
+    },
+    {
+      "name": "Mugendramon: MFS-3",
+      "version": 29,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 697
+    },
+    {
+      "name": "Mechagodzilla (1993)",
+      "version": 29,
+      "stage": 5,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 698
+    },
+    {
+      "name": "Burning Godzilla",
+      "version": 29,
+      "stage": 5,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 699
+    },
+    {
+      "name": "Chibi Godzilla",
+      "version": 29,
+      "stage": 3,
+      "type1": "DRAGON",
+      "type2": "FIRE",
+      "index": 700
+    },
+    {
+      "name": "Chibi Mechagodzilla",
+      "version": 29,
+      "stage": 3,
+      "type1": "STEEL",
+      "type2": "DRAGON",
+      "index": 701
+    },
+    {
+      "name": "Egg (Phase I)",
+      "version": 30,
+      "stage": 0,
+      "type1": "NORMAL",
+      "type2": "NONE",
+      "index": 702
+    },
+    {
+      "name": "Egg (Phase II)",
+      "version": 30,
+      "stage": 1,
+      "type1": "NORMAL",
+      "type2": "NONE",
+      "index": 703
+    },
+    {
+      "name": "Rathalos (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 704
+    },
+    {
+      "name": "Tigrex (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "index": 705
+    },
+    {
+      "name": "Nargacuga (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "index": 706
+    },
+    {
+      "name": "Zinogre (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "DRAGON",
+      "index": 707
+    },
+    {
+      "name": "Gore Magala (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "DARK",
+      "type2": "DRAGON",
+      "index": 708
+    },
+    {
+      "name": "Mizutsune (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "index": 709
+    },
+    {
+      "name": "Rajang (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "index": 710
+    },
+    {
+      "name": "Khezu (Young)",
+      "version": 30,
+      "stage": 2,
+      "type1": "ELECTRIC",
+      "type2": "POISON",
+      "index": 711
+    },
+    {
+      "name": "Rathalos",
+      "version": 30,
+      "stage": 3,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 712
+    },
+    {
+      "name": "Azure Rathalos",
+      "version": 30,
+      "stage": 3,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 713
+    },
+    {
+      "name": "Tigrex",
+      "version": 30,
+      "stage": 3,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "index": 714
+    },
+    {
+      "name": "Brute Tigrex",
+      "version": 30,
+      "stage": 3,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "index": 715
+    },
+    {
+      "name": "Zinogre",
+      "version": 30,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "DRAGON",
+      "index": 716
+    },
+    {
+      "name": "Stygian Zinogre",
+      "version": 30,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "DRAGON",
+      "index": 717
+    },
+    {
+      "name": "Nargacuga",
+      "version": 30,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "index": 718
+    },
+    {
+      "name": "Green Nargacuga",
+      "version": 30,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "index": 719
+    },
+    {
+      "name": "Gore Magala",
+      "version": 30,
+      "stage": 3,
+      "type1": "DARK",
+      "type2": "DRAGON",
+      "index": 720
+    },
+    {
+      "name": "Mizutsune",
+      "version": 30,
+      "stage": 3,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "index": 721
+    },
+    {
+      "name": "Rajang",
+      "version": 30,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "index": 722
+    },
+    {
+      "name": "Khezu",
+      "version": 30,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "POISON",
+      "index": 723
+    },
+    {
+      "name": "Red Khezu",
+      "version": 30,
+      "stage": 3,
+      "type1": "ELECTRIC",
+      "type2": "POISON",
+      "index": 724
+    },
+    {
+      "name": "Dreadking Rathalos",
+      "version": 30,
+      "stage": 4,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 725
+    },
+    {
+      "name": "Silver Rathalos",
+      "version": 30,
+      "stage": 4,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 726
+    },
+    {
+      "name": "Grimclaw Tigrex",
+      "version": 30,
+      "stage": 4,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "index": 727
+    },
+    {
+      "name": "Molten Tigrex",
+      "version": 30,
+      "stage": 4,
+      "type1": "ROCK",
+      "type2": "DRAGON",
+      "index": 728
+    },
+    {
+      "name": "Silverwind Nargacuga",
+      "version": 30,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "index": 729
+    },
+    {
+      "name": "Lucent Nargacuga",
+      "version": 30,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "FLYING",
+      "index": 730
+    },
+    {
+      "name": "Thunderlord Zinogre",
+      "version": 30,
+      "stage": 4,
+      "type1": "ELECTRIC",
+      "type2": "DRAGON",
+      "index": 731
+    },
+    {
+      "name": "Shagaru Magala",
+      "version": 30,
+      "stage": 4,
+      "type1": "DRAGON",
+      "type2": "FAIRY",
+      "index": 732
+    },
+    {
+      "name": "Chaotic Gore Magala",
+      "version": 30,
+      "stage": 4,
+      "type1": "DARK",
+      "type2": "DRAGON",
+      "index": 733
+    },
+    {
+      "name": "Apex Mizutsune",
+      "version": 30,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "index": 734
+    },
+    {
+      "name": "Violet Mizutsune",
+      "version": 30,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "index": 735
+    },
+    {
+      "name": "Soulseer Mizutsune",
+      "version": 30,
+      "stage": 4,
+      "type1": "WATER",
+      "type2": "DRAGON",
+      "index": 736
+    },
+    {
+      "name": "Furious Rajang",
+      "version": 30,
+      "stage": 4,
+      "type1": "ELECTRIC",
+      "type2": "FIGHTING",
+      "index": 737
+    },
+    {
+      "name": "Rathalos Greymon",
+      "version": 30,
+      "stage": 5,
+      "type1": "FIRE",
+      "type2": "FLYING",
+      "index": 738
+    },
+    {
+      "name": "Zino Garurumon",
+      "version": 30,
+      "stage": 5,
+      "type1": "ELECTRIC",
+      "type2": "STEEL",
+      "index": 739
     }
   ]
 }

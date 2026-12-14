@@ -230,7 +230,6 @@ public:
   // Acciones (botones tactiles)
   void feed();              // baya roja (compatibilidad)
   void feedBerry(uint8_t color);  // 0 roja, 1 azul, 2 verde
-  void feedCandy();
   void itemEatReaction();       // earned edible item: animation only, no extra stats
   bool lovesBerry(uint8_t color) const {
     return !isEgg() && (speciesId % 3) == color;  // gusto oculto por especie

@@ -24,11 +24,11 @@ extern const uint16_t DIGI_SPECIES_COUNT;
 // Reserved save capacity. Only DIGI_SPECIES_COUNT entries are selectable.
 static const uint16_t DIGI_SPECIES_CAP = 2048;
 static const uint16_t DIGI_NO_FUSION = 0xFFFF;
-static const uint8_t DIGI_DEVICE_SLOT_COUNT = 22;
+static const uint8_t DIGI_DEVICE_SLOT_COUNT = 26;
 enum DmxVersion : uint8_t { DMX_XA = 23, DMX_XC, DMX_XB, DMX_XD };
 static inline bool isDmulVersion(uint8_t v) { return v>=16&&v<=22; }
 static inline bool isDmxVersion(uint8_t v) { return v>=DMX_XA&&v<=DMX_XD; }
-static inline bool isDigimonDeviceVersion(uint8_t v) { return (v>=1&&v<=5)||(v>=10&&v<=26); }
+static inline bool isDigimonDeviceVersion(uint8_t v) { return (v>=1&&v<=5)||(v>=10&&v<=30); }
 static inline uint8_t digimonVersionFromSlot(uint8_t slot) {
   if(slot<5)return (uint8_t)(slot+1);
   if(slot<DIGI_DEVICE_SLOT_COUNT)return (uint8_t)(slot+5);
@@ -36,7 +36,7 @@ static inline uint8_t digimonVersionFromSlot(uint8_t slot) {
 }
 static inline uint8_t digimonSlotFromVersion(uint8_t v) {
   if(v>=1&&v<=5)return (uint8_t)(v-1);
-  if(v>=10&&v<=26)return (uint8_t)(v-5);
+  if(v>=10&&v<=30)return (uint8_t)(v-5);
   return 0;
 }
 

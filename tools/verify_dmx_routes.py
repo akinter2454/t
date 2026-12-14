@@ -23,7 +23,7 @@ def check_data():
     counts = {23: 30, 25: 30, 24: 44, 26: 44}
     assert Counter(row["version"] for row in ROSTER.values()) == counts
     assert sorted(ROSTER) == list(range(458, 606))
-    assert len(NAMES) == 606 and NAMES[457] == ("Imperialdramon OmegaX", "22", "5")
+    assert len(NAMES) == 740 and NAMES[457] == ("Imperialdramon OmegaX", "22", "5")
     for version, count in counts.items():
         assert sorted(row["dex"] for row in ROSTER.values() if row["version"] == version) == list(range(1, count + 1))
     ko_table = CPP.split("static const char *const DIGI_NAMES_KO[] = {", 1)[1].split("};", 1)[0]
@@ -68,6 +68,20 @@ def check_data():
     assert "digimonDmxBranchCount(id)" in INO and "digimonDmxJogressPartner(id)" in INO
     assert (ROOT / "TamaPoke.ino").read_bytes() == (ROOT / "firmware_source/TamaPoke.ino").read_bytes()
     assert re.search(r"#define\s+SAVE_VERSION\s+2\b", (ROOT / "save.h").read_text())
+    expansion=json.loads((ROOT / "data/digimon/rom_expansion.json").read_text(encoding="utf-8"))
+    entries={r["id"]:r for r in expansion["entries"]}
+    assert sorted(entries)==list(range(606,740))
+    for i,row in entries.items():
+        assert NAMES[i]==(row["name"],str(row["version"]),str(row["stage"]))
+        assert ko_names[i]==row["ko"]
+        assert len(row["frame_map"])==15 and all(0<=f<len(row["frames"]) for f in row["frame_map"])
+        assert all(entries[t]["version"]==row["version"] and entries[t]["stage"]>=row["stage"] for t in row["targets"])
+    for g in expansion["groups"]:
+        reachable={g["root"]}
+        for _ in range(10):
+            reachable |= {t for i in reachable for t in entries[i]["targets"]}
+        assert reachable==set(range(g["first"],g["first"]+g["count"]))
+
 
 
 def branch_cases():
@@ -86,6 +100,17 @@ def branch_cases():
                           (i, 100, train, destination)])
         if len(targets) > 4:
             cases.append((i, level, [4, 4, 4, 4], targets[4]))
+    expansion = json.loads((ROOT / "data/digimon/rom_expansion.json").read_text(encoding="utf-8"))
+    for row in expansion["entries"]:
+        i, targets = row["id"], row["targets"]
+        if not targets:
+            cases.append((i,100,[0,0,0,0],i)); continue
+        level = LEVELS[row["stage"]]
+        for stat in range(4):
+            for amount in (6,9):
+                train=[0,0,0,0]; train[stat]=amount
+                target=targets[stat+(4 if amount>=8 else 0)] if len(targets)==8 else targets[stat%len(targets)]
+                cases.extend([(i,level-1,train,i),(i,level,train,target),(i,100,train,target)])
     return cases
 
 
@@ -141,7 +166,7 @@ static constexpr EvolutionCase CASES[] = {
 ''' + table + '''
 };
 int main() {
-    assert(DIGI_SPECIES_COUNT == 606 && DIGI_DEVICE_SLOT_COUNT == 22);
+    assert(DIGI_SPECIES_COUNT == 740 && DIGI_DEVICE_SLOT_COUNT == 26);
     assert(eggThemeForSource(11 + 18, 11, 10) == 29);
     assert(eggThemeForSource(11 + 19, 11, 10) == 30);
     assert(eggThemeForSource(11 + 20, 11, 10) == 31);
@@ -152,7 +177,7 @@ int main() {
         assert(digimonSlotFromVersion(version) == slot);
         assert(digimonMenuSlot(digimonMenuSlot(slot)) == slot);
     }
-    assert(!isDigimonDeviceVersion(27) && digimonVersionFromSlot(22) == 1);
+    assert(!isDigimonDeviceVersion(31) && digimonVersionFromSlot(26) == 1);
     assert(digimonVersionFromSlot(18) == DMX_XA && digimonVersionFromSlot(19) == DMX_XC);
     const uint8_t versions[4] = {DMX_XA, DMX_XB, DMX_XC, DMX_XD};
     const uint16_t roots[4] = {458, 563, 503, 578};
@@ -164,6 +189,18 @@ int main() {
         for (uint8_t other = 0; other < i; ++other) {
             assert(eggThemeSprite(29 + i,0).px != eggThemeSprite(29 + other,0).px);
         }
+    }
+    const uint16_t expansionRoots[4]={606,637,668,702};
+    for(unsigned n=0;n<4;n++){
+        assert(digimonVersionFromSlot(22+n)==27+n);
+        assert(petDigimonEggSpecies(27+n)==expansionRoots[n]);
+        assert(eggThemeForSource(11+22+n,11,10)==33+n);
+    }
+    for(unsigned i=606;i<740;i++){
+        assert(digimonDmxBranchCount(i)==0 && digimonDmxDexNumber(i)==0);
+        assert(!digimonHasJogressPotential(i) && !isDigiFusionSpecies(i));
+        assert(digimonJogressTarget(i,100,100,100,100,100,nullptr)==DIGI_NO_FUSION);
+        assert(digimonIndex(makeDigimonId(i))==i);
     }
     assert(makeDigimonId(458) == 2458 && digimonIndex(makeDigimonId(605)) == 605);
     for (const EvolutionCase& c : CASES) {
@@ -199,7 +236,7 @@ int main() {
     assert(digimonEvolutionTarget(11, 45, 9, 0, 0, 0, best) == 14);
     best[32] = 55;
     assert(digimonJogressTarget(14, 55, 0, 0, 0, 0, best) == DIGI_OMNIMON_ALTER_S);
-    std::printf("DMX firmware checks: %zu branch/gate cases, four egg slots, both directions of Jogress.\\n",
+    std::printf("DMX + ROM expansion firmware checks: %zu branch/gate cases, four egg slots, both directions of Jogress.\\n",
                 sizeof(CASES)/sizeof(CASES[0]));
 }
 '''

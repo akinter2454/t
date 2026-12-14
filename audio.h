@@ -25,6 +25,9 @@ enum Sfx : uint8_t {
   SFX_CRIT,     // critical hit sting
   SFX_DISCOVER, // new dex / rare encounter discovery chime
   SFX_JOGRESS,  // deeper two-stage fusion cue
+  SFX_DEFEAT,
+  SFX_TRAIN_DONE,
+  SFX_TRAIN_MISS,
   SFX_COUNT
 };
 
@@ -52,6 +55,7 @@ void audioBegin();          // init ES8311 + I2S + amplificador + tarea de audio
 bool audioReady();         // I2S + codec initialization succeeded
 bool audioSelfTest();      // forced 3-tone speaker-path diagnostic
 void audioUiGestureStart(); // marks a normal UI press so legacy per-button TAP calls are suppressed
+void audioSetTrainingActive(bool active);
 void audioTrainingPress();  // short asynchronous button click for training
 void audioUiPress();       // v3.108 async front-of-queue chirp after resolved tap/action
 void sfxPlay(uint8_t id);   // encola un efecto (no bloquea el loop)

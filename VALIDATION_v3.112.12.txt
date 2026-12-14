@@ -1,0 +1,30 @@
+Host audio verification (g++): PASS
+SFX 00: 2144 samples, peak 6800
+SFX 01: 3184 samples, peak 4800
+SFX 02: 2064 samples, peak 7000
+SFX 03: 2704 samples, peak 7000
+SFX 04: 7424 samples, peak 8400
+SFX 05: 9344 samples, peak 8400
+SFX 06: 6624 samples, peak 8400
+SFX 07: 3824 samples, peak 5600
+SFX 08: 9664 samples, peak 7000
+SFX 09: 3584 samples, peak 7000
+SFX 10: 1824 samples, peak 5200
+SFX 11: 2304 samples, peak 7000
+SFX 12: 3744 samples, peak 5600
+SFX 13: 2944 samples, peak 8400
+SFX 14: 9024 samples, peak 6500
+SFX 15: 20224 samples, peak 8400
+SFX 16: 3184 samples, peak 8400
+SFX 17: 6784 samples, peak 8400
+SFX 18: 9344 samples, peak 8400
+SFX 19: 8704 samples, peak 8400
+SFX 20: 2784 samples, peak 8400
+SFX 21: 5184 samples, peak 7000
+PASS: 125% battle tempo, two-channel cumulative timing over five loops, victory unchanged, higher-pitched two-bite eating cue and cancellation
+PASS: full audio module host compile, every effect audible/non-clipping, mute independence, screen gate, priority interruption, music headroom
+
+Original/125% music host capture: 2433024 / 1946416 samples (16kHz), peak below clipping; host scheduler capture assertions PASS.
+Training touch, simple game extras, sketch prototypes, growth (995+522), DMX (1462), save compatibility, home motion/audio: PASS.
+Sketch/workflow mirrors: identical. Preview JS node syntax check: PASS.
+Complete CI, ESP32 compilation, actual device audio: NOT RUN.

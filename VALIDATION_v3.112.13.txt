@@ -1,0 +1,52 @@
+v3.112.13 host validation
+In file included from /tmp/tmpml5mf12y/check.cpp:1:
+/tmp/tp113/TamaPoke/audio.cpp: In function ‘void audioTask(void*)’:
+/tmp/tp113/TamaPoke/audio.cpp:316:57: warning: enumerated and non-enumerated type in conditional expression [-Wextra]
+  316 |     uint8_t m = (gOn && gReady && gScreenAwake && gVol) ? gMusic : MUS_NONE;
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+/tmp/tp113/TamaPoke/audio.cpp:405:49: warning: enumerated and non-enumerated type in conditional expression [-Wextra]
+  405 |     m = (gOn && gReady && gScreenAwake && gVol) ? gMusic : MUS_NONE;
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+/tmp/tp113/TamaPoke/audio.cpp: In function ‘void audioMusic(uint8_t)’:
+/tmp/tp113/TamaPoke/audio.cpp:471:27: warning: enumerated and non-enumerated type in conditional expression [-Wextra]
+  471 |   uint8_t next = (id < 3) ? id : MUS_NONE;
+      |                  ~~~~~~~~~^~~~~~~~~~~~~~~
+SFX 00: 2144 samples, peak 6800
+SFX 01: 2064 samples, peak 7000
+SFX 02: 2064 samples, peak 7000
+SFX 03: 2704 samples, peak 7000
+SFX 04: 7424 samples, peak 8400
+SFX 05: 9344 samples, peak 8400
+SFX 06: 6624 samples, peak 8400
+SFX 07: 3824 samples, peak 5600
+SFX 08: 9664 samples, peak 7000
+SFX 09: 3584 samples, peak 7000
+SFX 10: 1824 samples, peak 5200
+SFX 11: 2304 samples, peak 7000
+SFX 12: 3744 samples, peak 5600
+SFX 13: 2944 samples, peak 8400
+SFX 14: 9024 samples, peak 6500
+SFX 15: 20224 samples, peak 8400
+SFX 16: 3184 samples, peak 8400
+SFX 17: 6784 samples, peak 8400
+SFX 18: 9344 samples, peak 8400
+SFX 19: 8704 samples, peak 8400
+SFX 20: 2784 samples, peak 8400
+SFX 21: 5184 samples, peak 7000
+PASS: 110% battle tempo, two-channel cumulative timing over five loops, victory unchanged, identical feeding/play PCM and cancellation
+PASS: full audio module host compile, every effect audible/non-clipping, mute independence, screen gate, priority interruption, music headroom
+=== verify_training_touch_v31124.py
+PASS: all four press-down paths, held finger/release isolation, immediate result exit, timed reward once, deadline and held-over-deadline cases
+=== verify_growth_v31115.py
+Growth PASS: 995 legacy fraction cases, 522 live/offline/snapshot comparisons, mixed sleep, freeze, egg, max level, overflow and remaining-time checks.
+=== verify_simple_v31123.py
+PASS: all 300 region/initial reward rolls, guaranteed EXP and no double claim.
+PASS: actual GameExtras legacy record migration, candy +1 and blocked states, all three expeditions and bonus, unified streak, generic TM, visual weather, two events/day and reboot persistence.
+=== verify_sketch_prototypes.py
+PASS: Arduino-style early prototype regression, 4 local-type function signatures: adventureEntryButton, digiCacheFor, exploreRegionButton, nextChallenge
+=== verify_save_compatibility.py
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 143 current fields
+Backup serial cap=8192 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+PASS: preview JS syntax, feeding/play audio identical, sketch/workflow mirrors
+NOT RUN: full CI, ESP32 compiler, hardware tests

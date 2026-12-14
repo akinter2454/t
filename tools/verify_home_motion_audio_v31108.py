@@ -56,7 +56,7 @@ static void canvasFillRectFast(int x,int y,int w,int h,uint16_t c){
  for(int yy=y;yy<y+h;yy++)for(int xx=x;xx<x+w;xx++)pix[yy][xx]=c;
 }
 '''+render+r'''
-static const uint8_t SFX_TAP=0,SFX_EAT=1,SFX_HEART=3,SFX_HATCH=4,SFX_EVOLVE=5,SFX_BYE=8,SFX_FAINT=14,SFX_VICTORY=15,SFX_JOGRESS=18,AUDIO_SELFTEST_ID=0xfe,AUDIO_TRAIN_TAP_ID=0xfd;
+static const uint8_t SFX_TAP=0,SFX_EAT=1,SFX_HEART=3,SFX_HATCH=4,SFX_EVOLVE=5,SFX_BYE=8,SFX_FAINT=14,SFX_VICTORY=15,SFX_JOGRESS=18,SFX_DEFEAT=19,AUDIO_SELFTEST_ID=0xfe,AUDIO_TRAIN_TAP_ID=0xfd;
 static uint32_t mockNow=0;static uint32_t millis(){return mockNow;}
 static int gQ=1;static const int pdTRUE=1;
 static bool pending=false;static uint8_t payload[16];

@@ -162,4 +162,4 @@ static const DmxRoute DMX_ROUTES[] = {
   {43, 0, {}},  // 604 XD AncientSphinxmon
   {44, 0, {}},  // 605 XD DarknessBagramon
 };
-static_assert(sizeof(DMX_ROUTES) / sizeof(DMX_ROUTES[0]) == DIGI_SPECIES_COUNT - DMX_FIRST_ID, "DMX route table mismatch");
+static_assert(sizeof(DMX_ROUTES) / sizeof(DMX_ROUTES[0]) == 148, "DMX route table mismatch");

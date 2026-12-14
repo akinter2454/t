@@ -15,6 +15,7 @@
 #ifndef TAMAPOKE_EMU
 #include <U8g2lib.h>
 #endif
+#include "feed_menu_layout.h"
 #include "Arduino_GFX_Library.h"
 #include "TouchDrvCSTXXX.hpp"
 #include "pin_config.h"
@@ -59,7 +60,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.112.7"
+#define FW_VERSION "3.112.16"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -1601,6 +1602,7 @@ void loop() {
   // Finish timed sessions before accepting a press at the deadline.
   updateTrainingState(millis());
   handleTouch();
+  audioSetTrainingActive(gameOpen || sackOpen || spdOpen || hpOpen);
   // Existing timed-result fallback. A fresh press has already had priority.
   now = millis();
   if (sackOpen && sackOverUntil && (int32_t)(now - sackOverUntil) >= 0) leaveSack();
@@ -3109,27 +3111,21 @@ void onTap(int16_t x, int16_t y) {
     confirmUntil = 0;
     return;
   }
-  if (feedMenuUntil) {       // selector rapido: 4 comidas + items + TM
-    if (millis() < feedMenuUntil && y >= 286 && y <= 354 && x >= 52 && x <= 414) {
-      int slot = (x - 56) / 59;
-      if (slot < 0) slot = 0;
-      if (slot > 5) slot = 5;
-      if (slot < 4) {
-        if (slot == 3) pet.feedCandy();
-        else pet.feedBerry((uint8_t)slot);
-        feedMenuUntil = 0;       // one food per opening, like the original UI
+  if (feedMenuUntil) {       // three berries + earned items + TM
+    const int slot = millis() < feedMenuUntil ? feedMenuSlot(x, y) : -1;
+    feedMenuUntil = 0;       // one action per opening
+    if (slot >= 0 && slot < 3) {
+      if (!pet.isEgg() && !pet.sleeping && pet.ceremony == CER_NONE) {
+        pet.feedBerry((uint8_t)slot);
         sfxPlay(SFX_EAT);
-      } else {
-        feedMenuUntil = 0;
-        bagOpen = true;
-        bagTab = (slot == 5) ? 1 : 0;
-        bagPage = 0;
-        tmPendingType = T_NONE;
-        tmPendingMove = 0;
-        sfxPlay(SFX_TAP);
       }
-    } else {
-      feedMenuUntil = 0;
+    } else if (slot >= 3) {
+      bagOpen = true;
+      bagTab = (slot == 4) ? 1 : 0;
+      bagPage = 0;
+      tmPendingType = T_NONE;
+      tmPendingMove = 0;
+      sfxPlay(SFX_TAP);
     }
     return;
   }
@@ -4524,32 +4520,30 @@ void render() {
 
   // Classic one-tap food selector, expanded with two portals instead of
   // replacing it with a persistent inventory screen. From left to right:
-  // red / blue / green berry / sweet candy / earned items / type TMs.
+  // red / blue / green berry / earned items / type TMs.
   if (feedMenuUntil) {
     if (millis() > feedMenuUntil) {
       feedMenuUntil = 0;
     } else {
-      gfx->fillRoundRect(52, 286, 362, 68, 14, UI_WHITE);
-      gfx->drawRoundRect(52, 286, 362, 68, 14, inkColor());
-      const int cx6[6] = { 85, 144, 203, 262, 321, 380 };
-      drawMap(SPR_ICON_FOOD,    16, cx6[0] - 24, 296, 3, false);
-      drawMap(SPR_ICON_BERRY_B, 16, cx6[1] - 24, 296, 3, false);
-      drawMap(SPR_ICON_BERRY_G, 16, cx6[2] - 24, 296, 3, false);
-      drawMap(SPR_ICON_CANDY,   16, cx6[3] - 24, 296, 3, false);
+      gfx->fillRoundRect(FEED_MENU_X, FEED_MENU_Y, FEED_MENU_W, FEED_MENU_H, 14, UI_WHITE);
+      gfx->drawRoundRect(FEED_MENU_X, FEED_MENU_Y, FEED_MENU_W, FEED_MENU_H, 14, inkColor());
+      drawMap(SPR_ICON_FOOD,    16, feedMenuCenter(0) - 24, 296, 3, false);
+      drawMap(SPR_ICON_BERRY_B, 16, feedMenuCenter(1) - 24, 296, 3, false);
+      drawMap(SPR_ICON_BERRY_G, 16, feedMenuCenter(2) - 24, 296, 3, false);
 
       // Earned-item bag: procedural icon, so no new SD/GitHub image asset.
       uint16_t ik = inkColor();
-      gfx->drawRoundRect(cx6[4] - 19, 302, 38, 34, 7, ik);
-      gfx->drawRoundRect(cx6[4] - 10, 296, 20, 12, 6, ik);
-      gfx->fillRect(cx6[4] - 2, 311, 4, 16, ik);
-      gfx->fillRect(cx6[4] - 8, 317, 16, 4, ik);
+      gfx->drawRoundRect(feedMenuCenter(3) - 19, 302, 38, 34, 7, ik);
+      gfx->drawRoundRect(feedMenuCenter(3) - 10, 296, 20, 12, 6, ik);
+      gfx->fillRect(feedMenuCenter(3) - 2, 311, 4, 16, ik);
+      gfx->fillRect(feedMenuCenter(3) - 8, 317, 16, 4, ik);
 
       // TM portal: deliberately text-like and high contrast at 466x466.
-      gfx->fillRoundRect(cx6[5] - 21, 299, 42, 38, 8, C565(0x55, 0x69, 0xb7));
-      gfx->drawRoundRect(cx6[5] - 21, 299, 42, 38, 8, ik);
+      gfx->fillRoundRect(feedMenuCenter(4) - 21, 299, 42, 38, 8, C565(0x55, 0x69, 0xb7));
+      gfx->drawRoundRect(feedMenuCenter(4) - 21, 299, 42, 38, 8, ik);
       gfx->setTextColor(UI_WHITE);
       uiSetTextSize(2);
-      uiSetCursor(cx6[5] - uiTextHalfWidth("TM", 2), 309);
+      uiSetCursor(feedMenuCenter(4) - uiTextHalfWidth("TM", 2), 309);
       gfx->print("TM");
     }
   }
@@ -4677,7 +4671,7 @@ static void finishDefense() {
   gameShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(gameShinyBerryReward || gameIvRewardCount > 1 || (gameNewHi && gameScore) ? SFX_MEDAL : SFX_LEVEL);
+  sfxPlay(!gameScore ? SFX_TRAIN_MISS : (gameShinyBerryReward || gameIvRewardCount > 1 || gameNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
   gameOverUntil = millis() ? millis() : 1;
 }
 
@@ -4965,7 +4959,7 @@ static void finishSack(uint32_t now) {
   sackShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_PLAY);
+  sfxPlay(!sackHits ? SFX_TRAIN_MISS : (sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
   sackOverUntil = now + 3500;
 }
 
@@ -6342,7 +6336,7 @@ static void btlLinkPoll() {
     btlOver = true;
     btlWon = lan.youWon;
     audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
-    if (btlWon) sfxPlay(SFX_VICTORY);
+    sfxPlay(btlWon ? SFX_VICTORY : SFX_DEFEAT);
     btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE));
   }
 }
@@ -6480,6 +6474,7 @@ static void btlResolve(uint8_t yourMove) {
         wildCandidate = 0;
         wildMode = 0;
       } else {
+        sfxPlay(SFX_DEFEAT);
         btlSay("야생 %s에게 패배했다.", creatureName(btlWildDex));
       }
       return;
@@ -6496,6 +6491,7 @@ static void btlResolve(uint8_t yourMove) {
         btlSay("라이벌 승리! %s", rw);
 
       } else {
+        sfxPlay(SFX_DEFEAT);
         btlSay("라이벌 %s에게 패배했다.", extras.rivalNameKo());
 
       }
@@ -6512,6 +6508,7 @@ static void btlResolve(uint8_t yourMove) {
         char rw[80]; extraRewardLabel(rw, sizeof(rw), extras.bossRewardKind(), extras.bossRewardId(), extras.bossRewardCount());
         btlSay("보스 격파! %s", rw);
       } else {
+        sfxPlay(SFX_DEFEAT);
         btlSay("타입 보스에게 패배했다.");
       }
       return;
@@ -6527,6 +6524,7 @@ static void btlResolve(uint8_t yourMove) {
         char tw[64]; snprintf(tw, sizeof(tw), "도전 %u연승! 경험치사탕 x1", extras.towerStreak());
         btlSay("%s", tw);
       } else {
+        sfxPlay(SFX_DEFEAT);
         uint16_t ended = previousStreak;
         btlMsgCount = 0;
         char tl[64]; snprintf(tl, sizeof(tl), "%u연승에서 도전 종료", ended);
@@ -6555,7 +6553,7 @@ static void btlResolve(uint8_t yourMove) {
       btlTrainGain = pet.rewardTraining(amt, btlTrainWhich);
     }
     audioMusic(MUS_NONE); // victory uses SFX_VICTORY only
-    if (btlWon) sfxPlay(SFX_VICTORY);
+    sfxPlay(btlWon ? SFX_VICTORY : SFX_DEFEAT);
     // Tell the peer before anything else: if we stop here without sending, the
     // other device sits on a battle that will never take another turn.
     if (btlLink && btlLinkHost) lan.sendEnd(btlWon);
@@ -7628,7 +7626,7 @@ static void finishSpeed(uint32_t now) {
   spdShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_PLAY);
+  sfxPlay(!spdHits ? SFX_TRAIN_MISS : (spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
   spdOverUntil = now + 3500;
 }
 
@@ -8608,6 +8606,14 @@ static uint8_t digiEvolutionQuickLines(uint16_t id,char lines[4][92]){
  uint8_t used=0;const char*k=DIGI_SPECIES[id].name;
  const bool np=digimonHasNormalEvolutionPotential(id),jp=digimonHasJogressPotential(id);
  if(!np&&!jp){snprintf(lines[used++],92,"최종 형태 · 추가 진화 없음");return used;}
+ if (DIGI_SPECIES[id].version>=27 && np) {
+   const uint8_t level=digimonEvolutionLevel(id);
+   uint16_t next=digimonEvolutionTarget(id,max(pet.level(),level),pet.trAtk,pet.trDef,pet.trSpe,pet.trHp,pet.digiBest);
+   snprintf(lines[used++],92,"일반 L%u · 우세 훈련",level);
+   snprintf(lines[used++],92,"→ %s",digimonNameKoShort(next));
+   if(id==703)snprintf(lines[used++],92,"우세 훈련 8 이상: 다른 4종");
+   return used;
+ }
  if (isDmxVersion(DIGI_SPECIES[id].version) && np) {
    const uint8_t level = digimonEvolutionLevel(id);
    const uint16_t next = digimonEvolutionTarget(id,max(pet.level(),level),pet.trAtk,pet.trDef,pet.trSpe,pet.trHp,pet.digiBest);
@@ -10098,12 +10104,14 @@ static void digiDexNumber(uint16_t id,char*out,size_t n){
   else if(id==DIGI_CHAOSMON)snprintf(out,n,"DF-002");
   else if(id==DIGI_MILLENNIUMMON)snprintf(out,n,"DF-003");
   else if(id==DIGI_CHAOSDRAMON)snprintf(out,n,"DX-001");
+  else if(DIGI_SPECIES[id].version>=27)snprintf(out,n,"E%u-%02u",DIGI_SPECIES[id].version-26,digiLocalIndex(id)-1);
   else if(isDmxVersion(DIGI_SPECIES[id].version))snprintf(out,n,"X%c-%02u",digimonDmxEdition(DIGI_SPECIES[id].version),digimonDmxDexNumber(id));
   else if(isDmulVersion(DIGI_SPECIES[id].version))snprintf(out,n,"U%u-%02u",DIGI_SPECIES[id].version-16,digiLocalIndex(id));
   else if(DIGI_SPECIES[id].version>=10)snprintf(out,n,"P%u-%02u",DIGI_SPECIES[id].version-10,digiLocalIndex(id));
   else snprintf(out,n,"D%02u-%02u",DIGI_SPECIES[id].version,digiLocalIndex(id));
 }
 static const char*digiDexRule(uint16_t id){
+  if(DIGI_SPECIES[id].version>=27)return digimonHasNormalEvolutionPotential(id)?"레벨·훈련 분기는 성장 카드에서 확인":"최종 형태";
   if (isDmxVersion(DIGI_SPECIES[id].version)) {
     if (digimonDmxJogressPartner(id) != DIGI_NO_FUSION) return "Lv.55 · 상대 육성 기록 또는 야생 재료";
     if (digimonDmxBranchCount(id)) return "레벨과 훈련 분기는 성장 카드에서 확인";
@@ -10371,7 +10379,7 @@ static void finishVitality() {
   hpShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(hpShinyBerryReward || hpIvRewardCount > 1 ? SFX_MEDAL : SFX_LEVEL);
+  sfxPlay(!hpScore ? SFX_TRAIN_MISS : (hpShinyBerryReward || hpIvRewardCount > 1 ? SFX_MEDAL : SFX_TRAIN_DONE));
   hpOverUntil = millis() + 3500UL;
 }
 

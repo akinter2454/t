@@ -39,7 +39,7 @@ if bad: raise SystemExit('Digimon animation/evolution FAIL: '+', '.join(bad))
 cpp=(r/'digimon.cpp').read_text(encoding='utf-8')
 rows=[(n,int(v),int(s)) for n,v,s,_,_ in re.findall(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)]
 fusion={'Mastemon','Tlalocmon','Aegisdramon','Mitamamon','Voltobautamon','Cernumon','Omegamon','Chaosdramon','Proximamon'}
-assert len(rows)==606
+assert len(rows)==740
 for version in (1,2,3,4,5,10,11,12,13,14,15,16,17,18,19,20,21):
     for stage in range(5):
         sources=[n for n,v,s in rows if v==version and s==stage]

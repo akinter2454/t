@@ -9,9 +9,9 @@ cpp=(r/'digimon.cpp').read_text(encoding='utf-8')
 h=(r/'digimon.h').read_text(encoding='utf-8')
 ino=(r/'TamaPoke.ino').read_text(encoding='utf-8')
 rows=[(m.group(1),int(m.group(2)),int(m.group(3))) for m in re.finditer(r'D\("([^"]+)",(\d+),(\d+),(\d+),(\d+)\)',cpp)]
-assert len(rows)==606
-assert 'DIGI_SPECIES_CAP = 2048' in h and 'DIGI_DEVICE_SLOT_COUNT = 22' in h
-assert 'return (v>=1&&v<=5)||(v>=10&&v<=26)' in h
+assert len(rows)==740
+assert 'DIGI_SPECIES_CAP = 2048' in h and 'DIGI_DEVICE_SLOT_COUNT = 26' in h
+assert 'return (v>=1&&v<=5)||(v>=10&&v<=30)' in h
 assert 'return v>=16&&v<=22' in h
 fields={
 16:('Dodomon', {'Dorimon','Gigimon'}),17:('Kuramon', {'Tsumemon'}),18:('Pitchmon', {'Moonmon'}),
@@ -52,5 +52,5 @@ for name,power in [('Coronamon',32),('Firamon',52),('Flaremon',100),('Apollomon'
     assert re.search(r'D\("'+re.escape(name)+r'",21,\d+,'+str(power)+r',',cpp),name
 # Type index alignment.
 types=json.loads((r/'data/digimon/types.json').read_text(encoding='utf-8'))['entries']
-assert len(types)==606 and all(e['index']==i for i,e in enumerate(types))
+assert len(types)==740 and all(e['index']==i for i,e in enumerate(types))
 print(f'DMUL v{FW_VERSION} routes OK: 7 DigiTama, Ver.22 active, OmegaX final evolution and special/Jogress targets present')

@@ -30,7 +30,7 @@ struct Pet{bool frozen=false,sleeping=false,starterPick=false,offlineCatchup=fal
 '''+func+r'''
 int main(){
  DigiSpriteHeader f; unsigned tested=0;
- for(unsigned id=0;id<606;id++) for(unsigned nf: {3u,15u}){
+ for(unsigned id=0;id<740;id++) for(unsigned nf: {3u,15u}){
  uint8_t b[]={68,71,73,52,(uint8_t)id,23,2,(uint8_t)nf,48,48,(uint8_t)(id>>8)};
  assert(parseDigiSpriteHeader(b,11,11+nf*4608,id,23,2,f));
  assert(f.offset==11&&f.frames==nf&&f.transparent==1&&f.frameBytes()==4608);
@@ -53,4 +53,4 @@ with tempfile.TemporaryDirectory() as t:
 # Verify converter actually serializes each ID in JS, not merely static text.
 html=(r/'tools/Digimon-SD-Pack-Maker.html').read_text();js=html.split('<script>')[1].split('</script>')[0]
 with tempfile.TemporaryDirectory() as t:
- p=Path(t)/'check.js';p.write_text('''const assert=require('assert');const el={add(){},files:[],checked:false};global.document={getElementById:()=>el};global.Option=function(){};\n'''+js+'''\nassert.equal(CAT.length,606);for(let i=0;i<CAT.length;i++){const h=dgiHeader(i,3);assert.equal(h[4]+256*h[10],i);assert.equal(h[5],CAT[i].v);const px=new Uint8Array(3*4608);assert.equal(validateDgi(cat(h,px),i,3).length,13835)};assert.equal(folderVersion('DMX/XB/Puttimon.zip'),25);assert.equal(DMX_SOURCE[458],DMX_SOURCE[563]);console.log('JS converter: 606 full ID headers + black pixel, XA/XB identity PASS');''');subprocess.run(['node',str(p)],check=True)
+ p=Path(t)/'check.js';p.write_text('''const assert=require('assert');const el={add(){},files:[],checked:false};global.document={getElementById:()=>el};global.Option=function(){};\n'''+js+'''\nassert.equal(CAT.length,740);for(let i=0;i<CAT.length;i++){const h=dgiHeader(i,3);assert.equal(h[4]+256*h[10],i);assert.equal(h[5],CAT[i].v);const px=new Uint8Array(3*4608);assert.equal(validateDgi(cat(h,px),i,3).length,13835)};assert.equal(folderVersion('DMX/XB/Puttimon.zip'),25);assert.equal(DMX_SOURCE[458],DMX_SOURCE[563]);console.log('JS converter: 740 full ID headers + black pixel, XA/XB identity PASS');''');subprocess.run(['node',str(p)],check=True)

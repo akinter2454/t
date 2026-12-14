@@ -609,7 +609,141 @@ static const DigiTypeProfile DIGI_TYPE_PROFILE[] = {
   { T_ELECTRIC, T_FIGHTING },  // 603 v26 Rasenmon
   { T_DARK, T_GHOST },  // 604 v26 AncientSphinxmon
   { T_DARK, T_STEEL },  // 605 v26 DarknessBagramon
+  { T_FIGHTING, T_NONE },  // 606 v27 Fukamon
+  { T_WATER, T_NONE },  // 607 v27 Mococomon
+  { T_DARK, T_GHOST },  // 608 v27 Kakamon
+  { T_WATER, T_STEEL },  // 609 v27 Kamemon
+  { T_FIGHTING, T_GROUND },  // 610 v27 Fujamon
+  { T_WATER, T_FIGHTING },  // 611 v27 Takinmon
+  { T_FIGHTING, T_NORMAL },  // 612 v27 Hanumon
+  { T_FAIRY, T_FLYING },  // 613 v27 Xiquemon
+  { T_FIGHTING, T_GROUND },  // 614 v27 Gawappamon
+  { T_WATER, T_FIGHTING },  // 615 v27 Lianpumon
+  { T_DARK, T_GHOST },  // 616 v27 Ginkakumon
+  { T_FAIRY, T_FLYING },  // 617 v27 Kinkakumon
+  { T_FIGHTING, T_GROUND },  // 618 v27 Hakubamon
+  { T_WATER, T_FIGHTING },  // 619 v27 Turuiemon
+  { T_DARK, T_GHOST },  // 620 v27 Sanzomon
+  { T_FAIRY, T_FLYING },  // 621 v27 Huankunmon
+  { T_FIGHTING, T_GROUND },  // 622 v27 Cho-Hakkaimon
+  { T_WATER, T_FIGHTING },  // 623 v27 Pandamon
+  { T_DARK, T_GHOST },  // 624 v27 Gokuwmon
+  { T_FAIRY, T_FLYING },  // 625 v27 Xingtianmon
+  { T_FIGHTING, T_GROUND },  // 626 v27 Sagomon
+  { T_WATER, T_FIGHTING },  // 627 v27 Andiramon (Deva)
+  { T_DARK, T_GHOST },  // 628 v27 Erlangmon
+  { T_FAIRY, T_FLYING },  // 629 v27 Xiangpengmon
+  { T_FIGHTING, T_GROUND },  // 630 v27 Shagaramon
+  { T_WATER, T_FIGHTING },  // 631 v27 Nezhamon
+  { T_DARK, T_GHOST },  // 632 v27 Seiten Gokuwmon
+  { T_FAIRY, T_FLYING },  // 633 v27 Dijiangmon
+  { T_FIGHTING, T_GROUND },  // 634 v27 Takutoumon
+  { T_WATER, T_FIGHTING },  // 635 v27 Jougamon
+  { T_DARK, T_GHOST },  // 636 v27 Shakamon
+  { T_FIGHTING, T_NONE },  // 637 v28 Tomorimon
+  { T_WATER, T_NONE },  // 638 v28 Onibimon
+  { T_DARK, T_GHOST },  // 639 v28 Wankomon
+  { T_FAIRY, T_FLYING },  // 640 v28 Hanimon
+  { T_FIGHTING, T_GROUND },  // 641 v28 Gasamon
+  { T_PSYCHIC, T_FIRE },  // 642 v28 Renamon
+  { T_DARK, T_GHOST },  // 643 v28 Siesamon
+  { T_FAIRY, T_FLYING },  // 644 v28 Peckmon
+  { T_FIGHTING, T_GROUND },  // 645 v28 Kokeshimon
+  { T_WATER, T_ROCK },  // 646 v28 Shellmon
+  { T_FIGHTING, T_DARK },  // 647 v28 Musyamon
+  { T_FIGHTING, T_DARK },  // 648 v28 Fugamon
+  { T_FIGHTING, T_GROUND },  // 649 v28 Manekimon
+  { T_WATER, T_FIGHTING },  // 650 v28 Tenkomon
+  { T_DARK, T_GHOST },  // 651 v28 Shishimamon
+  { T_FAIRY, T_FLYING },  // 652 v28 Yatagaramon (2006)
+  { T_FIGHTING, T_GROUND },  // 653 v28 Karakurumon
+  { T_WATER, T_FIGHTING },  // 654 v28 Marin Bullmon
+  { T_DARK, T_GHOST },  // 655 v28 Oboromon
+  { T_FAIRY, T_FLYING },  // 656 v28 Karatenmon
+  { T_FIGHTING, T_GROUND },  // 657 v28 Darumamon
+  { T_WATER, T_FIGHTING },  // 658 v28 Sekkamon
+  { T_DARK, T_GHOST },  // 659 v28 Amaterasumon
+  { T_FLYING, T_DARK },  // 660 v28 Ravmon
+  { T_FIGHTING, T_GROUND },  // 661 v28 Kaguyamon
+  { T_WATER, T_FIGHTING },  // 662 v28 Ryugumon
+  { T_DARK, T_GHOST },  // 663 v28 Zanbamon
+  { T_FAIRY, T_FLYING },  // 664 v28 Tengumon
+  { T_FIGHTING, T_GROUND },  // 665 v28 Ariemon
+  { T_WATER, T_FIGHTING },  // 666 v28 Yukinamon
+  { T_DARK, T_GHOST },  // 667 v28 Enmamon
+  { T_FIRE, T_NONE },  // 668 v29 Botamon
+  { T_FIRE, T_NONE },  // 669 v29 Koromon
+  { T_DRAGON, T_FIRE },  // 670 v29 Baby Godzilla
+  { T_FIRE, T_DRAGON },  // 671 v29 Agumon
+  { T_DRAGON, T_DARK },  // 672 v29 Monodramon
+  { T_DRAGON, T_FIRE },  // 673 v29 Little Godzilla
+  { T_FIRE, T_DRAGON },  // 674 v29 Greymon
+  { T_DRAGON, T_DARK },  // 675 v29 Biollante
+  { T_DRAGON, T_FIRE },  // 676 v29 Godzillasaurus
+  { T_POISON, T_DARK },  // 677 v29 Raremon
+  { T_BUG, T_FLYING },  // 678 v29 Gigan
+  { T_BUG, T_FLYING },  // 679 v29 Mothra
+  { T_DRAGON, T_DARK },  // 680 v29 King Ghidorah (1991)
+  { T_BUG, T_FLYING },  // 681 v29 Rodan
+  { T_DRAGON, T_FIRE },  // 682 v29 Godzilla Jr
+  { T_STEEL, T_DRAGON },  // 683 v29 Metal Greymon (Vaccine): G-Erosion Mode
+  { T_STEEL, T_DRAGON },  // 684 v29 Metal Greymon (Vaccine)
+  { T_DRAGON, T_DARK },  // 685 v29 Space Godzilla
+  { T_DRAGON, T_FIRE },  // 686 v29 Godzilla (1954)
+  { T_DRAGON, T_DARK },  // 687 v29 Skull Greymon: G-Erosion Mode
+  { T_DRAGON, T_DARK },  // 688 v29 Zilla
+  { T_STEEL, T_DRAGON },  // 689 v29 Kiryu
+  { T_STEEL, T_DRAGON },  // 690 v29 Mecha-King Ghidorah
+  { T_BUG, T_FLYING },  // 691 v29 Fire Rodan
+  { T_DRAGON, T_FIRE },  // 692 v29 Godzilla (1994)
+  { T_STEEL, T_DRAGON },  // 693 v29 War Greymon: G-Erosion Mode
+  { T_FIRE, T_DRAGON },  // 694 v29 WarGreymon
+  { T_DRAGON, T_DARK },  // 695 v29 Destoroyah
+  { T_DRAGON, T_FIRE },  // 696 v29 Godzilla (1999)
+  { T_STEEL, T_DRAGON },  // 697 v29 Mugendramon: MFS-3
+  { T_STEEL, T_DRAGON },  // 698 v29 Mechagodzilla (1993)
+  { T_DRAGON, T_FIRE },  // 699 v29 Burning Godzilla
+  { T_DRAGON, T_FIRE },  // 700 v29 Chibi Godzilla
+  { T_STEEL, T_DRAGON },  // 701 v29 Chibi Mechagodzilla
+  { T_NORMAL, T_NONE },  // 702 v30 Egg (Phase I)
+  { T_NORMAL, T_NONE },  // 703 v30 Egg (Phase II)
+  { T_FIRE, T_FLYING },  // 704 v30 Rathalos (Young)
+  { T_ROCK, T_DRAGON },  // 705 v30 Tigrex (Young)
+  { T_DARK, T_FLYING },  // 706 v30 Nargacuga (Young)
+  { T_ELECTRIC, T_DRAGON },  // 707 v30 Zinogre (Young)
+  { T_DARK, T_DRAGON },  // 708 v30 Gore Magala (Young)
+  { T_WATER, T_DRAGON },  // 709 v30 Mizutsune (Young)
+  { T_ELECTRIC, T_FIGHTING },  // 710 v30 Rajang (Young)
+  { T_ELECTRIC, T_POISON },  // 711 v30 Khezu (Young)
+  { T_FIRE, T_FLYING },  // 712 v30 Rathalos
+  { T_FIRE, T_FLYING },  // 713 v30 Azure Rathalos
+  { T_ROCK, T_DRAGON },  // 714 v30 Tigrex
+  { T_ROCK, T_DRAGON },  // 715 v30 Brute Tigrex
+  { T_ELECTRIC, T_DRAGON },  // 716 v30 Zinogre
+  { T_ELECTRIC, T_DRAGON },  // 717 v30 Stygian Zinogre
+  { T_DARK, T_FLYING },  // 718 v30 Nargacuga
+  { T_DARK, T_FLYING },  // 719 v30 Green Nargacuga
+  { T_DARK, T_DRAGON },  // 720 v30 Gore Magala
+  { T_WATER, T_DRAGON },  // 721 v30 Mizutsune
+  { T_ELECTRIC, T_FIGHTING },  // 722 v30 Rajang
+  { T_ELECTRIC, T_POISON },  // 723 v30 Khezu
+  { T_ELECTRIC, T_POISON },  // 724 v30 Red Khezu
+  { T_FIRE, T_FLYING },  // 725 v30 Dreadking Rathalos
+  { T_FIRE, T_FLYING },  // 726 v30 Silver Rathalos
+  { T_ROCK, T_DRAGON },  // 727 v30 Grimclaw Tigrex
+  { T_ROCK, T_DRAGON },  // 728 v30 Molten Tigrex
+  { T_DARK, T_FLYING },  // 729 v30 Silverwind Nargacuga
+  { T_DARK, T_FLYING },  // 730 v30 Lucent Nargacuga
+  { T_ELECTRIC, T_DRAGON },  // 731 v30 Thunderlord Zinogre
+  { T_DRAGON, T_FAIRY },  // 732 v30 Shagaru Magala
+  { T_DARK, T_DRAGON },  // 733 v30 Chaotic Gore Magala
+  { T_WATER, T_DRAGON },  // 734 v30 Apex Mizutsune
+  { T_WATER, T_DRAGON },  // 735 v30 Violet Mizutsune
+  { T_WATER, T_DRAGON },  // 736 v30 Soulseer Mizutsune
+  { T_ELECTRIC, T_FIGHTING },  // 737 v30 Furious Rajang
+  { T_FIRE, T_FLYING },  // 738 v30 Rathalos Greymon
+  { T_ELECTRIC, T_STEEL },  // 739 v30 Zino Garurumon
 };
 static_assert(sizeof(DIGI_TYPE_PROFILE)/sizeof(DIGI_TYPE_PROFILE[0]) == DIGI_SPECIES_COUNT, "Digimon type table mismatch");
 
-// dual=561 single=45
+// dual=687 single=53
