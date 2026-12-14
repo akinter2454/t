@@ -16,3 +16,4 @@ spirte.zip
 /data/digimon/*
 !/data/digimon/types.json
 !/data/digimon/dmx_routes.json
+!/data/digimon/rom_expansion.json
