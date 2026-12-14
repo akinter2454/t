@@ -97,6 +97,7 @@ int main(){
  // active duplicates cannot build a delayed queue. Expiration handles wrap.
  mockNow=100;queueCue(SFX_EAT);queueCue(SFX_TAP);assert(pop().id==SFX_EAT);
  queueCue(SFX_TAP);mockNow=120;queueCue(SFX_HEART);assert(pop().id==SFX_HEART);
+ gActiveEffect=SFX_TAP;queueCue(SFX_TAP);mockNow+=10;queueCue(SFX_TAP);assert(pop().at==mockNow);
  gActiveEffect=SFX_HEART;queueCue(SFX_TAP);queueCue(SFX_HEART);assert(!pending);
  queueCue(SFX_EAT);assert(pop().id==SFX_EAT);gActiveEffect=0xff;
  assert(cueFresh({SFX_TAP,0xfffffff0u},100));assert(!cueFresh({SFX_TAP,100},451));

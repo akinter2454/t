@@ -171,9 +171,12 @@ static void queueCue(uint8_t id) {
     if (xQueuePeek(gQ,&queued,0)==pdTRUE && cueFresh(queued,cue.at) && cuePriority(queued.id)>0) return;
     xQueueOverwrite(gQ, &cue);
   } else if (id == SFX_TAP) {
-    if (gActiveEffect != 0xFF) return;
-    // A tap must never replace a meaningful queued cue.
-    xQueueSendToFront(gQ, &cue, 0);
+    if (gActiveEffect != 0xFF && cuePriority(gActiveEffect) > 0) return;
+    // Keep one latest successor even while a button chirp is playing.
+    // Never overwrite a fresh semantic cue or accumulate stale taps.
+    AudioCue queued;
+    if (xQueuePeek(gQ,&queued,0)==pdTRUE && cueFresh(queued,cue.at) && cuePriority(queued.id)>0) return;
+    xQueueOverwrite(gQ, &cue);
   } else {
     if (id == gActiveEffect && id != AUDIO_SELFTEST_ID) return;
     AudioCue queued;
@@ -202,6 +205,24 @@ static uint16_t hzToGb(uint16_t hz) {
   return (f < 0 || f > 2047) ? 0 : (uint16_t)f;
 }
 
+// A successful I2S write need not consume the entire block. Keep the
+// unwritten suffix until accepted; bound no-progress retries so a failed
+// device cannot hang the worker. PCM is interleaved stereo.
+static bool writePcmBlock(const int16_t *data, size_t frames) {
+  uint8_t *bytes = (uint8_t *)data;
+  const size_t total = frames * 4;
+  size_t sent = 0;
+  uint8_t stalls = 0;
+  while (sent < total && gScreenAwake) {
+    size_t n = i2s.write(bytes + sent, total - sent);
+    if (n > total - sent) return false;
+    if (!n) { if (++stalls >= 3) return false; delay(1); continue; }
+    sent += n;
+    stalls = 0;
+  }
+  return sent == total;
+}
+
 // Raw square-wave output is kept only for the settings self-test. Normal UI
 // feedback uses the original GbSynth effect path again in v3.34 because that
 // path is already proven to retrigger reliably on this hardware.
@@ -228,7 +249,7 @@ static void playRawSquare(uint16_t f, uint16_t ms, uint8_t volume) {
       buf[i * 2] = v;
       buf[i * 2 + 1] = v;
     }
-    i2s.write((uint8_t *)buf, n * 4);
+    if (!writePcmBlock(buf, n)) break;
     done += n;
   }
 }
@@ -277,7 +298,7 @@ static void pump(uint32_t ms, uint8_t volume) {
     size_t n = left > 256 ? 256 : left;
     gSyn.render(mono, n, volume);
     for (size_t i = 0; i < n; i++) { buf[i * 2] = mono[i]; buf[i * 2 + 1] = mono[i]; }
-    i2s.write((uint8_t *)buf, n * 4);
+    if (!writePcmBlock(buf, n)) break;
     left -= n;
   }
 }
@@ -309,7 +330,7 @@ static void playEatReversed(uint8_t volume) {
       buf[i * 2] = v;
       buf[i * 2 + 1] = v;
     }
-    i2s.write((uint8_t *)buf, n * 4);
+    if (!writePcmBlock(buf, n)) break;
   }
 }
 
@@ -490,7 +511,7 @@ static void audioTask(void *) {
     uint32_t step = next - clock;
     if (step > 60) step = 60;                  // stay responsive to an effect
     if (audioLock(120)) {
-      if (!gAmpOn) { digitalWrite(PA, HIGH); delay(6); gAmpOn = true; }
+      if (!gAmpOn) { digitalWrite(PA, HIGH); delay(85); gAmpOn = true; playRawSquare(0, 20, 0); }
       pump(step, mixedVolume(gVol, 6));
       audioUnlock();
       clock += step;
@@ -506,7 +527,10 @@ void audioMusic(uint8_t id) {
   uint8_t next = (id < 3) ? id : MUS_NONE;
   const uint8_t previous=gMusic;
   gMusic=next;
-  if (next==MUS_NONE && previous!=MUS_NONE && gQ) xQueueReset(gQ);
+  if (next==MUS_NONE && previous!=MUS_NONE && gQ) {
+    AudioCue queued;
+    if (xQueuePeek(gQ,&queued,0)==pdTRUE && cuePriority(queued.id)>0) xQueueReset(gQ);
+  }
 }
 
 void audioSetVolume(uint8_t v) {
