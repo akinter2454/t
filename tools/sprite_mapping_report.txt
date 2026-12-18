@@ -1,7 +1,7 @@
 TamaPoke v3.62.5 canonical-form sprite ID/path audit
-catalog_fingerprint=695ab9417f317911
+catalog_fingerprint=8aa88189cbcb18a9
 Rule: internal ID -> NatDex owner -> PMDCollab path first component must agree.
-active_entries=1335
+active_entries=1336
 paldea_tauros_entries=3
 
 PALDEA TAUROS:
@@ -56,7 +56,7 @@ MANAGED 810+ / CANONICAL FORMS / MEGA:
 - id 853 / nat#835 / 멍파치 / 0835
 - id 854 / nat#836 / 펄스멍 / 0836
 - id 855 / nat#837 / 탄동 / 0837
-- id 856 / nat#838 / 탄차곤 / NO-SPRITE
+- id 856 / nat#838 / 탄차곤 / 0838
 - id 857 / nat#839 / 석탄산 / NO-SPRITE
 - id 858 / nat#840 / 과사삭벌레 / 0840
 - id 859 / nat#841 / 애프룡 / 0841

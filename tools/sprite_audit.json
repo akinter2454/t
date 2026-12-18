@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "generated_utc": "2026-12-14T18:36:34Z",
+  "generated_utc": "2026-12-18T14:46:50Z",
   "source": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/tracker.json",
-  "catalog_fingerprint": "695ab9417f317911",
+  "catalog_fingerprint": "8aa88189cbcb18a9",
   "dex_count": 1536,
   "national_dex_max": 1025,
   "entries": [
@@ -10548,17 +10548,17 @@
       "name": "탄차곤",
       "region": 7,
       "kind": "base",
-      "enabled": false,
+      "enabled": true,
       "mega": false,
       "special_evo": null,
       "featured_evo": false,
       "form_name": null,
       "form_key": null,
       "lock_key": null,
-      "pmd_path": null,
-      "local_preview": null,
-      "preview_url": null,
-      "source_url": null
+      "pmd_path": "0838",
+      "local_preview": "previews/p856.png",
+      "preview_url": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite/0838/Idle-Anim.png",
+      "source_url": "https://github.com/PMDCollab/SpriteCollab/tree/master/sprite/0838"
     },
     {
       "id": 857,

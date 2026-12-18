@@ -48,7 +48,7 @@ OK 852 갈가부기 [0834] | 0:Idle:4f@48x48->27x31, 1:Walk:4f@40x40->38x25, 2:W
 OK 853 멍파치 [0835] | 0:Idle:2f@24x32->15x22, 1:Walk:7f@32x48->28x26, 2:Walk:7f@32x48->28x26, 3:Sleep:2f@24x16->22x16, 4:Eat:4f@24x32->15x22, 5:Hurt:2f@48x48->26x27, 6:Attack:15f@64x72->18x44, 7:Pose:5f@24x40->17x28, 8:Hop:10f@24x88->17x50, 9:Nod:3f@32x32->17x21, 10:DeepBreath:9f@24x32->17x24, 11:Sit:3f@24x24->15x22 | shiny: PMDCollab shiny [0835/0000/0001]
 OK 854 펄스멍 [0836] | 0:Idle:14f@48x40->21x28, 1:Walk:4f@32x40->29x25, 2:Walk:4f@32x40->29x25, 3:Sleep:2f@24x24->24x21, 5:Hurt:2f@56x64->25x35, 6:Attack:13f@64x72->22x62, 8:Hop:10f@32x80->16x47 | shiny: PMDCollab shiny [0836/0000/0001]
 OK 855 탄동 [0837] | 0:Idle:5f@24x32->21x20, 1:Walk:8f@32x40->31x20, 2:Walk:8f@32x40->30x20, 3:Sleep:2f@24x24->21x19, 5:Hurt:2f@32x40->23x24, 6:Attack:14f@72x72->29x42, 8:Hop:10f@24x72->21x43 | shiny: same animated normal (no separate shiny behavior sprite)
-SKIP 856 탄차곤: tracker has no behavior sprite
+OK 856 탄차곤 [0838] | 0:Idle:4f@32x40->21x26, 1:Walk:4f@32x40->27x27, 2:Walk:4f@32x40->27x27, 3:Sleep:2f@24x32->24x25, 5:Hurt:2f@40x48->22x27, 6:Attack:10f@64x80->22x48, 8:Hop:10f@32x88->21x49 | shiny: same animated normal (no separate shiny behavior sprite)
 SKIP 857 석탄산: tracker has no behavior sprite
 OK 858 과사삭벌레 [0840] | 0:Idle:6f@24x32->14x23, 1:Walk:5f@24x24->21x18, 2:Walk:5f@24x24->21x18, 3:Sleep:2f@24x24->17x18, 4:Eat:4f@24x32->17x21, 5:Hurt:2f@40x48->25x26, 6:Attack:10f@72x72->15x43, 7:Pose:5f@24x32->14x24, 8:Hop:10f@24x72->14x42, 9:Nod:3f@24x24->14x19, 10:DeepBreath:9f@24x32->15x21, 11:Sit:3f@24x24->14x20 | shiny: PMDCollab shiny [0840/0000/0001]
 OK 859 애프룡 [0841] | 0:Idle:4f@40x48->40x27, 1:Walk:8f@40x56->26x25, 2:Walk:8f@40x56->26x25, 3:Sleep:2f@24x24->17x18, 5:Hurt:2f@48x72->41x36, 6:Attack:11f@72x72->41x49, 8:Hop:10f@40x104->40x53 | shiny: PMDCollab shiny [0841/0000/0001]
@@ -118,7 +118,7 @@ OK 922 장침바루 [0904] | 0:Idle:4f@40x64->40x38, 1:Walk:4f@40x64->28x39, 2:W
 OK 923 러브로스 [0905] | 0:Idle:9f@32x72->26x40, 1:Walk:9f@32x72->28x40, 2:Walk:9f@32x72->28x40, 3:Sleep:8f@32x72->24x40, 5:Hurt:2f@40x72->33x37, 6:Attack:14f@80x104->27x64, 8:Hop:10f@32x112->26x62 | shiny: PMDCollab shiny [0905/0000/0001]
 OK 924 나오하 [0906] | 0:Idle:7f@24x48->17x23, 1:Walk:6f@32x40->25x26, 2:Walk:6f@32x40->25x26, 3:Sleep:2f@24x24->21x19, 4:Eat:4f@24x24->19x19, 5:Hurt:2f@48x56->27x28, 6:Attack:10f@72x80->18x40, 7:Pose:5f@24x40->17x23, 8:Hop:10f@24x80->17x43, 9:Nod:3f@24x32->17x21, 10:DeepBreath:9f@24x24->18x19, 11:Sit:3f@24x32->19x25 | shiny: PMDCollab shiny [0906/0000/0001]
 OK 925 나로테 [0907] | 0:Idle:4f@24x40->19x26, 1:Walk:4f@24x40->20x26, 2:Walk:4f@24x40->19x26, 3:Sleep:2f@24x32->19x25, 5:Hurt:2f@40x56->25x31, 6:Attack:9f@64x80->23x49, 8:Hop:10f@24x88->24x49 | shiny: PMDCollab shiny [0907/0000/0001]
-OK 926 마스카나 [0908] | 0:Idle:9f@40x56->34x33, 1:Walk:4f@40x64->30x35, 2:Walk:4f@40x64->29x35, 3:Sleep:2f@40x40->30x27, 5:Hurt:2f@48x64->29x36, 6:Attack:13f@88x88->34x56, 8:Hop:10f@40x104->34x58 | shiny: PMDCollab shiny [0908/0000/0001]
+OK 926 마스카나 [0908] | 0:Idle:9f@40x56->34x33, 1:Walk:4f@40x64->30x35, 2:Walk:4f@40x64->29x35, 3:Sleep:2f@40x40->30x27, 4:Eat:4f@40x48->30x30, 5:Hurt:2f@48x64->29x36, 6:Attack:13f@88x88->34x56, 7:Pose:3f@40x56->30x32, 8:Hop:10f@40x104->34x58, 9:Nod:3f@40x56->30x31, 10:DeepBreath:9f@40x48->33x30, 11:Sit:3f@40x48->32x31 | shiny: PMDCollab shiny [0908/0000/0001]
 OK 927 뜨아거 [0909] | 0:Idle:4f@24x32->17x21, 1:Walk:4f@24x32->20x23, 2:Walk:4f@24x32->20x23, 3:Sleep:2f@24x24->20x21, 4:Eat:4f@24x32->17x21, 5:Hurt:2f@32x48->25x27, 6:Attack:14f@64x72->18x43, 7:Pose:3f@24x32->18x22, 8:Hop:10f@24x80->17x45, 9:Nod:3f@24x32->17x21, 10:DeepBreath:9f@24x32->18x21, 11:Sit:3f@24x32->17x23 | shiny: PMDCollab shiny [0909/0000/0001]
 OK 928 악뜨거 [0910] | 0:Idle:2f@32x48->24x29, 1:Walk:4f@32x48->29x31, 2:Walk:4f@32x48->29x31, 3:Sleep:2f@32x24->32x20, 5:Hurt:2f@40x56->24x33, 6:Attack:10f@72x80->25x49, 8:Hop:10f@32x88->24x51 | shiny: PMDCollab shiny [0910/0000/0001]
 OK 929 라우드본 [0911] | 0:Idle:14f@48x56->30x36, 1:Walk:4f@48x56->42x32, 2:Walk:4f@48x56->42x32, 3:Sleep:2f@48x24->39x23, 5:Hurt:2f@48x48->33x37, 6:Attack:10f@80x88->30x63, 8:Hop:10f@48x104->29x64 | shiny: PMDCollab shiny [0911/0000/0001]
@@ -574,5 +574,5 @@ OK 1534 자시안 왕의 검 [0888/0001] | 0:Idle:8f@88x72->48x48, 1:Walk:4f@80x
 OK 1535 자마젠타 왕의 방패 [0889/0001] | 0:Idle:8f@56x72->38x49, 1:Walk:4f@56x72->52x44, 2:Walk:4f@56x72->52x44, 3:Sleep:2f@64x32->62x31, 5:Hurt:2f@64x88->37x50, 6:Attack:13f@96x112->54x73, 8:Hop:10f@56x120->37x69 | shiny: PMDCollab shiny [0889/0001/0001]
 OK 1536 춤추새 Sensu [0741/0003] | 0:Idle:9f@48x48->43x31, 1:Walk:4f@40x48->30x31, 2:Walk:4f@40x48->30x31, 3:Sleep:2f@32x40->26x27, 5:Hurt:2f@40x72->39x32, 6:Attack:14f@88x80->49x61, 8:Hop:10f@48x104->41x52 | shiny: PMDCollab shiny [0741/0003/0001]
 
-PACKED ADDED ENTRIES: 545
-DISABLED/MISSING: 26
+PACKED ADDED ENTRIES: 546
+DISABLED/MISSING: 25

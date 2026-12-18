@@ -2,14 +2,14 @@ TamaPoke v3.89 current PMDCollab catalog sync - canonical forms + regional evolu
 Source: https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/tracker.json
 National Dex detected: 1..1025
 TamaPoke DEX_COUNT: 1536
-Added/managed entries with real current sprite: 545
+Added/managed entries with real current sprite: 546
 Form entries with real current sprite: 355
 Approved Mega entries with real current sprite: 37/37
 Approved special evolution entries with real current sprite: 5/5
 Excluded non-approved battle-gimmick forms: 11
 Retired presentation-only form IDs: 0
 User-disabled reserved National Dex: 1020,1021
-Current new/base locked entries without sprite: 24
+Current new/base locked entries without sprite: 23
 
 APPROVED MEGA EVOLUTIONS:
 - id 1200 nat#6 m.리자몽X Lv.70 (0006/0001)
@@ -77,7 +77,6 @@ USER-DISABLED / RESERVED IDS:
 - id 1039 nat#1021 날뛰는우레 (reserved; not hatchable/encounterable/packed)
 
 NO CURRENT SPRITE / DISABLED:
-- id 856 nat#838 탄차곤
 - id 857 nat#839 석탄산
 - id 884 nat#866 마임꽁꽁
 - id 888 nat#870 대여르
