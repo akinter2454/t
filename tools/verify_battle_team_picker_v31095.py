@@ -38,8 +38,8 @@ assert 'pickDefault(cap);' in op and 'pickSourceTab = 0' in op
 assert 'squadMask = 0;' in fn('void pickDefault(uint8_t cap) {')
 retry=fn('static void btlRetryCurrent() {')
 assert 'openLocalBattlePicker(PICK_WILD, 3)' in retry
-assert 'openLocalBattlePicker(PICK_BOSS, 3)' in retry
-assert 'openLocalBattlePicker(PICK_TOWER, TRAINER_TEAM_MAX)' in retry
+assert 'startBossBattle();if(!battleOpen)openLocalBattlePicker(PICK_BOSS,3)' in retry
+assert 'startTowerBattle();if(!battleOpen)openLocalBattlePicker(PICK_TOWER,3)' in retry
 assert 'pickDefault(squadCapForRegion' in retry
 
 # User-facing local battle modes all enter the same picker.

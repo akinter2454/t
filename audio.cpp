@@ -91,12 +91,13 @@ struct Note { uint16_t f, ms; };
 
 static const Note N_TAP[]    = {{784, 58}, {0, 10}, {1047, 72}};  // v3.34: repeatable virtual-pet chirp on the original synth path
 // Feeding reuses the play sound, but its audible PCM is reversed.
-static constexpr Note N_PLAY[]   = {{784, 45}, {988, 60}};
+static constexpr Note N_EAT_SOURCE[] = {{784, 45}, {988, 60}}; // v3.113.7 food input, kept at its original gain
+static const Note N_PLAY[]   = {{784, 45}, {988, 60}};
 static const Note N_HEART[]  = {{1047, 55}, {1319, 90}};
 static const Note N_HATCH[]  = {{523, 80}, {659, 80}, {784, 110}, {1047, 170}};
 static const Note N_EVOLVE[] = {{523, 80}, {659, 80}, {784, 80}, {1047, 90}, {1319, 230}};
 static const Note N_MEDAL[]  = {{784, 70}, {0, 25}, {784, 70}, {0, 25}, {1047, 200}};
-static const Note N_DENY[]   = {{440, 65}, {0, 45}, {330, 105}};
+static const Note N_DENY[]   = {{300, 110}, {200, 170}}; // uploaded v3.110.4
 static const Note N_BYE[]    = {{784, 150}, {659, 150}, {523, 280}};
 static const Note N_LEVEL[]  = {{784, 70}, {1047, 130}};
 
@@ -114,17 +115,15 @@ static const Note N_VICTORY[] = { {784, 120}, {784, 120}, {784, 120}, {1047, 320
                                   {880, 140}, {1047, 420} };
 static const Note N_CRIT[]     = { {1568, 35}, {1976, 45}, {2637, 95} };
 static const Note N_DISCOVER[] = { {659, 65}, {784, 65}, {1047, 90}, {1319, 180} };
-static const Note N_DEFEAT[] = {{440, 100}, {0, 80}, {330, 200}, {262, 140}};
-static const Note N_TRAIN_DONE[] = {{784, 55}, {1047, 95}};
-static const Note N_TRAIN_MISS[] = {{392, 75}, {0, 75}, {294, 150}};
 static const Note N_JOGRESS[]  = { {330, 70}, {494, 70}, {659, 80}, {988, 100}, {1319, 240} };
 
 static const SfxDef SFX[SFX_COUNT] = {
-  {N_TAP, 3, 10}, {N_PLAY, 2, 7}, {N_PLAY, 2, 7}, {N_HEART, 2, 7}, {N_HATCH, 4, 9},
-  {N_EVOLVE, 5, 9}, {N_MEDAL, 5, 8}, {N_DENY, 3, 6}, {N_BYE, 3, 7}, {N_LEVEL, 2, 7},
+  {N_TAP, 3, 10}, {N_EAT_SOURCE, 2, 7}, {N_PLAY, 2, 7}, {N_HEART, 2, 7}, {N_HATCH, 4, 9},
+  {N_EVOLVE, 5, 9}, {N_MEDAL, 5, 8}, {N_DENY, 2, 6}, {N_BYE, 3, 7}, {N_LEVEL, 2, 7},
   {N_HIT, 2, 6}, {N_BEAM, 3, 7}, {N_STATUS, 3, 6}, {N_SUPER, 3, 8}, {N_FAINT, 4, 7},
   {N_VICTORY, 6, 9}, {N_CRIT, 3, 8}, {N_DISCOVER, 4, 8}, {N_JOGRESS, 5, 9},
-  {N_DEFEAT, 4, 8}, {N_TRAIN_DONE, 2, 8}, {N_TRAIN_MISS, 3, 7},
+  // Later IDs reuse the actual legacy cues, not new melodies.
+  {N_DENY, 2, 6}, {N_LEVEL, 2, 7}, {N_DENY, 2, 6},
 };
 
 // A loop, not a one-shot: the task walks it and starts over.
@@ -208,8 +207,12 @@ static uint16_t hzToGb(uint16_t hz) {
 // A successful I2S write need not consume the entire block. Keep the
 // unwritten suffix until accepted; bound no-progress retries so a failed
 // device cannot hang the worker. PCM is interleaved stereo.
+static void mixMusicBlock(const int16_t *data, int16_t *out, size_t frames);
+static int16_t mixedPcm[256 * 2];
 static bool writePcmBlock(const int16_t *data, size_t frames) {
-  uint8_t *bytes = (uint8_t *)data;
+  if (frames > 256) return false;
+  mixMusicBlock(data, mixedPcm, frames);
+  uint8_t *bytes = reinterpret_cast<uint8_t *>(mixedPcm);
   const size_t total = frames * 4;
   size_t sent = 0;
   uint8_t stalls = 0;
@@ -229,22 +232,23 @@ static bool writePcmBlock(const int16_t *data, size_t frames) {
 static void playRawSquare(uint16_t f, uint16_t ms, uint8_t volume) {
   int total = SAMPLE_RATE * ms / 1000;
   if (total <= 0) return;
-  const uint32_t step = (uint32_t)(((uint64_t)f << 32) / SAMPLE_RATE);
+  int half = f ? SAMPLE_RATE / (2 * (int)f) : 0;
+  if (f && half < 1) half = 1;
   const int16_t amp = (int16_t)(850 * (volume > 10 ? 10 : volume));  // max 8500
-  uint32_t phase = 0;
-  int done = 0;
+  int phase = 0, done = 0;
+  bool high = true;
   while (done < total) {
     if (!gScreenAwake || ((gActiveEffect==SFX_TAP || gActiveEffect==AUDIO_TRAIN_TAP_ID) && (!gBtnOn || !gBtnVol))) break;
     int n = total - done; if (n > 256) n = 256;
     for (int i = 0; i < n; i++) {
       int16_t v = 0;
       if (f && volume) {
-        v = (phase & 0x80000000u) ? -amp : amp;
+        v = high ? amp : -amp;
         int idx = done + i;
         // Short ramps avoid a loud click when PA wakes up.
         if (idx < 24) v = (int16_t)(v * idx / 24);
         else if (idx > total - 40) v = (int16_t)(v * ((total - idx) > 0 ? (total - idx) : 0) / 40);
-        phase += step;
+        if (++phase >= half) { phase = 0; high = !high; }
       }
       buf[i * 2] = v;
       buf[i * 2 + 1] = v;
@@ -257,10 +261,10 @@ static void playRawSquare(uint16_t f, uint16_t ms, uint8_t volume) {
 static void playUiChirpDirect(uint8_t volume) {
   // v3.38: use frequencies/durations close to the known-good speaker self-test.
   // The previous 52/60 ms chirp could finish while the tiny PA was still waking.
-  playRawSquare(720, 42, volume);
-  playRawSquare(0, 8, volume);
-  playRawSquare(1020, 52, volume);
-  playRawSquare(0, 8, volume);
+  playRawSquare(700, 82, volume);
+  playRawSquare(0, 12, volume);
+  playRawSquare(940, 92, volume);
+  playRawSquare(0, 14, volume);
 }
 
 static void playAudioSelfTest() {
@@ -296,7 +300,7 @@ static void pump(uint32_t ms, uint8_t volume) {
   while (left) {
     if (!gScreenAwake || (volume && !effectCanContinue())) break;
     size_t n = left > 256 ? 256 : left;
-    gSyn.render(mono, n, volume);
+    gSyn.render(mono, n, volume, gActiveEffect == SFX_EAT ? 100 : 150);
     for (size_t i = 0; i < n; i++) { buf[i * 2] = mono[i]; buf[i * 2 + 1] = mono[i]; }
     if (!writePcmBlock(buf, n)) break;
     left -= n;
@@ -306,12 +310,12 @@ static void pump(uint32_t ms, uint8_t volume) {
 // Reverse the actual play PCM, not just the note order. Keep the common
 // 24 ms silent tail outside the reversal, and use the same volume and synth.
 // Static scratch avoids allocating memory or growing the audio task stack.
-static constexpr size_t EAT_PCM_SAMPLES = (N_PLAY[0].ms + N_PLAY[1].ms) * GB_RATE / 1000;
-static_assert(sizeof(N_PLAY)/sizeof(N_PLAY[0]) == 2, "Update feeding PCM size if play notes change");
+static constexpr size_t EAT_PCM_SAMPLES = (N_EAT_SOURCE[0].ms + N_EAT_SOURCE[1].ms) * GB_RATE / 1000;
+static_assert(sizeof(N_EAT_SOURCE)/sizeof(N_EAT_SOURCE[0]) == 2, "Update feeding PCM size if play notes change");
 static int16_t eatPcm[EAT_PCM_SAMPLES];
 static void playEatReversed(uint8_t volume) {
   size_t used = 0;
-  const SfxDef &d = SFX[SFX_PLAY];
+  const SfxDef &d = SFX[SFX_EAT];
   gSyn.allOff();
   for (uint8_t i = 0; i < d.len; ++i) {
     if (!effectCanContinue()) return;
@@ -320,7 +324,7 @@ static void playEatReversed(uint8_t volume) {
     if (count > EAT_PCM_SAMPLES - used) return;
     if (f) gSyn.note(0, f, 1, 14, -1, 4, d.n[i].ms);
     else gSyn.silence(0);
-    gSyn.render(eatPcm + used, count, volume);
+    gSyn.render(eatPcm + used, count, volume, 100);
     used += count;
   }
   while (used && effectCanContinue()) {
@@ -343,6 +347,61 @@ static uint32_t musicNoteMs(uint16_t ms, uint8_t music, uint8_t &remainder) {
   return scaled/11u;
 }
 
+// Independent music voice; only music-only PCM blocks advance its clock.
+// Keep the v3.113.7 battle waveform and tempo, but avoid stacking sounds.
+// Render once before a partial I2S write, never advance again on its retry.
+static GbSynth musicSyn;
+static uint8_t musicPlaying = MUS_NONE;
+static uint16_t musicIndex[2] = {0,0};
+static uint32_t musicLeft[2] = {0,0};
+static uint8_t musicRem[2] = {5,5};
+static int16_t musicMono[256];
+static void resetMusicMixer(uint8_t mode) {
+  musicSyn.allOff(); musicPlaying=mode;
+  for (uint8_t c=0;c<2;++c) { musicIndex[c]=0; musicLeft[c]=0; musicRem[c]=5; }
+}
+static void mixMusicBlock(const int16_t *data, int16_t *out, size_t frames) {
+  const uint8_t mode=(gReady && gOn && gVol && gScreenAwake && gActiveEffect!=AUDIO_SELFTEST_ID)?gMusic:MUS_NONE;
+  if(mode!=musicPlaying) resetMusicMixer(mode);
+  if(mode==MUS_NONE || gActiveEffect!=0xFF) { memcpy(out,data,frames*4); return; }
+  size_t pos=0;
+  const MusicTrack &t=MUSIC_TBL[mode==MUS_VICTORY?3:0];
+  // Uploaded sound route: exclusive SFX. Music resumes at the same sample.
+  const uint8_t vol=mixedVolume(gVol,mode==MUS_BATTLE?6:8);
+  while(pos<frames) {
+    for(uint8_t c=0;c<2;++c) if(!musicLeft[c]) {
+      const uint16_t len=c?t.n2:t.n1;
+      if(musicIndex[c]>=len) {
+        if(mode==MUS_VICTORY){musicSyn.silence(c);continue;}
+        musicIndex[c]=0;
+      }
+      const MusicNote &n=(c?t.ch2:t.ch1)[musicIndex[c]++];
+      uint32_t ms=musicNoteMs(n.ms,mode,musicRem[c]);
+      if(!ms)ms=1;
+      musicLeft[c]=ms*(GB_RATE/1000);
+      if(n.freq)musicSyn.note(c,n.freq,n.duty,n.vol,n.envDir,n.envPeriod,ms);
+      else musicSyn.silence(c);
+    }
+    if(mode==MUS_VICTORY && !musicLeft[0] && !musicLeft[1]){
+      // Do not overwrite a newer command issued from the game loop.
+      if(gMusic==MUS_VICTORY)gMusic=MUS_NONE;
+      resetMusicMixer(MUS_NONE);
+      memcpy(out+pos*2,data+pos*2,(frames-pos)*4);return;
+    }
+    size_t n=frames-pos;
+    for(uint8_t c=0;c<2;++c)if(musicLeft[c] && musicLeft[c]<n)n=musicLeft[c];
+    musicSyn.render(musicMono,n,vol,mode==MUS_BATTLE?100:150);
+    for(size_t i=0;i<n;++i){
+      // Music-only block: the effect buffer is silent.
+      int32_t v=(int32_t)data[(pos+i)*2]+musicMono[i];
+      if(v>32767)v=32767;else if(v< -32768)v=-32768;
+      out[(pos+i)*2]=out[(pos+i)*2+1]=(int16_t)v;
+    }
+    for(uint8_t c=0;c<2;++c)if(musicLeft[c])musicLeft[c]-=n;
+    pos+=n;
+  }
+}
+
 static bool audioLock(uint32_t waitMs = 250) {
   return gAudioMutex && xSemaphoreTake(gAudioMutex, pdMS_TO_TICKS(waitMs)) == pdTRUE;
 }
@@ -352,11 +411,6 @@ static void audioUnlock() {
 
 static void audioTask(void *) {
   AudioCue cue;
-  // where each music channel has got to, and when its current note ends
-  uint16_t mi1 = 0, mi2 = 0;
-  uint32_t at1 = 0, at2 = 0, clock = 0;
-  uint8_t playing = MUS_NONE;
-  uint8_t rem1=5, rem2=5; // nearest-ms cumulative rounding
 
   for (;;) {
     // Game audio and the little handheld button beep are independent. Turning
@@ -387,17 +441,16 @@ static void audioTask(void *) {
       // off. It verifies I2S -> ES8311 -> PA -> speaker as one path.
       if (id == AUDIO_SELFTEST_ID) {
         if (gReady && audioLock(500)) {
+          gActiveEffect=id;
           if (!gAmpOn) {
             digitalWrite(PA, HIGH);
             delay(85);
             gAmpOn = true;
             playRawSquare(0, 20, 8);
           }
-          gActiveEffect=id;
           gSyn.allOff();
           playAudioSelfTest();
           gSyn.allOff();
-          at1=at2=clock;
           gActiveEffect=0xFF;
           gAmpHoldUntil = millis() + 900;
           audioUnlock();
@@ -411,7 +464,7 @@ static void audioTask(void *) {
       uint8_t effectVol = isButton ? gBtnVol : (id < SFX_COUNT ? mixedVolume(gVol, SFX[id].mix) : 0);
       if (allowed && effectVol && audioLock(500)) {
         gActiveEffect=id;
-        // Stop BOTH music channels and the noise voice before every effect.
+        // Reset the effect synth only; musicSyn is independent.
         gSyn.allOff();
         if (!gAmpOn) {
           digitalWrite(PA, HIGH);
@@ -425,8 +478,7 @@ static void audioTask(void *) {
 
         if (isButton) {
           gSyn.allOff();
-          if (isTrainingTap) playRawSquare(940, 42, effectVol);
-          else playUiChirpDirect(effectVol);
+          playUiChirpDirect(effectVol); // training and normal UI share the uploaded chirp
           gAmpHoldUntil = millis() + 1200;
         } else {
           if (id == SFX_EAT) {
@@ -449,8 +501,7 @@ static void audioTask(void *) {
           gAmpHoldUntil = millis() + 900;
         }
         gSyn.allOff();
-        if (gScreenAwake) pump(24, 0); // drain a short silent tail to I2S
-        at1=at2=clock; // restart next melody notes, never continue stale envelopes
+        if (gScreenAwake && id==SFX_EAT) pump(24, 0); // preserve the current food silent tail
         gActiveEffect=0xFF;
         if (!gScreenAwake) { digitalWrite(PA, LOW); gAmpOn=false; gAmpHoldUntil=0; }
         audioUnlock();
@@ -465,7 +516,7 @@ static void audioTask(void *) {
       // gMusic changed to NONE but the synth voice could keep sounding until
       // its current note/envelope naturally expired, which made boss BGM appear
       // to leak into the boss menu.
-      if (playing != MUS_NONE) gSyn.allOff();
+      if (musicPlaying != MUS_NONE) resetMusicMixer(MUS_NONE);
       if (gSyn.busy()) gSyn.allOff();
       // Do not shut the PA down immediately after a UI click. Keeping it warm
       // briefly is what makes rapid consecutive presses audible on this board.
@@ -476,50 +527,15 @@ static void audioTask(void *) {
         }
         audioUnlock();
       }
-      playing = MUS_NONE; mi1 = mi2 = 0; at1 = at2 = clock = 0; rem1=rem2=5;
       continue;
     }
 
-    if (m != playing) { playing = m; mi1 = mi2 = 0; at1 = at2 = clock = 0; rem1=rem2=5; }
-
-    // 0 = the gym leader battle, 3 = the victory fanfare. Winning used to play
-    // index 2, which is the WILD BATTLE theme -- so a win sounded like the fight
-    // had started again.
-    const MusicTrack &t = MUSIC_TBL[(m == MUS_VICTORY) ? 3 : 0];
-    // start whichever channel is due
-    if (clock >= at1) {
-      if (mi1 >= t.n1) {                       // loop, or stop a one-shot
-        if (m == MUS_VICTORY) { gMusic = MUS_NONE; continue; }
-        mi1 = 0; at1 = clock;
-      }
-      const MusicNote &n = t.ch1[mi1++];
-      const uint32_t duration = musicNoteMs(n.ms,m,rem1);
-      if (n.freq) gSyn.note(0, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, duration);
-      else gSyn.silence(0);
-      at1 = clock + duration;
-    }
-    if (clock >= at2) {
-      if (mi2 >= t.n2) { mi2 = 0; at2 = clock; }
-      const MusicNote &n = t.ch2[mi2++];
-      const uint32_t duration = musicNoteMs(n.ms,m,rem2);
-      if (n.freq) gSyn.note(1, n.freq, n.duty, n.vol, n.envDir, n.envPeriod, duration);
-      else gSyn.silence(1);
-      at2 = clock + duration;
-    }
-    uint32_t next = (at1 < at2) ? at1 : at2;
-    if (next <= clock) next = clock + 5;
-    uint32_t step = next - clock;
-    if (step > 60) step = 60;                  // stay responsive to an effect
     if (audioLock(120)) {
-      if (!gAmpOn) { digitalWrite(PA, HIGH); delay(85); gAmpOn = true; playRawSquare(0, 20, 0); }
-      pump(step, mixedVolume(gVol, 6));
+      if (!gAmpOn) { digitalWrite(PA,HIGH); delay(85); gAmpOn=true; }
+      // A 16ms silent block is filled by the separate music engine.
+      pump(16,0);
       audioUnlock();
-      clock += step;
-    } else {
-      // A direct UI chirp owns the I2S bus briefly. Do not advance the music
-      // clock until audio was actually rendered; this avoids skipped notes.
-      delay(1);
-    }
+    } else delay(1);
   }
 }
 
@@ -670,6 +686,7 @@ void audioUiPress() {
   // Rare fallback when the worker task could not be created at boot. Keep the
   // old direct path so button feedback is still available on a degraded boot.
   if (!gAudioMutex || !audioLock(350)) return;
+  gActiveEffect=SFX_TAP;
   gSyn.allOff();
   if (!gAmpOn) {
     digitalWrite(PA, HIGH);
@@ -678,6 +695,7 @@ void audioUiPress() {
     playRawSquare(0, 24, gBtnVol);
   }
   playUiChirpDirect(gBtnVol);
+  gActiveEffect=0xFF;
   gAmpHoldUntil = millis() + 1800;
   audioUnlock();
 }
@@ -685,6 +703,10 @@ void audioUiPress() {
 void audioSetTrainingActive(bool active) { gTrainingActive = active; }
 
 void audioTrainingPress() {
+  const bool semantic = gUiTapResolving && gUiActionSound;
+  gUiTapResolving = false;
+  gUiActionSound = false;
+  if (semantic) return;
   if (!gReady || !gScreenAwake || !gQ || !gBtnOn || !gBtnVol) return;
   queueCue(AUDIO_TRAIN_TAP_ID);
 }
@@ -705,8 +727,10 @@ bool audioSelfTest() {
   if (!gReady) return false;
   if (!gQ) {
     if (!audioLock(500)) return false;
+    gActiveEffect=AUDIO_SELFTEST_ID;
     if (!gAmpOn) { digitalWrite(PA, HIGH); delay(90); gAmpOn = true; playRawSquare(0, 24, 8); }
     playAudioSelfTest();
+    gActiveEffect=0xFF;
     gAmpHoldUntil = millis() + 1200;
     audioUnlock();
     return true;

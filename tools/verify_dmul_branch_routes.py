@@ -46,7 +46,9 @@ for token in ['target("Examon")','target("Armagemon")','target("GraceNovamon")',
               'target("Imperialdramon Dragon Mode")','target("Imperialdramon Fighter Mode")','target("Imperialdramon Paladin Mode")','target("Imperialdramon OmegaX")']:
     assert token in cpp,token
 assert 'DMUL Imperial' in cpp
-assert 'menuSlot + 1 >= DIGI_DEVICE_SLOT_COUNT' in ino
+assert 'eggChooseOpen=true;rpickPage=0;' in ino
+assert 'GAL_REGIONS+DIGI_DEVICE_SLOT_COUNT' in ino
+assert 'digimonVersionFromSlot(digimonMenuSlot(r-GAL_REGIONS))' in ino
 # Coronamon line uses normal stage power seeds, not special-form 225 power.
 for name,power in [('Coronamon',32),('Firamon',52),('Flaremon',100),('Apollomon',180)]:
     assert re.search(r'D\("'+re.escape(name)+r'",21,\d+,'+str(power)+r',',cpp),name

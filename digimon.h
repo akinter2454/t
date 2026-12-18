@@ -99,6 +99,9 @@ uint16_t digimonJogressTarget(uint16_t index, uint8_t level, uint8_t atkRuns,
 // Several training styles may intentionally share a target when a canon-like
 // family has fewer than four sensible next-stage branches.
 uint8_t digimonEvolutionBranches(uint16_t index, uint16_t out[4]);
+struct DigiGoalEdge {uint16_t target;uint8_t level;uint8_t train[4];bool jogress;bool history;};
+// Reachable candidate routes, including special and partner-gated evolution.
+uint8_t digimonGoalEdges(uint16_t index,DigiGoalEdge *out,uint8_t cap);
 uint8_t digimonEvolutionLevel(uint16_t index);
 uint8_t digimonDmxBranchCount(uint16_t index);
 uint8_t digimonDmxDexNumber(uint16_t index);

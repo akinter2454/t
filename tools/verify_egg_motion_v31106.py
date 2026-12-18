@@ -6,7 +6,7 @@ s=(ROOT/'TamaPoke.ino').read_text(encoding='utf-8')
 h=(ROOT/'egg_themes.h').read_text(encoding='utf-8')
 assert (ROOT/'TamaPoke.ino').read_bytes()==(ROOT/'firmware_source/TamaPoke.ino').read_bytes()
 assert (ROOT/'.github/workflows/main.yml').read_bytes()==(ROOT/'GITHUB_WORKFLOW_COPY.txt').read_bytes()
-for token in ['#include "egg_themes.h"','eggMotionFrame(cracks, eggNow','eggThemeForSource(pet.eggSource, REGION_COUNT, REGION_ALL)','eggThemeSprite(uiEggThemeLast, compressed ? 7 : 3)','eggThemeSprite(uiEggThemeLast, 4)','eggMotionFrame(digiPet.eggTaps','uiEggTapAt = millis();\n    uiEggTapValid = true;\n    pet.eggTap();']:
+for token in ['#include "egg_themes.h"','eggMotionFrame(cracks, eggNow','eggThemeForSource(pet.eggSource, REGION_COUNT, REGION_ALL)','eggThemeSprite(uiEggThemeLast, compressed ? 7 : 3)','eggThemeSprite(uiEggThemeLast, 4)','uiEggTapAt = millis();\n    uiEggTapValid = true;\n    pet.eggTap();']:
  assert token in s,token
 assert '#define SAVE_VERSION 2' in (ROOT/'save.h').read_text()
 raw=h.split('EGG_THEME_PX[29][8][EGG_ART_BYTES] = {')[1].split('};')[0]
@@ -14,7 +14,7 @@ pix=bytes(int(x,16) for x in re.findall(r'0x([0-9a-fA-F]{2})',raw))
 assert len(pix)==29*8*800
 assert all(any(pix[i:i+800]) for i in range(0,len(pix),800))
 colors=re.findall(r'0x[0-9a-fA-F]{4}',h.split('EGG_THEME_PAL[29][16] = {')[1].split('};')[0]);assert len(colors)==29*16
-assert all(x in s for x in ["drawEggArt(&eggFrame", "drawEggArt(&hatchFrame", "drawEggArt(&shellFrame", "drawEggArt(&frame, CX - 60", "drawEggArt(&preview"] )
+assert all(x in s for x in ["drawEggArt(&eggFrame", "drawEggArt(&hatchFrame", "drawEggArt(&shellFrame"] )
 unique=set()
 def bounds(p):
  vals=[(p[i//2]>>4 if i%2 else p[i//2]&15) for i in range(1600)]

@@ -8,7 +8,7 @@ assert '찾는 포켓몬: %s  %u/6' in s
 assert '찾는 포켓몬: N.%03d  %u/6' in s
 assert 'pet.huntTargetDex() == dex' in s
 assert 'uiDrawCenteredFit("찾는 중"' in s
-assert 'gfx->fillRoundRect(62, 392, 342, 30, 9, UI_BAR_WARN)' in s
-assert 'uiDrawCenteredFit(huntFoot, CX, 400, 326, 2, 1)' in s
+assert 'gfx->fillRoundRect(96,352,274,15,6,UI_BAR_WARN)' in s
+assert 'uiDrawCenteredFit(huntFoot,CX,354,258,1,1)' in s
 assert 'pet.huntMisses()' in s
 print('Pokedex hunt target UI OK: high-contrast target badge + readable footer')

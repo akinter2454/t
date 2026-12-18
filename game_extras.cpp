@@ -388,7 +388,7 @@ bool GameExtras::consumeTm(uint8_t type) {
   --_tms[type]; convertLegacyRewards(); save(); return true;
 }
 
-bool GameExtras::useItem(uint8_t id, Pet &pet, uint8_t option) {
+bool GameExtras::applyItem(uint8_t id, Pet &pet, uint8_t option) {
   if (id >= XITEM_COUNT || !_items[id] || pet.isEgg() || pet.ceremony != CER_NONE) return false;
   bool used = false;
   switch (id) {
@@ -489,10 +489,29 @@ bool GameExtras::useItem(uint8_t id, Pet &pet, uint8_t option) {
   }
   if (!used) return false;
   _items[id]--;
+  return true;
+}
+
+bool GameExtras::useItem(uint8_t id, Pet &pet, uint8_t option){return useItems(id,pet,option,1)!=0;}
+uint8_t GameExtras::useItems(uint8_t id,Pet &pet,uint8_t option,uint8_t limit){
+  if(id==XITEM_EXP)return useExperienceCandy(pet,limit);
+  uint8_t count=0;while(count<limit&&applyItem(id,pet,option))++count;
+  if(count){convertLegacyRewards();pet.saveNow();save();}return count;
+}
+
+uint8_t GameExtras::useExperienceCandy(Pet &pet, uint8_t limit) {
+  if (pet.isEgg() || pet.frozen || pet.ceremony != CER_NONE || pet.level() >= MAX_LEVEL) return 0;
+  uint8_t count = min<uint8_t>(limit, _items[XITEM_EXP]);
+  count = min<uint8_t>(count, MAX_LEVEL - pet.level());
+  if (!count) return 0;
+  if (pet.levelMinutes == LEVEL_MINUTES_UNSET) pet.levelMinutes = pet.levelClockMinutes();
+  GrowthClock::advance(pet.levelMinutes, pet.sleepLevelRemainder, (uint32_t)GROWTH_AWAKE_MINUTES_PER_LEVEL * count, false);
+  pet.checkLearnGates();
+  _items[XITEM_EXP] -= count;
   convertLegacyRewards();
   pet.saveNow();
   save();
-  return true;
+  return count;
 }
 
 bool GameExtras::consumeShinyBoostForEgg() {
@@ -738,6 +757,7 @@ void GameExtras::rollEvent(Pet &pet) {
 
 void GameExtras::update(Pet &pet, bool allowEvent) {
   updateExploration(pet);
+  if (allowEvent && _exploreReady) claimExploration(pet);
   if (!allowEvent || _eventId || pet.isEgg() || pet.sleeping || pet.frozen || pet.ceremony!=CER_NONE) return;
   const uint32_t day=dayFor(pet);
   if (day>_eventDay) { _eventDay=day; _eventCount=0; }

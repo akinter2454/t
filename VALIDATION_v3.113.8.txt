@@ -1,0 +1,95 @@
+PASS: PCM partial writes, mute independence, screen gate, semantic click suppression, exclusive unadvanced BGM/resume
+PASS: 22 audio IDs, 10 volume levels, button/training, music PCM
+PASS: 19 audio IDs, 10 volume levels, button/training, music PCM
+PASS: 22 audio IDs, 10 volume levels, button/training, music PCM
+PASS: 260 byte-for-byte comparison(s) with original source; 260 deterministic PCM hashes verified
+
+--- host compile ---
+
+--- host run and reload ---
+boot frames=2 screen=1 egg=1 starter=1
+DGI actual loader 2010/2010 frames
+PASS: all 7 egg categories, 26 non-overlapping devices, 740 Digimon IDs mapped to exact groups
+PASS: 140 region/device + filter combinations against independent catalog scan
+PASS: actual storage menu high-index and favorite, bulk care/items, 1553 evolution edges (42 Jogress, 45 history), wild scope and battle retry
+PASS: real touch routes, captures, hatch, growth, feed; frames=3044 audio=26880 bytes
+boot frames=2 screen=21 egg=0 starter=0
+reload dex=2702 level=2 weight=2
+
+--- regression tests (final home check below) ---
+===verify_audio_v31138
+PASS: PCM partial writes, mute independence, screen gate, semantic click suppression, exclusive unadvanced BGM/resume
+PASS: 22 audio IDs, 10 volume levels, button/training, music PCM
+PASS: 0 byte-for-byte comparison(s) with original source; 260 deterministic PCM hashes verified
+===verify_training_touch_v31124
+PASS: all four press-down paths, held finger/release isolation, immediate result exit, timed reward once, deadline and held-over-deadline cases
+===verify_home_motion_audio_v31108
+/tmp/tmpkf7hsvb7/check.cpp:192:13: warning: ‘void xQueueSendToFront(int, const void*, int)’ defined but not used [-Wunused-function]
+  192 | static void xQueueSendToFront(int, const void *p,int){if(!pending){memcpy(payload,p,8);pending=true;}}
+      |             ^~~~~~~~~~~~~~~~~
+/tmp/tmpkf7hsvb7/check.cpp:51:13: warning: ‘void homeFallbackMotion(uint32_t, bool)’ defined but not used [-Wunused-function]
+   51 | static void homeFallbackMotion(uint32_t now, bool mobile) {
+      |             ^~~~~~~~~~~~~~~~~~
+PASS: 120px egg / HUD clearance, elapsed-time walks, mirrored PMD renderer, one-slot audio policy, quiet passive events, touch text
+===verify_feeding_v311210
+PASS: 909 berry/weight combinations, inactive states, 5 touch routes, full round-panel bounds and expiry
+===verify_finish_polish_v31080
+PASS: FW 3.108.0+
+PASS: SAVE_VERSION remains 2
+PASS: C565 declared before use
+PASS: shared UI chrome uiGamePageBase
+PASS: shared UI chrome uiGameCard
+PASS: shared UI chrome uiGameButton
+PASS: shared UI chrome uiGameBackHint
+PASS: battle hub uses shared chrome
+PASS: wild encounter uses shared chrome
+PASS: party/box detail uses shared chrome
+PASS: collection page uses shared cards
+PASS: expedition and its region selector use shared chrome
+PASS: boss/tower use shared chrome
+PASS: exploration reward is integrated and rival uses shared chrome
+PASS: bag uses shared chrome
+PASS: wild reveal timing state
+PASS: wild reveal silhouette and scan
+PASS: wild reveal hides identity
+PASS: wild battle disabled during reveal
+PASS: wild repeated frame uses partial present
+PASS: evolution result transient state
+PASS: evolution result armed on falling edge
+PASS: evolution result card exists
+PASS: evolution result tap dismiss
+PASS: evolution result forces safe home present
+PASS: SFX definitions have per-effect mix
+PASS: mixedVolume helper exists
+PASS: music exclusive below legacy SFX, battle gain retained
+PASS: UI press is async queue-first
+PASS: touch gesture handler remains
+PASS: training press-down fast paths remain
+PASS: animated scheduler includes wild reveal
+PASS: animated scheduler includes evolution
+PASS: root and firmware mirror exact
+PASS: workflow runs v3.108 verifier
+PASS: installer marker 3.108+
+
+36/36 checks passed
+===verify_training_rewards
+Training reward regression OK: compact IV berries, 5 guaranteed, 30% total x9, 30% current-Shiny berry
+===verify_integration_v31135
+PASS: production Party legacy/raw migration and 48-slot recovery; PartyMon=32 bytes
+PASS: 2048-slot SD migration, full capacity, high indices, favorite, swap, write failure, damaged latest snapshot recovery, missing SD write protection
+PASS: 5280 parked care/offline stat and fractional growth comparisons
+PASS: actual goal route function, external count, branching, cycle, unreachable, bounds
+PASS: integration routing source guards (not full UI execution)
+===verify_save_compatibility
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 147 current fields
+Backup serial cap=12288 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+
+--- home motion re-run: corrected legacy tail expectation ---
+/tmp/tmpzel3gd4q/check.cpp:192:13: warning: ‘void xQueueSendToFront(int, const void*, int)’ defined but not used [-Wunused-function]
+  192 | static void xQueueSendToFront(int, const void *p,int){if(!pending){memcpy(payload,p,8);pending=true;}}
+      |             ^~~~~~~~~~~~~~~~~
+/tmp/tmpzel3gd4q/check.cpp:51:13: warning: ‘void homeFallbackMotion(uint32_t, bool)’ defined but not used [-Wunused-function]
+   51 | static void homeFallbackMotion(uint32_t now, bool mobile) {
+      |             ^~~~~~~~~~~~~~~~~~
+PASS: 120px egg / HUD clearance, elapsed-time walks, mirrored PMD renderer, one-slot audio policy, quiet passive events, touch text

@@ -56,7 +56,7 @@ bool audioReady();         // I2S + codec initialization succeeded
 bool audioSelfTest();      // forced 3-tone speaker-path diagnostic
 void audioUiGestureStart(); // marks a normal UI press so legacy per-button TAP calls are suppressed
 void audioSetTrainingActive(bool active);
-void audioTrainingPress();  // short asynchronous button click for training
+void audioTrainingPress();  // resolve training press; original asynchronous click unless a semantic cue already played
 void audioUiPress();       // v3.108 async front-of-queue chirp after resolved tap/action
 void sfxPlay(uint8_t id);   // encola un efecto (no bloquea el loop)
 // Transient display-power gate. When false, queued/automatic game SFX are

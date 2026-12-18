@@ -60,7 +60,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.112.18"
+#define FW_VERSION "3.113.8"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -653,11 +653,20 @@ bool galleryDirty = false;
 // Pokedex, it is a scroll. A vertical swipe changes region and a horizontal one
 // pages within it, so nothing is ever more than ten pages from the front.
 // ALL is deliberately not offered here -- it is the thing being replaced.
-#define GAL_PER_PAGE 16
+#define GAL_PER_PAGE 9
 #define GAL_REGIONS (REGION_COUNT - 1)          // the real regions, not ALL
-#define GAL_SPAN (regionDexCount(galleryRegion % GAL_REGIONS))
-#define GAL_PAGES ((GAL_SPAN + GAL_PER_PAGE - 1) / GAL_PER_PAGE)
+#define GAL_SPAN (galleryFilteredCount())
+#define GAL_PAGES (max(1,(int)((GAL_SPAN + GAL_PER_PAGE - 1) / GAL_PER_PAGE)))
 uint8_t galleryRegion = 0;
+static uint8_t galleryFilter=0;
+static bool galleryFilterOpen=false;
+static bool galleryPickFromList=false;
+static uint8_t eggCategory=0;
+static bool eggCategoryOpen=true;
+static uint16_t galleryFilteredCount();
+static int16_t galleryFilteredAt(uint16_t ordinal);
+static bool digiDexChooserTap(int16_t x,int16_t y);
+static void openDigiDex();
 static int16_t gGalleryPanelDex = -1;  // v3.61.3 partial-present validity
 // Both the Pokedex and the gym ladder now open on a REGION CHOOSER rather than
 // dropping you into whichever region was last viewed. The vertical swipe that
@@ -665,6 +674,7 @@ static int16_t gGalleryPanelDex = -1;  // v3.61.3 partial-present validity
 // Johto and Hoenn content looked absent.
 bool galleryPick = false;
 bool gymPick = false;
+static bool eggChooseOpen=false;
 uint8_t rpickPage = 0;      // the region chooser is paged; shared by all 3 modes
 int galleryPage = 0;        // GAL_PAGES paginas de GAL_PER_PAGE
 int16_t galleryDetail = 0;  // dex en vista detalle, 0 = rejilla
@@ -684,12 +694,15 @@ uint8_t cardPage = 0;         // 0 perfil, 1 stats+medallas
 // internally), so a hub on that axis would be ambiguous; the header was inert
 // and is the only free surface left.
 bool menuOpen = false;
-bool digiOpen = false;
 bool digiDexOpen = false;
 uint8_t digiDexPage = 0;
+uint8_t digiDexGroup = 0; // 0 all, 1..26 device indices, 27 shared special
+uint8_t digiDexFilter = 0; // all, missing, shiny, raised
+static uint8_t digiDexChooser=1; // 0 list, 1 family, 2 device, 3 filter
+static uint8_t digiDexFamily=0,digiDexChoosePage=0;
+static int16_t digiDexFilteredAt(uint16_t ordinal);
+static uint8_t digiDexPages();
 int16_t digiDexDetail = -1;
-void renderDigi();
-void digiTap(int16_t x, int16_t y);
 void renderDigiDex();
 void digiDexTap(int16_t x, int16_t y);
 #define MENU_X 78
@@ -710,10 +723,12 @@ uint8_t bagTab = 0;       // 0 earned growth items, 1 type TMs
 uint8_t bagPage = 0;
 uint8_t tmPendingType = T_NONE;
 uint8_t tmPendingMove = 0;
+uint8_t bagBulkId = XITEM_EXP, bagBulkOption = 0xff;
 uint8_t bagCompactChoice = 0; // 0 none, 1 training stat, 2 IV stat
 bool battleHubOpen = false;
 bool battleHubChallenges = false;
 bool wildOpen = false;
+uint8_t wildScopeMode=0,wildScopePage=0; int16_t wildScope=-1;
 uint8_t wildMode = 0;          // 0 chooser, 1 Pokemon, 2 Digimon
 int16_t wildCandidate = 0;
 uint8_t wildCandidateLevel = 1;
@@ -733,16 +748,16 @@ uint8_t partyDetail = 0;   // 0 = the grid, else slot + 1
 // The box, reached from the party screen. `boxSwapFrom` is the party slot
 // waiting for something to trade with, 0 when nothing is pending.
 bool boxOpen = false;
-uint8_t boxPage = 0;
+uint16_t boxPage = 0;
 // v3.106.0 compact box filter. 0=all, 1=Pokemon, 2=Digimon, 3=Shiny, 4=locked.
 // Depositing from the party temporarily forces ALL so empty destinations remain visible.
 uint8_t boxFilter = 0;
 uint8_t boxSwapFrom = 0;   // party slot + 1, armed from the party side
-uint8_t boxSel = 0;        // box slot + 1, armed from the box side
+uint16_t boxSel = 0;        // box slot + 1, armed from the box side
 // The box gets the same detail sheet the party has. Tapping a box slot used to
 // yank the creature into the party immediately, which is a surprising amount to
 // happen from one tap -- and left nowhere to put a RELEASE button.
-uint8_t boxDetail = 0;        // box slot + 1 whose sheet is open
+uint16_t boxDetail = 0;        // box slot + 1 whose sheet is open
 // The RELEASE confirm, on whichever sheet is up. One flag rather than two,
 // because only one sheet can be open at a time and partyDetail/boxDetail
 // already say which.
@@ -884,6 +899,7 @@ void uiConfirmRects(int *b1Top, int *b1Bot, int *b2Top, int *b2Bot);
 void renderParty();
 void renderBox();
 void renderBag();
+static uint8_t bagTmPages();
 void bagTap(int16_t x, int16_t y);
 void drawCareTabs();
 bool careTabTap(int16_t x, int16_t y);
@@ -1052,8 +1068,8 @@ static int regionPickTap(int16_t x, int16_t y, uint8_t mode);
 static void drawEggRegion();          // defined with the egg screen helpers
 static int eggRegionTap(int16_t x, int16_t y);
 static void drawBtlBack();
-static uint8_t boxPageCount();
-static int boxVisibleIndex(uint8_t displayIndex);
+static uint16_t boxPageCount();
+static int boxVisibleIndex(uint16_t displayIndex);
 static void btlLinkPoll();   // defined with the battle code, called from render()
 static void btlSwitchTo(uint8_t i);
 static void btlResolve(uint8_t yourMove);
@@ -1165,12 +1181,13 @@ bool pickOpen = false;
 #define PICK_PARTY_BASE CARE_SLOT_COUNT
 #define PICK_BOX_BASE   (CARE_SLOT_COUNT + PARTY_SLOTS)
 #define PICK_LOCAL_COUNT (CARE_SLOT_COUNT + PARTY_SLOTS + BOX_SLOTS)
+static_assert(PICK_LOCAL_COUNT <= 64, "battle selection exceeds mask");
 static void lanOffer(bool host);
 uint8_t pickTrainer = 0;
 uint8_t pickRegion = 0;      // region latched when a gym leader opens the team picker
 bool pickHard = false;
 bool lanWantHost = true;   // which button opened the picker
-uint32_t squadMask = 0xFFFFFFFFUL;   // everything, until the player says otherwise
+uint64_t squadMask = UINT64_MAX;   // everything, until the player says otherwise
 uint8_t pickPage = 0;
 uint8_t pickSourceTab = 0;  // 0=current+party, 1=box; selection persists across tabs
 #define PICK_PER_PAGE 6
@@ -1366,8 +1383,6 @@ uint32_t uiHatchFxUntil = 0;
 static uint8_t uiEggThemeLast = 10;
 static uint32_t uiEggTapAt = 0;
 static bool uiEggTapValid = false;
-static uint32_t uiDigiEggTapAt = 0;
-static bool uiDigiEggTapValid = false;
 static uint8_t selectedEggTheme() {
   return eggThemeForSource(pet.eggSource, REGION_COUNT, REGION_ALL);
 }
@@ -1513,6 +1528,7 @@ void setup() {
   extras.begin();   // Pet::newEgg() can consume an armed Shiny Charm safely
   pet.begin();
   sdBegin();
+  party.beginStorage(sdReady);
   thumbs.load();
 
   // reloj real: aplica el tiempo que estuvo apagado
@@ -1647,14 +1663,15 @@ void loop() {
   // to the party screen to choose who it replaces, or to let it go.
   if (pet.endedKind != CER_NONE && !partyPick) {
     // party first, then the box; only a full box makes it your choice
-    if (party.add(pet.endedMon) || party.boxAdd(pet.endedMon)) {
+    if (party.storageAdd(pet.endedMon)) {
       snprintf(partyBannerName, sizeof(partyBannerName), "%s",
                pet.endedMon.nick[0] ? pet.endedMon.nick : creatureName(pet.endedMon.dex));
       partyBannerUntil = now + 3500;
       pet.endedKind = CER_NONE;
       // Party arrival banner is visual only.
-    } else {
+    } else if(party.storageWritable()) {
       partyPick = true;
+      boxOpen=false;boxDetail=0;boxSel=0;
       partyOpen = true;
       menuOpen = false;
     }
@@ -1687,7 +1704,7 @@ void loop() {
   const bool trainingClosed = !gameOpen && !sackOpen && !spdOpen && !hpOpen;
   if (!trainingPersistPhase && pet.savePending() && trainingClosed && (idlePersist || carePersist)) {
     pet.flushSave();
-  } else if (!trainingPersistPhase && extras.savePending() && trainingClosed && idlePersist) {
+  } else if (!trainingPersistPhase && extras.savePending() && trainingClosed && (idlePersist || carePersist)) {
     extras.flushPendingSave();
   }
 
@@ -1726,8 +1743,14 @@ void loop() {
                         !clockOpen && !kbOpen && !trainOpen && !gameOpen &&
                         !sackOpen && !spdOpen && !hpOpen && !bagOpen &&
                         !exploreOpen && !battleHubOpen && !bossOpen && !towerOpen && !rivalOpen &&
-                        !menuOpen && !eventResultUntil;
+                        !menuOpen && !eventResultUntil && !eggChooseOpen && !digiDexOpen;
+  bool wasExploring=extras.explorationActive()||extras.explorationReady();
+  uint8_t oldCandy=extras.itemCount(XITEM_EXP);
   extras.update(pet, extrasCanEvent);
+  if(wasExploring && !extras.explorationActive() && !extras.explorationReady()){
+    snprintf(eventResultText,sizeof(eventResultText),"탐험 보상 지급 · 경험치사탕 +%u",(unsigned)(extras.itemCount(XITEM_EXP)-oldCandy));
+    eventResultUntil=millis()+2300UL;
+  }
 
   // v3.46: periodically verify the compact critical-progress guard even while
   // the device stays powered on. This catches an unexpected in-RAM rollback or
@@ -2042,6 +2065,7 @@ void handleSerial() {
     // Prints the whole save as a block of IMPORT commands. Pasting that block
     // back is the restore -- there is no separate format to get wrong, and no
     // single 2000-character line for a terminal to mangle.
+    pet.flushSave(); extras.flushPendingSave();
     static uint8_t buf[SAVE_SERIAL_CAP];
     size_t n = saveExport(buf, sizeof(buf));
     if (!n) { Serial.println("EXPORT FAIL"); return; }
@@ -2083,6 +2107,7 @@ void handleSerial() {
     inN = 0;
     if (ok) { Serial.println("DONE"); delay(100); ESP.restart(); }
   } else if (line == "WIPE") {
+    if(party.storageReady()||!party.storageWritable()){Serial.println("WIPE BLOCKED: back up SD archive first");return;}
     pet.factoryReset();     // borra NVS y reinicia -> partida nueva (eleccion de inicial)
     Serial.println("DONE");
     delay(100);
@@ -2205,7 +2230,7 @@ void handleTouch() {
     if (pressed && !wasPressed && !trainingGesture) {
       trainingGesture = true;
       lastInteract = millis();
-      audioTrainingPress();
+      audioUiGestureStart(); // suppress extra click when a semantic training cue is requested
       if (gameOpen && gameOverUntil) leaveGame();
       else if (sackOpen && sackOverUntil) leaveSack();
       else if (spdOpen && spdOverUntil) leaveSpeed();
@@ -2217,6 +2242,7 @@ void handleTouch() {
         if (y < 72) leaveSack();
         else sackTap();
       }
+      audioTrainingPress();
     }
     wasPressed = pressed;
     if (!pressed) {
@@ -2281,19 +2307,19 @@ void handleTouch() {
 void openClock();  // prototipo
 
 void onSwipeV(int dir) {
+  if(eggChooseOpen){if(!eggCategoryOpen){eggCategoryOpen=true;rpickPage=0;}else eggChooseOpen=false;return;}
   if (choiceKind) return;  // confirmation dialogs are modal: swipes must not page/close behind them
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (uiCurrentScreen() == SCR_DEXPICK || uiCurrentScreen() == SCR_GYMPICK)
     return;                 // on the chooser, vertical does nothing: pick a row
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
-  if (digiDexOpen) { digiDexOpen = false; digiOpen = false; return; }
-  if (digiOpen) { digiOpen = false; return; }
+  if (digiDexOpen) { if(digiDexDetail>=0)digiDexDetail=-1;else if(digiDexChooser==3)digiDexChooser=0;else if(digiDexChooser==2)digiDexChooser=1;else if(!digiDexChooser)digiDexChooser=1;else {digiDexOpen=false;} return; }
   if (bagOpen) { if(bagCompactChoice){bagCompactChoice=0;return;} bagOpen = false; tmPendingType = T_NONE; tmPendingMove = 0; return; }
   if (exploreOpen) { backExplore(); return; }
   if (bossOpen) { bossOpen = false; openBattleHub(true); return; }
   if (towerOpen) { towerOpen = false; openBattleHub(true); return; }
   if (rivalOpen) { rivalOpen = false; openBattleHub(true); return; }
-  if (wildOpen) { galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
+  if (wildOpen) { if(wildScopeMode){wildScopeMode=0;return;} galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
   if (battleHubOpen) { backBattleHub(); return; }
   if (battleOpen) return;   // no swiping out of a fight
   if (pickOpen) { returnFromPicker(); return; }
@@ -2308,7 +2334,7 @@ void onSwipeV(int dir) {
   if (playerOpen) { playerOpen = false; return; }
   if (trainOpen) { trainOpen = false; return; }
   if (movePickOpen) { movePickOpen = false; return; }
-  if (boxOpen) { boxOpen = false; boxSel = 0; return; }   // vertical backs out
+  if (boxOpen) { boxOpen = false; boxSel = 0; boxDetail=0; boxSwapFrom=0; releaseConfirm=false; return; }   // vertical backs out
   if (partyOpen) {
     if (partyDetail) { partyDetail = 0; return; }
     if (partyPick) { partyPick = false; pet.endedKind = CER_NONE; }
@@ -2323,6 +2349,7 @@ void onSwipeV(int dir) {
   if (spdOpen) { leaveSpeed(); return; }
   if (hpOpen) { leaveVitality(); return; }
   if (galleryOpen) {
+    if(galleryFilterOpen){galleryFilterOpen=false;galleryDirty=true;return;}
     if (galleryDetail) { galleryDetail = 0; galleryPmd.unload(); galleryDirty = true; return; }
     galleryRegion = (uint8_t)((galleryRegion + (dir > 0 ? 1 : GAL_REGIONS - 1)) % GAL_REGIONS);
     galleryPage = 0;
@@ -2383,6 +2410,7 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   uiGamePageBase(head, nullptr, m.locked() ? UI_BAR_WARN : C565(0x62,0x8f,0xdc));
   drawInfoTypePair(t1,t2,CX,55);
   drawMonLockBadge(m.locked());
+  if(fromBox){gfx->fillRoundRect(90,41,64,34,8,m.favorite()?UI_BAR_WARN:UI_WHITE);uiDrawCenteredFit("즐겨찾기",122,51,60,1,1);}
 
   for (int i = 0; i < MOVE_SLOTS; i++)
     drawMoveRow(78 + i * 52, m.moves[i], false, m.dex);
@@ -2407,9 +2435,9 @@ void renderMonSheet(const PartyMon &m, bool fromBox) {
   // would silently destroy whatever creature is currently alive, and a rule the
   // player cannot see is worse than a button they cannot press. A box creature
   // goes to the party instead, which is always allowed if there is room.
-  bool leftOk = fromBox ? (party.firstFree() >= 0)
-                        : (pet.isEgg() && !pet.awaitingStarter());
-  const char *leftLbl = fromBox ? T(S_BOX_TAKE) : T(S_REVIVE);
+  bool eggReady=pet.isEgg()&&!pet.awaitingStarter();
+  bool leftOk = fromBox ? (party.storageWritable()&&(eggReady?!m.locked():boxDetail>PARTY_SLOTS)) : eggReady;
+  const char *leftLbl = fromBox ? (eggReady?T(S_REVIVE):"배틀팀 지정") : T(S_REVIVE);
   uiGameButton(PDET_L_X, PDET_BTN_Y, PDET_L_W, PDET_BTN_H, leftLbl, UI_BAR_OK, leftOk, 2);
 
   const char *releaseLbl = m.locked() ? "잠금됨" : T(S_RELEASE_BTN);
@@ -2449,13 +2477,13 @@ void renderPartyDetail() {
 }
 
 void renderBoxDetail() {
-  if (party.box[boxDetail - 1].empty()) {
+  if (party.storageAt(boxDetail - 1).empty()) {
     boxDetail = 0;
     releaseConfirm = false;
     renderBox();
     return;
   }
-  renderMonSheet(party.box[boxDetail - 1], true);
+  renderMonSheet(party.storageAt(boxDetail - 1), true);
 }
 
 // The two buttons' hit areas, so a test can prove they do not overlap without
@@ -2527,10 +2555,10 @@ bool monSheetConfirmTap(int16_t x, int16_t y, bool fromBox) {
   uiConfirmRects(&c1t, &c1b, &c2t, &c2b);
   if (x < CONFIRM_BTN_X || x > CONFIRM_BTN_X + CONFIRM_BTN_W) return false;
   if (y >= c1t && y <= c1b) {            // YES -- and it does not come back
-    const PartyMon &m = fromBox ? party.box[boxDetail - 1] : party.slots[partyDetail - 1];
+    const PartyMon &m = fromBox ? party.storageAt(boxDetail - 1) : party.slots[partyDetail - 1];
     if (m.locked()) { releaseConfirm = false; sfxPlay(SFX_DENY); return true; }
-    if (fromBox) { party.boxReleaseAt(boxDetail - 1); boxDetail = 0; }
-    else { party.releaseAt(partyDetail - 1); partyDetail = 0; }
+    if (fromBox) { if(!party.storageRelease(boxDetail - 1)){sfxPlay(SFX_DENY);return true;} boxDetail = 0; }
+    else { if(!party.releaseAt(partyDetail - 1)){sfxPlay(SFX_DENY);return true;} partyDetail = 0; }
     // A half-finished swap named a slot that may now be empty, so disarm both
     // sides rather than leaving one pointing at a creature that is gone.
     boxSwapFrom = 0;
@@ -2560,7 +2588,7 @@ void partyTap(int16_t x, int16_t y) {
     if (releaseConfirm) { monSheetConfirmTap(x, y, false); return; }
     if (monLockHit(x, y)) {
       party.slots[partyDetail - 1].flags ^= PMON_LOCKED;
-      party.save(); sfxPlay(SFX_TAP); return;
+      if(!party.save()){party.slots[partyDetail - 1].flags ^= PMON_LOCKED;sfxPlay(SFX_DENY);return;} sfxPlay(SFX_TAP); return;
     }
     if (monSheetBtn(x, y, true)) {           // BRING BACK
       if (!pet.isEgg() || pet.awaitingStarter()) { sfxPlay(SFX_DENY); return; }
@@ -2616,7 +2644,7 @@ void partyTap(int16_t x, int16_t y) {
     int cy0 = PARTY_GRID_Y + (i / 2) * (PARTY_CELL_H + 8);
     if (x < cx0 || x > cx0 + PARTY_CELL_W || y < cy0 || y > cy0 + PARTY_CELL_H) continue;
     if (boxSel) {                    // a box creature is waiting for a slot
-      party.swapPartyBox(i, boxSel - 1);
+      if(!party.storageSwapTeam(i, boxSel - 1)){sfxPlay(SFX_DENY);return;}
       boxSel = 0;
       sfxPlay(SFX_MEDAL);
       return;
@@ -2634,7 +2662,7 @@ void partyTap(int16_t x, int16_t y) {
       sfxPlay(SFX_TAP);
       return;
     }
-    party.replaceAt(i, pet.endedMon);
+    if(!party.storageWritable()||!party.replaceAt(i, pet.endedMon)){sfxPlay(SFX_DENY);return;}
     snprintf(partyBannerName, sizeof(partyBannerName), "%s",
              pet.endedMon.nick[0] ? pet.endedMon.nick : creatureName(pet.endedMon.dex));
     partyBannerUntil = millis() + 3500;
@@ -2657,17 +2685,19 @@ void onSwipe(int dir) {
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
   if (digiDexOpen) {
+    if(digiDexChooser){return;}
     int p = (int)digiDexPage + (dir > 0 ? -1 : 1);
-    uint8_t pages = (uint8_t)((DIGI_SPECIES_COUNT + 7) / 8);
-    if (p < 0 || p >= pages) { digiDexOpen = false; digiOpen = false; }
-    else digiDexPage = (uint8_t)p;
+    if (digiDexDetail>=0) { digiDexDetail=-1; return; }
+    uint8_t pages = digiDexPages();
+    if (p < 0) p=pages-1;
+    if (p>=pages) p=0;
+    digiDexPage = (uint8_t)p;
     return;
   }
-  if (digiOpen) { digiOpen = false; return; }
   if (bagOpen) {
     if (bagCompactChoice) { bagCompactChoice = 0; return; }
     if (tmPendingMove && tmPendingMove < MOVE_COUNT) { tmPendingMove = 0; tmPendingType = T_NONE; return; }
-    uint8_t pages = bagTab == 0 ? 2 : 5;
+    uint8_t pages = bagTab == 0 ? 2 : bagTmPages();
     int p = (int)bagPage + (dir > 0 ? -1 : 1);
     if (p < 0 || p >= pages) bagOpen = false; else bagPage = (uint8_t)p;
     return;
@@ -2681,7 +2711,7 @@ void onSwipe(int dir) {
   if (bossOpen) { bossOpen = false; openBattleHub(true); return; }
   if (towerOpen) { towerOpen = false; openBattleHub(true); return; }
   if (rivalOpen) { rivalOpen = false; openBattleHub(true); return; }
-  if (wildOpen) { galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
+  if (wildOpen) { if(wildScopeMode){wildScopeMode=0;return;} galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
   if (battleHubOpen) { backBattleHub(); return; }
   if (battleOpen) return;   // no swiping out of a fight
   if (pickOpen) {   // horizontal pages the candidates, as everywhere else
@@ -2716,10 +2746,10 @@ void onSwipe(int dir) {
     return;
   }
   if (boxOpen) {   // horizontal pages the currently filtered box
-    uint8_t pages = boxPageCount();
+    uint16_t pages = boxPageCount();
     int p = (int)boxPage + (dir > 0 ? -1 : 1);
     if (p < 0 || p >= pages) { boxOpen = false; boxSel = 0; }
-    else boxPage = (uint8_t)p;
+    else boxPage = (uint16_t)p;
     return;
   }
   if (partyOpen) {
@@ -2743,10 +2773,11 @@ void onSwipe(int dir) {
     // without one.
     if (!pet.ceremony && !confirmUntil) {
       if (dir < 0) { openBattleHub(); }
-      else partyOpen = true;
+      else {partyOpen = true; boxOpen = true; boxPage=0; boxSel=0; boxDetail=0; boxSwapFrom=0;}
     }
     return;
   }
+  if(galleryFilterOpen){galleryFilterOpen=false;galleryDirty=true;return;}
   if (galleryDetail) {  // en detalle: volver a la rejilla
     galleryDetail = 0;
     gGalleryPanelDex = -1;
@@ -2756,7 +2787,7 @@ void onSwipe(int dir) {
   }
   int np = galleryPage - dir;  // deslizar a la izquierda avanza pagina
   if (np < 0) {                // back past the first page = the region chooser
-    galleryPick = true;
+    galleryPick = true;galleryPickFromList=true;
     rpickPage = 0;
     galleryPmd.unload();
     return;
@@ -2769,6 +2800,12 @@ void onSwipe(int dir) {
 }
 
 void onTap(int16_t x, int16_t y) {
+  if(eggChooseOpen){
+    if(!pet.isEgg()){eggChooseOpen=false;return;}
+    if(y>=391){if(!eggCategoryOpen){eggCategoryOpen=true;rpickPage=0;}else eggChooseOpen=false;return;}
+    int r=regionPickTap(x,y,RPICK_FOR_START);
+    if(r>=0){if(r>=GAL_REGIONS)pet.setDigimonVersion(digimonVersionFromSlot(digimonMenuSlot(r-GAL_REGIONS)));else pet.setRegion((uint8_t)r);eggChooseOpen=false;sfxPlay(SFX_TAP);}return;
+  }
   if (pet.awaitingStarter()) {  // primera partida: region y luego inicial
     if (!starterRegionDone) {
       int r = regionPickTap(x, y, RPICK_FOR_START);
@@ -2785,6 +2822,7 @@ void onTap(int16_t x, int16_t y) {
       }
       return;
     }
+    if(y>=391){starterRegionDone=false;eggCategoryOpen=true;rpickPage=0;return;}
     for (int i = 0; i < starterCountShown(pet.region); i++) {
       int ry = STARTER_ROW_Y + i * (STARTER_ROW_H + STARTER_ROW_GAP);
       if (x >= 70 && x <= 396 && y >= ry && y <= ry + STARTER_ROW_H) {
@@ -2818,6 +2856,11 @@ void onTap(int16_t x, int16_t y) {
   if (wildOpen) { wildEncounterTap(x, y); return; }
   if (battleHubOpen) { battleHubTap(x, y); return; }
   if (playerOpen) {
+    if(playerPage==GYM_REGIONS+2 && y>=319&&y<=354&&x>=54&&x<412){
+      uint8_t action=(x-54)/72;if(action>4)return;
+      uint8_t changed=careSlots.applyAllCare(pet,rtcEpoch(),action);
+      sfxPlay(changed?SFX_TAP:SFX_DENY);return;
+    }
     if (playerPage == 0 && y >= 32 && y < 68) {   // the name: rename yourself
       openKeyboardFor(KB_TRAINER);
       sfxPlay(SFX_TAP);
@@ -2932,10 +2975,10 @@ void onTap(int16_t x, int16_t y) {
       sfxPlay(SFX_TAP);
       menuOpen = false;
       if (i == 0) { cardOpen = true; cardPage = 1; }
-      else if (i == 1) { galleryOpen = true; galleryPick = true; galleryPage = 0; rpickPage = 0; galleryDetail = 0; galleryDirty = true; }
+      else if (i == 1) { galleryOpen = true; galleryPick = true; galleryPage = 0; rpickPage = 0; galleryDetail = 0; galleryDirty = true; galleryFilter=0;galleryFilterOpen=false;galleryPickFromList=false; }
       else if (i == 2) { openBattleHub(); }
       else if (i == 3) { openClock(); }
-      else if (i == 4) { digiDexOpen = true; digiDexPage = 0; digiDexDetail = -1; }
+      else if (i == 4) { openDigiDex(); }
       else if (i == 5) {
         if (!pet.canRetireNow()) { sfxPlay(SFX_DENY); return; }
         choiceKind = 3; choiceUntil = millis() + 12000;
@@ -2945,7 +2988,6 @@ void onTap(int16_t x, int16_t y) {
     return;
   }
   if (digiDexOpen) { digiDexTap(x, y); return; }
-  if (digiOpen) { digiOpen = false; return; } // legacy screen is no longer a second raising mode
   if (movePickOpen) {
     uint8_t all[64];
     uint8_t n = learnableList(all, sizeof(all));
@@ -2982,8 +3024,8 @@ void onTap(int16_t x, int16_t y) {
         galleryDirty = true;
         galleryPick = false;
         sfxPlay(SFX_TAP);
-      } else if (y > 380) {
-        galleryOpen = false;
+      } else if (y > 390) {
+        if(galleryPickFromList){galleryPick=false;galleryDirty=true;}else galleryOpen = false;
       }
       return;
     }
@@ -4096,6 +4138,7 @@ void renderStarterSelect() {
     uiSetCursor(178, ry + 24);
     gfx->print(localizedSpeciesName(d));
   }
+  gfx->setTextColor(UI_INK);uiDrawCenteredFit("알 그룹으로",CX,408,150,2,1);
   gfx->flush();
 }
 
@@ -4117,11 +4160,12 @@ RTC_NOINIT_ATTR uint32_t gCrumbHeap;
 
 // Which screen is on the panel RIGHT NOW, in the same order render() tests.
 uint8_t uiCurrentScreen() {
+  if(eggChooseOpen && pet.isEgg())return SCR_REGION;
   if (pet.awaitingStarter()) return starterRegionDone ? SCR_STARTER : SCR_REGION;
   // Team selection is a modal overlay. It must win over stale source-screen
   // flags (party/box, boss or gym), otherwise those screens hide the picker.
   if (pickOpen) return SCR_PICK;
-  if (digiOpen || digiDexOpen) return SCR_MENU;
+  if (digiDexOpen) return SCR_MENU;
   if (bagOpen || battleHubOpen || wildOpen || exploreOpen || bossOpen || towerOpen || rivalOpen) return SCR_MENU;
   if (galleryOpen) return galleryPick ? SCR_DEXPICK : SCR_GALLERY;
   if (movePickOpen) return SCR_MOVEPICK;
@@ -4261,6 +4305,7 @@ static void presentHomeFrame() {
 void render() {
   crumbDrop();   // so a crash can name the screen it happened on
   if (uiCurrentScreen() != SCR_MAIN) gHomePanelValid = false;
+  if(eggChooseOpen){if(pet.isEgg()){renderRegionPick(RPICK_FOR_START);return;}eggChooseOpen=false;}
   if (pet.awaitingStarter()) {  // primera partida: region y luego inicial
     if (!starterRegionDone) renderRegionPick(RPICK_FOR_START);
     else renderStarterSelect();
@@ -4270,7 +4315,6 @@ void render() {
   // top of gym/boss selection.
   if (pickOpen) { renderPick(); return; }
   if (digiDexOpen) { renderDigiDex(); return; }
-  if (digiOpen) { renderDigi(); return; }
   if (bagOpen) { renderBag(); return; }
   if (exploreOpen) { renderExplore(); return; }
   if (bossOpen) { renderBoss(); return; }
@@ -4671,7 +4715,7 @@ static void finishDefense() {
   gameShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(!gameScore ? SFX_TRAIN_MISS : (gameShinyBerryReward || gameIvRewardCount > 1 || gameNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
+  sfxPlay(!gameScore ? SFX_DENY : (gameShinyBerryReward || gameIvRewardCount > 1 || gameNewHi ? SFX_MEDAL : SFX_LEVEL));
   gameOverUntil = millis() ? millis() : 1;
 }
 
@@ -4753,6 +4797,7 @@ void gameTap(int16_t x, int16_t y) {
     defFeedback = 4;
   }
 
+  sfxPlay(defFeedback == 3 ? SFX_MEDAL : defFeedback == 2 ? SFX_LEVEL : defFeedback == 1 ? SFX_PLAY : SFX_DENY);
   defRound++;
   if (defFeedback < 4) startTrainingFx(nx, DEF_GAUGE_Y + DEF_GAUGE_H / 2, defFeedback);
   defFeedbackUntil = now + DEF_FEEDBACK_MS;
@@ -4959,7 +5004,7 @@ static void finishSack(uint32_t now) {
   sackShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(!sackHits ? SFX_TRAIN_MISS : (sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
+  sfxPlay(!sackHits ? SFX_DENY : (sackShinyBerryReward || sackIvRewardCount > 1 || sackNewHi ? SFX_MEDAL : SFX_PLAY));
   sackOverUntil = now + 3500;
 }
 
@@ -6036,7 +6081,7 @@ static void triggerBossPhase2() {
 // leader's, so Brock is two-on-two. The caps are applied while BUILDING the
 // combatants, so nothing is ever written back to the stored creature, exactly
 // like ailments.
-static void buildSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
+static void buildSquad(uint8_t maxLvl, uint8_t maxCount, uint64_t mask) {
   btlSquadN = 0;
   btlSquadAt = 0;
   btlPetIn = false;
@@ -6052,14 +6097,14 @@ static void buildSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
     btlPetIn = true;      // the training reward goes to whoever fought for it
   }
   for (int i = 0; i < PARTY_SLOTS && btlSquadN < maxCount; i++) {
-    if (party.slots[i].empty() || !speciesHasArt(party.slots[i].dex) || !(mask & (1UL << (i + 1)))) continue;
+    if (party.slots[i].empty() || !speciesHasArt(party.slots[i].dex) || !(mask & (1ULL << (i + 1)))) continue;
     PartyMon m = party.slots[i];
     if (maxLvl && m.level > maxLvl) m.level = maxLvl;
     combatantFromParty(btlSquad[btlSquadN++], m);
   }
   for (int i = 0; i < BOX_SLOTS && btlSquadN < maxCount; i++) {
     uint8_t bit = (uint8_t)(1 + PARTY_SLOTS + i);
-    if (party.box[i].empty() || !speciesHasArt(party.box[i].dex) || !(mask & (1UL << bit))) continue;
+    if (party.box[i].empty() || !speciesHasArt(party.box[i].dex) || !(mask & (1ULL << bit))) continue;
     PartyMon m = party.box[i];
     if (maxLvl && m.level > maxLvl) m.level = maxLvl;
     combatantFromParty(btlSquad[btlSquadN++], m);
@@ -6071,7 +6116,7 @@ static void buildSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
 // optional banked party/box members. This is intentionally separate from the
 // legacy LAN builder above: the link packet predates care slots and keeps its
 // original live-pet + party bit layout for compatibility.
-static void buildLocalSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
+static void buildLocalSquad(uint8_t maxLvl, uint8_t maxCount, uint64_t mask) {
   btlSquadN = 0;
   btlSquadAt = 0;
   btlPetIn = false;
@@ -6081,7 +6126,7 @@ static void buildLocalSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
 
   for (uint8_t i = 0; i < CARE_SLOT_COUNT && btlSquadN < maxCount; ++i) {
     uint8_t bit = (uint8_t)(PICK_CARE_BASE + i);
-    if (!(mask & (1UL << bit))) continue;
+    if (!(mask & (1ULL << bit))) continue;
     Combatant c;
     if (!combatantFromCareSlot(i, c, nowEpoch, maxLvl)) continue;
     btlSquad[btlSquadN++] = c;
@@ -6089,14 +6134,14 @@ static void buildLocalSquad(uint8_t maxLvl, uint8_t maxCount, uint32_t mask) {
   }
   for (uint8_t i = 0; i < PARTY_SLOTS && btlSquadN < maxCount; ++i) {
     uint8_t bit = (uint8_t)(PICK_PARTY_BASE + i);
-    if (!(mask & (1UL << bit)) || party.slots[i].empty() || !speciesHasArt(party.slots[i].dex)) continue;
+    if (!(mask & (1ULL << bit)) || party.slots[i].empty() || !speciesHasArt(party.slots[i].dex)) continue;
     PartyMon m = party.slots[i];
     if (maxLvl && m.level > maxLvl) m.level = maxLvl;
     combatantFromParty(btlSquad[btlSquadN++], m);
   }
   for (uint8_t i = 0; i < BOX_SLOTS && btlSquadN < maxCount; ++i) {
     uint8_t bit = (uint8_t)(PICK_BOX_BASE + i);
-    if (!(mask & (1UL << bit)) || party.box[i].empty() || !speciesHasArt(party.box[i].dex)) continue;
+    if (!(mask & (1ULL << bit)) || party.box[i].empty() || !speciesHasArt(party.box[i].dex)) continue;
     PartyMon m = party.box[i];
     if (maxLvl && m.level > maxLvl) m.level = maxLvl;
     combatantFromParty(btlSquad[btlSquadN++], m);
@@ -6217,8 +6262,8 @@ void startBattle(int16_t dex, uint8_t lvl) {
   btlBossPhase2 = false;
   btlRivalSpecial = RIVSPEC_NONE;
   btlTrainer = -1;
-  if (pet.isEgg() || pet.ceremony != CER_NONE) return;
-  if (dex < 1 || dex > DEX_COUNT) return;
+  if (pet.ceremony != CER_NONE) return;
+  if (!isCreatureId(dex)) return;
   buildLocalSquad(0, TRAINER_TEAM_MAX, squadMask);
   if (!btlSquadN) return;
   btlSetCurrentWeather();
@@ -6472,7 +6517,7 @@ static void btlResolve(uint8_t yourMove) {
         else btlSay(fresh ? "새 도감에 등록되었다!" : "이미 등록된 포켓몬이다.");
         if (extras.itemCount(XITEM_EXP)<255 && random(100)<20) { extras.giveItem(XITEM_EXP,1); btlSay("경험치사탕 x1"); }
         wildCandidate = 0;
-        wildMode = 0;
+        wildMode = 0;wildScopeMode=0;wildScope=-1;
       } else {
         sfxPlay(SFX_DEFEAT);
         btlSay("야생 %s에게 패배했다.", creatureName(btlWildDex));
@@ -6876,29 +6921,28 @@ static void btlRetryCurrent() {
   bool hard = btlHard;
   bool wild = btlWild;
   int16_t wildDex = btlWildDex;
-  uint8_t wildLv = btlFoe.level;
+  uint8_t wildLv = wildCandidateLevel;
   bool boss = btlBoss;
   bool tower = btlTower;
   btlFreeSprites();
   audioMusic(MUS_NONE);
   btlDexNewUntil = 0;
   battleOpen = false;
-  // A retry is still a new battle entry: show the picker again instead of
-  // silently reusing a cached squad from the previous fight.
+  // Reuse the previous selection; open the picker only if it no longer works.
   if (wild) {
     wildCandidate = wildDex; wildCandidateLevel = wildLv;
+    if (squadMask) { startWildBattle(wildDex,wildLv); if (battleOpen) return; }
     openLocalBattlePicker(PICK_WILD, 3);
     return;
   }
-  if (boss) { openLocalBattlePicker(PICK_BOSS, 3); return; }
-  if (tower) { openLocalBattlePicker(PICK_TOWER, TRAINER_TEAM_MAX); return; }
+  if (boss) {startBossBattle();if(!battleOpen)openLocalBattlePicker(PICK_BOSS,3);return;}
+  if (tower) {startTowerBattle();if(!battleOpen)openLocalBattlePicker(PICK_TOWER,3);return;}
   if (trainer >= 0) {
     pickTrainer = (uint8_t)trainer;
     pickRegion = region;
     pickHard = hard;
     pickPage = 0; pickSourceTab = 0;
-    pickDefault(squadCapForRegion(pickRegion, pickTrainer, pickHard));
-    pickOpen = true;
+    startTrainerBattle(pickTrainer,pickHard);if(!battleOpen){pickDefault(squadCapForRegion(pickRegion,pickTrainer,pickHard));pickOpen=true;}
   }
 }
 
@@ -7485,14 +7529,14 @@ static void renderCareSummary() {
   uiDrawCenteredFit("육성 슬롯 요약", CX, 40, 330, 3, 2);
   gfx->setTextColor(UI_TRACK);
   uiSetTextSize(1);
-  uiDrawCenteredFit("자동 돌보기 없이 상태만 확인합니다", CX, 73, 320, 1, 1);
+  uiDrawCenteredFit("전체 돌봄 · 알 제외", CX, 73, 320, 1, 1);
 
   const uint32_t nowEpoch = rtcEpoch();
   for (uint8_t i = 0; i < CARE_SLOT_COUNT; ++i) {
     const bool active = i == careSlots.active();
     const CareSnapshot *cs = active ? nullptr : careSlots.snapshot(i);
     int16_t dex = active ? pet.speciesId : (cs ? cs->speciesId : -1);
-    const int y = 98 + i * 50;
+    const int y = 88 + i * 45;
     uint16_t fill = active ? lerp565(UI_BAR_OK, UI_WHITE, 11, 16) : UI_WHITE;
     gfx->fillRoundRect(45, y, 376, 42, 10, fill);
     gfx->drawRoundRect(45, y, 376, 42, 10, active ? UI_BAR_OK : UI_TRACK);
@@ -7510,7 +7554,7 @@ static void renderCareSummary() {
       uint8_t lv = active ? pet.level() : (cs ? careSummaryLevel(*cs, nowEpoch) : 1);
       const char *nm = creatureName(dex);
       snprintf(left, sizeof(left), "%u  %s%s", (unsigned)(i + 1), nm, active ? " · 현재" : "");
-      const char *st = active
+      const char *st = (active?pet.frozen:cs->frozen)?"동결":active
         ? careSummaryStatus(pet.fullness, pet.energy, pet.hygiene, pet.poops, pet.sleeping)
         : careSummaryStatus(cs->fullness, cs->energy, cs->hygiene, cs->poops, cs->sleeping != 0);
       snprintf(right, sizeof(right), "Lv.%u · %s", (unsigned)lv, st);
@@ -7526,6 +7570,8 @@ static void renderCareSummary() {
     uiSetTextSize(1);
     if (right[0]) uiDrawLeftFit(right, 292, y + 14, 112, 1, 1);
   }
+  static const char *const bulkLabels[]={"청소","수면","기상","동결","해제"};
+  for(uint8_t i=0;i<5;++i){int x=54+i*72;gfx->fillRoundRect(x,319,68,36,8,UI_WHITE);gfx->drawRoundRect(x,319,68,36,8,UI_INK);uiDrawCenteredFit(bulkLabels[i],x+34,328,60,2,1); }
 }
 
 void renderPlayer() {
@@ -7602,6 +7648,7 @@ void spdTap(int16_t x, int16_t y) {
     spdCombo++;
     if (spdCombo > spdBestCombo) spdBestCombo = spdCombo;
     startTrainingFx(spdX, spdY, spdGold ? 3 : 2);
+    sfxPlay(spdGold ? SFX_MEDAL : SFX_TAP);
     spdSpawn();
   }
 }
@@ -7626,7 +7673,7 @@ static void finishSpeed(uint32_t now) {
   spdShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(!spdHits ? SFX_TRAIN_MISS : (spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_TRAIN_DONE));
+  sfxPlay(!spdHits ? SFX_DENY : (spdShinyBerryReward || spdIvRewardCount > 1 || spdNewHi ? SFX_MEDAL : SFX_PLAY));
   spdOverUntil = now + 3500;
 }
 
@@ -7773,7 +7820,7 @@ bool pickVisible(uint8_t n) {
 uint8_t pickChosen() {
   uint8_t c = 0;
   for (uint8_t n = 0; n <= pickCandidateLimit(); n++)
-    if (pickExists(n) && (squadMask & (1UL << n))) c++;
+    if (pickExists(n) && (squadMask & (1ULL << n))) c++;
   return c;
 }
 
@@ -7802,7 +7849,7 @@ void pickDefault(uint8_t cap) {
   squadMask = 0;
   uint8_t taken = 0;
   for (uint8_t n = 0; n <= pickCandidateLimit() && taken < cap; n++)
-    if (pickExists(n)) { squadMask |= (1UL << n); taken++; }
+    if (pickExists(n)) { squadMask |= (1ULL << n); taken++; }
 }
 
 static void openLocalBattlePicker(uint8_t mode, uint8_t cap) {
@@ -7818,7 +7865,7 @@ static void openLocalBattlePicker(uint8_t mode, uint8_t cap) {
 }
 
 static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
-  bool on = (squadMask & (1UL << n)) != 0;
+  bool on = (squadMask & (1ULL << n)) != 0;
   int16_t dex = -1; uint16_t lvl = 1; const char *nm = ""; bool shiny = false;
   char source[16] = "";
 
@@ -8013,7 +8060,7 @@ void pickTap(int16_t x, int16_t y) {
     int cx0 = PICK_X(drawn), cy0 = PICK_Y(drawn);
     drawn++;
     if (x < cx0 || x > cx0 + PICK_CELL_W || y < cy0 || y > cy0 + PICK_CELL_H) continue;
-    squadMask ^= (1UL << n);
+    squadMask ^= (1ULL << n);
     sfxPlay(SFX_TAP);
     return;
   }
@@ -8149,7 +8196,7 @@ void lanTap(int16_t x, int16_t y) {
       pickSourceTab = 0;
       pickDefault(squadCap(PICK_LAN, false));
       partyOpen = false; boxOpen = false; bossOpen = false; battleHubOpen = false; gymOpen = false;
-      pickOpen = true;
+      if(pickChosen()){pickOpen=false;lanOffer(lanWantHost);lanOpen=true;}else pickOpen=true;
       return;
     }
   } else if (lan.state == LINK_READY) {
@@ -8319,13 +8366,7 @@ static int eggRegionTap(int16_t x, int16_t y) {
   bool hit = x >= EGGREG_X - inset && x <= EGGREG_X + EGGREG_W + inset &&
              y >= EGGREG_Y - inset && y <= EGGREG_Y + EGGREG_H + inset;
   if (hit) {
-    if (pet.eggSource >= REGION_COUNT) {
-      const uint8_t menuSlot = digimonMenuSlot(pet.eggSource - REGION_COUNT);
-      if (menuSlot + 1 >= DIGI_DEVICE_SLOT_COUNT) pet.setRegion(0);
-      else pet.setDigimonVersion(digimonVersionFromSlot(digimonMenuSlot(menuSlot + 1)));
-    }
-    else if(pet.eggSource==REGION_ALL)pet.setDigimonVersion(1);
-    else pet.setRegion(nextAvailableRegion(pet.region));
+    eggChooseOpen=true;rpickPage=0;eggCategoryOpen=true;
     uiEggTapValid = false;
     sfxPlay(SFX_TAP);
     return 1;
@@ -8359,7 +8400,30 @@ static_assert(RPICK_DOTS_Y - RPICK_DOT_R > RPICK_Y(RPICK_PER_PAGE - 1) + RPICK_H
 // Sinnoh landed it had no row, while the gallery's vertical swipe cycled it
 // happily: built, reachable, and looking absent. That is the exact failure the
 // chooser was added to prevent.
+static const char*const monFamilies[]={"전체","포켓몬","디지털몬스터 컬러","펜들럼 컬러","DMUL","디지몬 X","콜라보레이션"};
+static bool deviceFamilyMatch(uint8_t family,uint8_t v){
+  switch(family){case 0:return true;case 2:return v>=1&&v<=5;case 3:return (v>=10&&v<=15)||v==27||v==28;case 4:return isDmulVersion(v);case 5:return isDmxVersion(v);case 6:return v>=29&&v<=30;default:return false;}
+}
+static bool eggCategoryMatch(uint8_t idx) {
+  if(!eggCategory)return true;
+  if(idx<GAL_REGIONS)return eggCategory==1;
+  return deviceFamilyMatch(eggCategory,digimonVersionFromSlot(digimonMenuSlot(idx-GAL_REGIONS)));
+}
+// All chooser rows are deliberately inside the circular display, and each has
+// one matching hit rectangle. No cycling or hidden gestures are required.
+static void chooseBase(const char* title){gfx->fillScreen(RGB565_BLACK);gfx->fillCircle(CX,CY,231,UI_BG_DAY);gfx->setTextColor(UI_INK);uiDrawCenteredFit(title,CX,38,240,3,1);}
+static void chooseRow(uint8_t i,const char* label){int y=78+43*i;gfx->fillRoundRect(104,y,258,37,9,UI_WHITE);gfx->drawRoundRect(104,y,258,37,9,UI_INK);gfx->setTextColor(UI_INK);uiDrawCenteredFit(label,CX,y+9,240,2,1);}
+static int chooseRowAt(int x,int y,uint8_t count){if(x<104||x>362||y<78)return -1;int i=(y-78)/43;return i<count&&(y-78)%43<=37?i:-1;}
+static void chooseFoot(const char* label){gfx->setTextColor(UI_INK);uiDrawCenteredFit(label,CX,408,156,2,1);}
+static void choosePager(uint8_t page,uint8_t pages,int y){gfx->setTextColor(UI_INK);char b[16];snprintf(b,sizeof(b),"%u/%u",page+1,pages);uiDrawCenteredFit(b,CX,y+6,72,2,1);if(pages>1){gfx->drawRoundRect(102,y,52,29,7,UI_INK);gfx->drawRoundRect(312,y,52,29,7,UI_INK);uiDrawCenteredFit("<",128,y+6,44,2,1);uiDrawCenteredFit(">",338,y+6,44,2,1);}}
+static int choosePageTap(int x,int y,int top,uint8_t page,uint8_t pages){if(y<top||y>top+29||pages<2)return -1;if(x>=102&&x<=154)return (page+pages-1)%pages;if(x>=312&&x<=364)return (page+1)%pages;return -1;}
+
+static uint8_t eggCategoryAt(uint8_t ordinal) {
+  for(uint8_t i=0;i<GAL_REGIONS+DIGI_DEVICE_SLOT_COUNT;++i)if(eggCategoryMatch(i)){if(!ordinal)return i;--ordinal;}
+  return 0xFF;
+}
 uint8_t rpickRegions(uint8_t mode) {
+  if(mode==RPICK_FOR_START){uint8_t n=0;for(uint8_t i=0;i<GAL_REGIONS+DIGI_DEVICE_SLOT_COUNT;++i)if(eggCategoryMatch(i))++n;return n;}
   return (mode == RPICK_FOR_GYMS) ? (uint8_t)GYM_REGIONS :
          (mode == RPICK_FOR_START ? (uint8_t)(GAL_REGIONS+DIGI_DEVICE_SLOT_COUNT) : (uint8_t)GAL_REGIONS);
 }
@@ -8388,6 +8452,7 @@ uint8_t rpickModeNow() {
 static bool rpickSwipe(int dir) {
   uint8_t mode = rpickModeNow();
   if (mode == 0xFF) return false;
+  if(mode==RPICK_FOR_START&&eggCategoryOpen)return true;
   uint8_t pages = rpickPageCount(mode);
   int p = (int)rpickPage + (dir > 0 ? -1 : 1);
   if (p < 0) p = pages - 1;
@@ -8398,6 +8463,7 @@ static bool rpickSwipe(int dir) {
 }
 
 static void renderRegionPick(uint8_t mode) {
+  if(mode==RPICK_FOR_START&&eggCategoryOpen){chooseBase("알 그룹 선택");for(uint8_t i=0;i<7;i++)chooseRow(i,monFamilies[i]);if(eggChooseOpen)chooseFoot("닫기");gfx->flush();return;}
   bool forGyms = (mode == RPICK_FOR_GYMS);
   uint8_t nreg = rpickRegions(mode);
   uint8_t pages = rpickPageCount(mode);
@@ -8406,7 +8472,7 @@ static void renderRegionPick(uint8_t mode) {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   char ttl[40];
-  if (mode == RPICK_FOR_START) snprintf(ttl, sizeof(ttl), "%s", T(S_CHOOSE_REGION));
+  if (mode == RPICK_FOR_START) snprintf(ttl, sizeof(ttl), "%s", monFamilies[eggCategory]);
   else if (forGyms) snprintf(ttl, sizeof(ttl), "%s", T(S_GYMS));
   else snprintf(ttl, sizeof(ttl), T(S_POKEDEX_FMT), pet.registeredCount(), regionDexCount(REGION_ALL));
   gfx->setTextColor(UI_INK);
@@ -8417,12 +8483,13 @@ static void renderRegionPick(uint8_t mode) {
   for (uint8_t row = 0; row < RPICK_PER_PAGE; row++) {
     uint8_t i = (uint8_t)(first + row);
     if (i >= nreg) break;
+    if(mode==RPICK_FOR_START)i=eggCategoryAt(i);
     int y = RPICK_Y(row);
     // The sprite pack is the gate. A region without it is drawn GREYED with a
     // reason rather than dropped from the list: hiding it would say "this
     // region does not exist" when what we mean is "download its pack".
     bool digiChoice = mode==RPICK_FOR_START && i>=GAL_REGIONS;
-    bool open = digiChoice || forGyms || regionAvailable(i);
+    bool open = digiChoice || forGyms || mode==RPICK_FOR_DEX || regionAvailable(i);
     gfx->fillRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_WHITE : UI_BG_DAY);
     gfx->drawRoundRect(RPICK_X, y, RPICK_W, RPICK_H, 12, open ? UI_INK : UI_TRACK);
     char digiNm[32]; if(digiChoice){uint8_t slot=digimonMenuSlot(i-GAL_REGIONS),ver=digimonVersionFromSlot(slot);snprintf(digiNm,sizeof(digiNm),"%s",digimonDeviceUiLabel(ver));}
@@ -8451,20 +8518,9 @@ static void renderRegionPick(uint8_t mode) {
       gfx->print(sub);
     }
   }
-  if (pages > 1) {                        // dots: which page of regions this is
-    int total = pages * 16 - 8;
-    for (uint8_t d = 0; d < pages; d++) {
-      int cx = CX - total / 2 + d * 16;
-      if (d == rpickPage) gfx->fillCircle(cx, RPICK_DOTS_Y, RPICK_DOT_R, UI_INK);
-      else gfx->drawCircle(cx, RPICK_DOTS_Y, RPICK_DOT_R, UI_TRACK);
-    }
-  }
-  if (mode != RPICK_FOR_START) {          // first boot has nowhere to go back to
-    gfx->setTextColor(UI_TRACK);
-    uiSetTextSize(2);
-    uiSetCursor(CX - uiTextHalfWidth(T(S_BACK), 2), 392);
-    gfx->print(T(S_BACK));
-  }
+  choosePager(rpickPage,pages,318);
+  if(mode==RPICK_FOR_START){gfx->fillRoundRect(124,350,218,36,9,UI_WHITE);gfx->drawRoundRect(124,350,218,36,9,UI_INK);uiDrawCenteredFit("그룹 다시 선택",CX,358,200,2,1);}
+  if(mode!=RPICK_FOR_START||eggChooseOpen)chooseFoot(mode==RPICK_FOR_START?"뒤로":"닫기");
   gfx->flush();
 }
 
@@ -8473,13 +8529,17 @@ static void renderRegionPick(uint8_t mode) {
 // whose sprite pack is missing must not be selectable, which is the whole point
 // of the gate. The chooser still SHOWS it, greyed, saying why.
 static int regionPickTap(int16_t x, int16_t y, uint8_t mode) {
+  if(mode==RPICK_FOR_START&&eggCategoryOpen){int i=chooseRowAt(x,y,7);if(i>=0){eggCategory=i;eggCategoryOpen=false;rpickPage=0;sfxPlay(SFX_TAP);}return -1;}
+  if(mode==RPICK_FOR_START&&x>=124&&x<=342&&y>=350&&y<=386){eggCategoryOpen=true;rpickPage=0;sfxPlay(SFX_TAP);return -1;}
+  int page=choosePageTap(x,y,318,rpickPage,rpickPageCount(mode));if(page>=0){rpickPage=page;sfxPlay(SFX_TAP);return -1;}
   if (x < RPICK_X || x > RPICK_X + RPICK_W) return -1;
   uint8_t nreg = rpickRegions(mode);
   for (uint8_t row = 0; row < RPICK_PER_PAGE; row++) {
     uint8_t i = (uint8_t)(rpickPage * RPICK_PER_PAGE + row);
     if (i >= nreg) break;
     if (y >= RPICK_Y(row) && y <= RPICK_Y(row) + RPICK_H) {
-      if (mode != RPICK_FOR_GYMS && !(mode==RPICK_FOR_START&&i>=GAL_REGIONS) && !regionAvailable(i)) {
+      if(mode==RPICK_FOR_START)i=eggCategoryAt(i);
+      if (mode == RPICK_FOR_START && i<GAL_REGIONS && !regionAvailable(i)) {
         sfxPlay(SFX_DENY);      // locked: say no out loud rather than do nothing
         return -1;
       }
@@ -8951,11 +9011,20 @@ static int bagRowBaseX() { return BAG_ROW_X + BAG_UI_X_NUDGE; }
 static int bagRowQtyX(const char *cnt) { return bagRowBaseX() + BAG_ROW_W - 18 - uiTextWidth(cnt, 2); }
 static int bagRowTextX() { return bagRowBaseX() + 18; }
 
+static uint8_t bagTmCount(){uint8_t n=0;if(pet.isEgg()||!extras.totalTmCount())return 0;for(uint8_t t=0;t<TYPE_COUNT;t++)if(extras.bestTmMove(pet,t))++n;return n;}
+static uint8_t bagTmPages(){return max<uint8_t>(1,(bagTmCount()+3)/4);}
+static uint8_t bagTmAt(uint8_t n){if(pet.isEgg()||!extras.totalTmCount())return TYPE_COUNT;for(uint8_t t=0;t<TYPE_COUNT;t++)if(extras.bestTmMove(pet,t)){if(!n)return t;--n;}return TYPE_COUNT;}
 void renderBag() {
   char tmTitle[48]; snprintf(tmTitle,sizeof(tmTitle),"기술머신 x%u",extras.totalTmCount());
   const char *title = bagTab == 0 ? "육성 아이템" : tmTitle;
   uiGamePageBase(title, nullptr, bagTab == 0 ? C565(0x58,0x9f,0x72) : C565(0x62,0x8f,0xdc));
 
+  if (bagCompactChoice==3) {
+    gfx->setTextColor(UI_INK);uiDrawCenteredFit(extras.itemNameKo(bagBulkId),CX,94,300,2,1);
+    const char *const names[]={"1개 사용","5개 사용","최대 사용"};
+    for(uint8_t i=0;i<3;++i)uiGameButton(90,132+i*69,286,52,names[i],UI_BAR_OK,true,2);
+    uiGameBackHint("취소");gfx->flush();return;
+  }
   if (bagCompactChoice) {
     const bool iv = bagCompactChoice == 2;
     gfx->setTextColor(UI_TRACK);
@@ -9040,7 +9109,7 @@ void renderBag() {
   } else {
     uint8_t first = bagPage * 4;
     for (int i = 0; i < 4; i++) {
-      uint8_t t = first + i;
+      uint8_t t = bagTmAt(first + i);
       if (t >= TYPE_COUNT) break;
       int y = BAG_ROW_Y(i) - 20;
       bool have = extras.tmCount(t) > 0;
@@ -9060,7 +9129,8 @@ void renderBag() {
       uiDrawLeftFit(tmEffect, bagRowTextX()+32, y + 28, BAG_ROW_W - 118, 2, 1);
 
     }
-    drawPageNav(bagPage, 5);
+    if(!bagTmCount())uiDrawCenteredFit("현재 배울 수 있는 기술 없음",CX,205,300,2,1);
+    drawPageNav(bagPage, bagTmPages());
   }
 
   drawItemUseFx(CX,112);
@@ -9071,19 +9141,21 @@ void renderBag() {
 }
 
 void bagTap(int16_t x, int16_t y) {
+  if(bagCompactChoice==3){
+    for(uint8_t i=0;i<3;++i)if(x>=90&&x<=376&&y>=132+i*69&&y<=184+i*69){
+      const uint8_t limits[]={1,5,255};
+      if(!extras.useItems(bagBulkId,pet,bagBulkOption,limits[i])){sfxPlay(SFX_DENY);return;}
+      bagOpen=false;bagCompactChoice=0;pet.itemEatReaction();sfxPlay(SFX_EAT);return;
+    }
+    if(y>382){bagCompactChoice=0;sfxPlay(SFX_TAP);}return;
+  }
   if (bagCompactChoice) {
     for(int i=0;i<4;i++) {
       int ry=BAG_ROW_Y(i)-20;
       if(x<bagRowBaseX()||x>bagRowBaseX()+BAG_ROW_W||y<ry||y>ry+BAG_ROW_H) continue;
       uint8_t id=bagCompactChoice==1?XITEM_TRAIN:XITEM_IV;
-      if(!extras.useItem(id,pet,(uint8_t)i)){sfxPlay(SFX_DENY);return;}
-      // v3.108.17: edible nurture items use the same clean home eating beat as
-      // ordinary berries. Do not leave the user on the green bag screen or
-      // stack ring/success sprites over the candy.
-      itemFxUntil = 0; itemFxId = XITEM_COUNT;
-      pet.itemEatReaction();
-      bagOpen=false; bagCompactChoice=0;
-      sfxPlay(SFX_EAT); return;
+      bagBulkId=id;bagBulkOption=(uint8_t)i;bagCompactChoice=3;sfxPlay(SFX_TAP);return;
+
     }
     if(y>382){bagCompactChoice=0;sfxPlay(SFX_TAP);} return;
   }
@@ -9111,6 +9183,7 @@ void bagTap(int16_t x, int16_t y) {
       if(id>=XITEM_COUNT||!extras.itemCount(id)){sfxPlay(SFX_DENY);return;}
       if(id==XITEM_TRAIN){bagCompactChoice=1;sfxPlay(SFX_TAP);return;}
       if(id==XITEM_IV){bagCompactChoice=2;sfxPlay(SFX_TAP);return;}
+      if(id==XITEM_EXP||id==XITEM_CARE||id==XITEM_GOLD_CROWN){bagBulkId=id;bagBulkOption=0xff;bagCompactChoice=3;sfxPlay(SFX_TAP);return;}
       if(!extras.useItem(id,pet)){sfxPlay(SFX_DENY);return;}
       if(id==XITEM_SHINY) {
         // The shiny charm is not eaten; keep its short special confirmation FX.
@@ -9127,7 +9200,7 @@ void bagTap(int16_t x, int16_t y) {
       return;
     }
 
-    uint8_t type = (uint8_t)(bagPage * 4 + i);
+    uint8_t type = bagTmAt(bagPage * 4 + i);
     if (type >= TYPE_COUNT || !extras.tmCount(type) || pet.isEgg()) { sfxPlay(SFX_DENY); return; }
     uint8_t mv = extras.bestTmMove(pet, type);
     if (!mv) { sfxPlay(SFX_DENY); return; }
@@ -9141,7 +9214,7 @@ void bagTap(int16_t x, int16_t y) {
   }
 
   if (y >= 344 && y <= 386) {
-    uint8_t pages = bagTab == 0 ? 2 : 5;
+    uint8_t pages = bagTab == 0 ? 2 : bagTmPages();
     if (x < CX) bagPage = (uint8_t)((bagPage + pages - 1) % pages);
     else bagPage = (uint8_t)((bagPage + 1) % pages);
     sfxPlay(SFX_TAP); return;
@@ -9366,12 +9439,20 @@ static ChallengeRoute nextChallenge() {
 static void startUnifiedChallenge() {
   if(!localRosterAvailable() || pet.ceremony!=CER_NONE) {sfxPlay(SFX_DENY);openBattleHub();return;}
   ChallengeRoute c=nextChallenge();
-  if(c.mode==PICK_BOSS) {openLocalBattlePicker(PICK_BOSS,3);return;}
-  if(c.mode==PICK_RIVAL) {if(extras.rivalSpecial()==RIVSPEC_GIFT) extras.claimRivalGift(); else extras.dismissRivalSpecial();openLocalBattlePicker(PICK_RIVAL,3);return;}
-  if(c.mode==PICK_TOWER) {openLocalBattlePicker(PICK_TOWER,TRAINER_TEAM_MAX);return;}
-  pickRegion=c.region; gymRegion=c.region; gymHard=c.hard;
-  openLocalBattlePicker(c.trainer,squadCapForRegion(c.region,c.trainer,c.hard));
-  pickHard=c.hard;
+  uint8_t cap=c.mode==PICK_BOSS||c.mode==PICK_RIVAL?3:c.mode==PICK_TOWER?3:min<uint8_t>(3,squadCapForRegion(c.region,c.trainer,c.hard));
+  pickRegion=c.region;gymRegion=c.region;gymHard=c.hard;
+  openLocalBattlePicker(c.mode,cap);pickHard=c.hard;
+  squadMask=0;uint8_t taken=0;
+  uint8_t active=careSlots.active();if(localPickExists(active)){squadMask|=1ULL<<active;++taken;}
+  for(uint8_t i=PICK_PARTY_BASE;i<PICK_BOX_BASE&&taken<cap;++i)if(localPickExists(i)){squadMask|=1ULL<<i;++taken;}
+  for(uint8_t i=0;i<PICK_LOCAL_COUNT&&taken<cap;++i)if(!(squadMask&(1ULL<<i))&&localPickExists(i)){squadMask|=1ULL<<i;++taken;}
+  if(!taken||(c.mode==PICK_BOSS&&taken<3))return;
+  pickOpen=false;
+  if(c.mode==PICK_BOSS)startBossBattle();
+  else if(c.mode==PICK_RIVAL){if(extras.rivalSpecial()==RIVSPEC_GIFT)extras.claimRivalGift();else extras.dismissRivalSpecial();startRivalBattle();}
+  else if(c.mode==PICK_TOWER)startTowerBattle();
+  else startTrainerBattle(c.trainer,c.hard);
+  if(!battleOpen){pickOpen=true;sfxPlay(SFX_DENY);}
 }
 
 static AdventureButton adventureEntryButton(uint8_t row);
@@ -9439,7 +9520,7 @@ void battleHubTap(int16_t x, int16_t y) {
     switch (entries[i].action) {
       case ADVENTURE_WILD:
         wildOpen = true;
-        wildMode = 0;
+        wildMode = 0;wildScopeMode=0;wildScope=-1;
         break;
       case ADVENTURE_EXPLORE:
         exploreOpen = true;
@@ -9455,6 +9536,7 @@ void battleHubTap(int16_t x, int16_t y) {
   }
 }
 
+static bool wildScopeMatches(int16_t d){if(wildScope<0)return true;return isDigimonId(d)?DIGI_SPECIES[digimonIndex(d)].version==wildScope:regionOfDex(d)==wildScope;}
 static uint16_t wildRemainingPokemon() {
   uint16_t n=0; for(int16_t d=1; d<=DEX_COUNT; d++) if(speciesHasArt(d) && !pet.isRegistered(d)) n++; return n;
 }
@@ -9486,13 +9568,13 @@ static uint16_t wildRarityColor(uint8_t tier) {
 static int16_t pickWildUnregisteredTier(uint8_t mode, uint8_t tier) {
   int16_t chosen=0; uint32_t seen=0;
   if(mode==1){
-    for(int16_t d=1; d<=DEX_COUNT; d++) if(speciesHasArt(d) && !pet.isRegistered(d) && wildRarityForDex(d)==tier){
+    for(int16_t d=1; d<=DEX_COUNT; d++) if(speciesHasArt(d) && !pet.isRegistered(d) && wildScopeMatches(d) && wildRarityForDex(d)==tier){
       seen++; if(random((long)seen)==0) chosen=d;
     }
   } else if(mode==2){
     for(uint16_t d=0; d<DIGI_SPECIES_COUNT; d++) {
       int16_t id=makeDigimonId(d);
-      if(!pet.isDigiRegistered(d) && wildRarityForDex(id)==tier){
+      if(!pet.isDigiRegistered(d) && wildScopeMatches(id) && wildRarityForDex(id)==tier){
         seen++; if(random((long)seen)==0) chosen=id;
       }
     }
@@ -9518,11 +9600,7 @@ static int16_t pickWildUnregistered(uint8_t mode) {
   return 0;
 }
 static uint8_t wildBattleBaseLevel() {
-  uint8_t best=1;
-  if(!pet.isEgg() && creatureHasArt(pet.speciesId)) best=max<uint8_t>(best,pet.level());
-  for(uint8_t i=0;i<PARTY_SLOTS;i++) if(!party.slots[i].empty()) best=max<uint8_t>(best,(uint8_t)min<uint16_t>(party.slots[i].level,MAX_LEVEL));
-  for(uint8_t i=0;i<BOX_SLOTS;i++) if(!party.box[i].empty()) best=max<uint8_t>(best,(uint8_t)min<uint16_t>(party.box[i].level,MAX_LEVEL));
-  return best;
+  return !pet.isEgg() && creatureHasArt(pet.speciesId) ? pet.level() : 1;
 }
 static uint8_t rollWildLevel(int16_t dex) {
   uint8_t tier=wildRarityForDex(dex);
@@ -9535,7 +9613,11 @@ static uint8_t rollWildLevel(int16_t dex) {
   if(lv<3)lv=3; if(lv>MAX_LEVEL)lv=MAX_LEVEL; return (uint8_t)lv;
 }
 
+static uint8_t wildScopeCount(){return wildScopeMode==1?REGION_COUNT:DIGI_DEVICE_SLOT_COUNT+2;}
+static int16_t wildScopeAt(uint8_t i){if(!i)return -1;if(wildScopeMode==1)return i-1;if(i>DIGI_DEVICE_SLOT_COUNT)return 0;return digimonVersionFromSlot(digimonMenuSlot(i-1));}
 void renderWildEncounter() {
+  if(wildScopeMode){chooseBase("야생 출현 범위");uint8_t total=wildScopeCount(),pages=(total+5)/6;for(uint8_t i=0;i<6;i++){uint8_t index=wildScopePage*6+i;if(index>=total)break;int16_t v=wildScopeAt(index);chooseRow(i,v<0?"전체":wildScopeMode==1?localizedRegionName(v):v==0?"공통·특수 진화":digimonDeviceUiLabel(v));}choosePager(wildScopePage,pages,347);chooseFoot("뒤로");gfx->flush();return;}
+
   uiGamePageBase("야생 대면", "미등록 종을 발견하고 배틀로 도감에 등록", C565(0x5b,0xa8,0x73));
   uint32_t now = millis();
   if(wildMode==0 || !isCreatureId(wildCandidate)){
@@ -9610,30 +9692,20 @@ void renderWildEncounter() {
 }
 
 void wildEncounterTap(int16_t x,int16_t y){
+  if(wildScopeMode){if(y>=391){wildScopeMode=0;return;}int pg=choosePageTap(x,y,347,wildScopePage,(wildScopeCount()+5)/6);if(pg>=0){wildScopePage=pg;return;}int row=chooseRowAt(x,y,6);if(row<0)return;uint8_t ord=wildScopePage*6+row;if(ord>=wildScopeCount())return;wildScope=wildScopeAt(ord);uint8_t mode=wildScopeMode;int16_t d=pickWildUnregistered(mode);if(!isCreatureId(d)){sfxPlay(SFX_DENY);return;}wildScopeMode=0;wildMode=mode;wildCandidate=d;wildCandidateLevel=rollWildLevel(d);wildRevealStarted=millis();wildRevealUntil=wildRevealStarted+1250UL;wildPresentedDex=-32768;if(wildCandidateRarity){ sfxPlay(SFX_DISCOVER);feedbackPulse(55); }else sfxPlay(SFX_TAP);return;}
   if(wildMode==0 || !isCreatureId(wildCandidate)){
-    if(x>=72&&x<=394&&y>=118&&y<=210){
-      if(!wildRemainingPokemon()){sfxPlay(SFX_DENY);return;}
-      wildMode=1; wildCandidate=pickWildUnregistered(1); wildCandidateLevel=rollWildLevel(wildCandidate);
-      wildRevealStarted=millis(); wildRevealUntil=wildRevealStarted+1250UL;
-      wildPresentedDex=-32768;
-      if(wildCandidateRarity){ sfxPlay(SFX_DISCOVER); feedbackPulse(wildCandidateRarity==WILD_VERY_RARE?110:55); } else sfxPlay(SFX_TAP);
-      return;
-    }
-    if(x>=72&&x<=394&&y>=236&&y<=328){
-      if(!wildRemainingDigimon()){sfxPlay(SFX_DENY);return;}
-      wildMode=2; wildCandidate=pickWildUnregistered(2); wildCandidateLevel=rollWildLevel(wildCandidate);
-      wildRevealStarted=millis(); wildRevealUntil=wildRevealStarted+1250UL;
-      wildPresentedDex=-32768;
-      if(wildCandidateRarity){ sfxPlay(SFX_DISCOVER); feedbackPulse(wildCandidateRarity==WILD_VERY_RARE?110:55); } else sfxPlay(SFX_TAP);
-      return;
-    }
-    if (y > 390) { galleryPmd.unload(); wildOpen = false; openBattleHub(); sfxPlay(SFX_TAP); }
-    return;
+    if(x>=72&&x<=394&&y>=118&&y<=210){if(!wildRemainingPokemon()){sfxPlay(SFX_DENY);return;}wildScopeMode=1;wildScopePage=0;sfxPlay(SFX_TAP);return;}
+    if(x>=72&&x<=394&&y>=236&&y<=328){if(!wildRemainingDigimon()){sfxPlay(SFX_DENY);return;}wildScopeMode=2;wildScopePage=0;sfxPlay(SFX_TAP);return;}
+    if(y>390){galleryPmd.unload();wildOpen=false;openBattleHub();sfxPlay(SFX_TAP);}return;
   }
   if(x>=115&&x<=351&&y>=356&&y<=404){
     if(wildRevealUntil && (int32_t)(wildRevealUntil-millis())>0){sfxPlay(SFX_DENY);return;}
     if(!localRosterAvailable()){sfxPlay(SFX_DENY);return;}
-    openLocalBattlePicker(PICK_WILD,3);sfxPlay(SFX_TAP);return;
+    if (!pet.isEgg() && creatureHasArt(pet.speciesId)) {
+      squadMask = 1ULL << careSlots.active();
+      startWildBattle(wildCandidate,wildCandidateLevel);
+    } else openLocalBattlePicker(PICK_WILD,3);
+    sfxPlay(SFX_TAP);return;
   }
   if(y>408){galleryPmd.unload();wildMode=0;wildCandidate=0;wildCandidateRarity=0;wildRevealUntil=0;wildPresentedDex=-32768;sfxPlay(SFX_TAP);}
 }
@@ -9642,6 +9714,11 @@ void startWildBattle(int16_t dex,uint8_t lvl){
   if(!isCreatureId(dex)||pet.ceremony!=CER_NONE)return;
   wildCandidateRarity=wildRarityForDex(dex);
   buildLocalSquad(0,3,squadMask); if(!btlSquadN)return;
+  // Preserve the encounter's rarity/random offset but use the actual selected roster level.
+  uint8_t base=1;
+  for (uint8_t i=0;i<btlSquadN;++i) base=max<uint8_t>(base,btlSquad[i].level);
+  int scaled=(int)lvl-(int)wildBattleBaseLevel()+base;
+  lvl=(uint8_t)max(3,min((int)MAX_LEVEL,scaled));
   btlSetCurrentWeather(); btlApplyWeatherToPlayerSquad();
   btlTower=false;btlBoss=false;btlRival=false;btlBossPhase2=false;btlRivalSpecial=RIVSPEC_NONE;btlTrainer=-1;
   btlWild=true;btlWildDex=dex;btlHard=false;btlFoeAt=0;btlFoeSquadN=0;
@@ -9736,7 +9813,8 @@ void bossTap(int16_t x,int16_t y){
 
 void startTowerBattle() {
   btlWild = false; btlWildDex = 0;
-  if (pet.isEgg() || pet.ceremony != CER_NONE) { sfxPlay(SFX_DENY); return; }
+  if (pet.ceremony != CER_NONE) { sfxPlay(SFX_DENY); return; }
+  buildLocalSquad(0,TRAINER_TEAM_MAX,squadMask);if(!btlSquadN){sfxPlay(SFX_DENY);return;}
   int16_t dex = 0;
   for (int tries = 0; tries < 160; tries++) {
     int16_t d = (int16_t)random(1, DEX_COUNT + 1);
@@ -9745,8 +9823,12 @@ void startTowerBattle() {
     if (rg < REGION_COUNT - 1 && !regionAvailable(rg)) continue;
     dex = d; break;
   }
-  if (!dex) dex = pet.speciesId;
-  uint16_t lvl = pet.level() + extras.towerStreak() * 2 / 3;
+  if (!dex || isDigimonId(btlSquad[0].dex)) {
+    if(isDigimonId(btlSquad[0].dex))dex=makeDigimonId((uint16_t)random(DIGI_SPECIES_COUNT));
+    else dex=btlSquad[0].dex;
+  }
+  uint16_t highest=1;for(uint8_t i=0;i<btlSquadN;++i)highest=max<uint16_t>(highest,btlSquad[i].level);
+  uint16_t lvl = highest + extras.towerStreak() * 2 / 3;
   if (lvl > MAX_LEVEL) lvl = MAX_LEVEL;
   startBattle(dex, (uint8_t)lvl);
   if (!battleOpen) return;
@@ -10158,13 +10240,6 @@ static const char*digiDexRule(uint16_t id){
   }
   return "레벨과 네 종류 훈련 기록에 따라 진화 분기";
 }
-static void drawDigiEgg(){
-  const uint8_t theme = digiPet.version >= 1 && digiPet.version <= 5 ? (uint8_t)(10 + digiPet.version) : 11;
-  const uint32_t now = millis();
-  if (uiDigiEggTapValid && now - uiDigiEggTapAt >= 560u) uiDigiEggTapValid = false;
-  const UiSprite4bpp frame = eggThemeSprite(theme, eggMotionFrame(digiPet.eggTaps, now, uiDigiEggTapAt, uiDigiEggTapValid));
-  drawEggArt(&frame, CX - 60, 126, 120);
-}
 static void drawDigiSprite() {
   uint32_t now=millis();
   uint8_t frame=0;
@@ -10207,8 +10282,8 @@ static void drawDigiSprite() {
     }
   }
 
-  uint16_t spriteId=pet.currentIsDigimon()?digimonIndex(pet.speciesId):digiPet.speciesId;
-  bool spriteShiny=pet.currentIsDigimon()?pet.shiny:digiPet.shiny;
+  uint16_t spriteId=digimonIndex(pet.speciesId);
+  bool spriteShiny=pet.shiny;
   if(!loadDigiSprite(spriteId,frame)){
     gfx->fillRoundRect(153,116,160,142,18,UI_TRACK);
     drawDigiMissingGlyph(CX,208,2,false);
@@ -10242,83 +10317,120 @@ static void drawDigiSprite() {
   if(pet.showHeart() && !gInfoCaptureHome)
     drawMap(SPR_HEART,32,x+50,PET_GROUND-190,2,false);
 }
-void renderDigi(){
-  gfx->fillScreen(RGB565_BLACK);gfx->fillCircle(CX,CY,231,0xDFFF);
-  gfx->setTextColor(UI_INK);uiDrawCenteredFit("디지털 몬스터 COLOR",CX,30,410,3,2);
-  for(int v=1;v<=5;v++){int x=48+(v-1)*76;bool on=digiPet.enabled&&digiPet.version==v;gfx->fillRoundRect(x,72,66,34,9,on?UI_BAR_OK:UI_WHITE);gfx->drawRoundRect(x,72,66,34,9,UI_INK);char b[8];snprintf(b,sizeof(b),"Ver.%d",v);const UiSprite4bpp preview=eggThemeSprite((uint8_t)(10+v),0);drawEggArt(&preview,x+3,77,24);uiDrawCenteredFit(b,x+45,82,38,1,1);}
-  if(!digiPet.enabled){gfx->setTextColor(UI_INK);uiDrawCenteredFit("버전을 선택해 디지타마를 받으세요",CX,196,410,2,1);}
-  else if(digiPet.egg){
-    char title[32];snprintf(title,sizeof(title),"Ver.%u 디지타마",digiPet.version);gfx->setTextColor(UI_INK);uiDrawCenteredFit(title,CX,112,350,2,1);drawDigiEgg();
-    char hatch[32];snprintf(hatch,sizeof(hatch),"부화 진행 %u/3",digiPet.eggTaps);uiDrawCenteredFit(hatch,CX,254,300,2,1);uiDrawCenteredFit("알을 터치하세요",CX,282,300,1,1);
-    gfx->fillRoundRect(118,390,230,44,12,UI_BAR_OK);gfx->drawRoundRect(118,390,230,44,12,UI_INK);uiDrawCenteredFit("디지몬 도감",CX,402,218,2,1);
-  }
-  else{
-    char title[64];snprintf(title,sizeof(title),"%s%s  Lv.%u",digiPet.shiny?"*":"",digimonNameKoShort(digiPet.speciesId),digiPet.level());gfx->setTextColor(typeColor(digiPet.type1()));uiDrawCenteredFit(title,CX,110,420,2,1);drawDigiSprite();
-    char sub[48];snprintf(sub,sizeof(sub),"%s  %s/%s",digiStageName(digiPet.species().stage),typeName(digiPet.type1()),digiPet.type2()==T_NONE?"-":typeName(digiPet.type2()));gfx->setTextColor(UI_INK);uiDrawCenteredFit(sub,CX,264,430,1,1);
-    static const char*const lab[]={"공격","방어","스피드","체력"};
-    for(int i=0;i<4;i++){int x=38+i*99;gfx->fillRoundRect(x,292,92,62,10,UI_WHITE);gfx->drawRoundRect(x,292,92,62,10,typeColor(digiPet.type1()));char s[24];snprintf(s,sizeof(s),"%s %u",lab[i],digiPet.stat((DigiTrain)i));uiDrawCenteredFit(s,x+46,302,86,1,1);snprintf(s,sizeof(s),"훈련 %u",digiPet.training[i]);uiDrawCenteredFit(s,x+46,326,86,1,1);}
-    char mv[96];snprintf(mv,sizeof(mv),"%s / %s / %s / %s",MOVE_TBL[digiPet.moves[0]].name,MOVE_TBL[digiPet.moves[1]].name,MOVE_TBL[digiPet.moves[2]].name,MOVE_TBL[digiPet.moves[3]].name);gfx->setTextColor(UI_INK);uiDrawCenteredFit(mv,CX,364,430,1,1);
-    gfx->fillRoundRect(36,390,104,44,12,UI_WHITE);gfx->drawRoundRect(36,390,104,44,12,UI_INK);uiDrawCenteredFit("도감",88,402,94,2,1);
-    bool de=digiPet.canEvolve(), dj=digiPet.canJogress();
-    if(de&&dj){
-      gfx->fillRoundRect(151,390,126,44,12,UI_BAR_BAD);gfx->drawRoundRect(151,390,126,44,12,UI_INK);uiDrawCenteredFit("일반 진화",214,404,112,1,1);
-      gfx->fillRoundRect(290,390,126,44,12,UI_BAR_OK);gfx->drawRoundRect(290,390,126,44,12,UI_INK);uiDrawCenteredFit("조그레스",353,404,112,1,1);
-    }else{
-      bool ready=de||dj;const char*lab=de?"진화하기":(dj?"조그레스":"진화 조건 미달");
-      gfx->fillRoundRect(151,390,265,44,12,ready?UI_BAR_OK:UI_TRACK);gfx->drawRoundRect(151,390,265,44,12,UI_INK);uiDrawCenteredFit(lab,283,402,250,2,1);
-    }
-  }
-  gfx->setTextColor(UI_INK);uiDrawCenteredFit("닫기",CX,443,100,2,1);gfx->flush();
+static void openDigiDex(){digiDexOpen=true;digiDexPage=0;digiDexDetail=-1;digiDexChooser=1;digiDexFamily=0;digiDexGroup=0;digiDexFilter=0;digiDexChoosePage=0;}
+static uint8_t digiChooseCount(){uint8_t n=0;for(uint8_t i=0;i<DIGI_DEVICE_SLOT_COUNT;i++)if(deviceFamilyMatch(digiDexFamily,digimonVersionFromSlot(digimonMenuSlot(i))))n++;return n;}
+static int digiChooseAt(uint8_t n){for(uint8_t i=0;i<DIGI_DEVICE_SLOT_COUNT;i++)if(deviceFamilyMatch(digiDexFamily,digimonVersionFromSlot(digimonMenuSlot(i)))){if(!n)return i+1;--n;}return -1;}
+static const char*const dexFilters[]={"전체","미등록","이로치","직접 육성"};
+static void renderDigiChooser(){
+  if(digiDexChooser==1){chooseBase("디지몬 도감 분류");chooseRow(0,"모든 기기");for(uint8_t i=2;i<=6;i++)chooseRow(i-1,monFamilies[i]);chooseRow(6,"공통·특수 진화");chooseFoot("닫기");}
+  else if(digiDexChooser==2){chooseBase(monFamilies[digiDexFamily]);uint8_t n=digiChooseCount();uint8_t pages=(n+5)/6;for(uint8_t i=0;i<6;i++){int g=digiChooseAt(digiDexChoosePage*6+i);if(g<0)break;chooseRow(i,digimonDeviceUiLabel(digimonVersionFromSlot(digimonMenuSlot(g-1))));}choosePager(digiDexChoosePage,pages,347);chooseFoot("분류로");}
+  else{chooseBase("표시 조건 선택");for(uint8_t i=0;i<4;i++)chooseRow(i,dexFilters[i]);chooseFoot("목록으로");}gfx->flush();
 }
-void digiTap(int16_t x,int16_t y){
-  if(y>=72&&y<=106){for(int v=1;v<=5;v++){int bx=48+(v-1)*76;if(x>=bx&&x<=bx+66){digiPet.startEgg(v);uiDigiEggTapValid=false;digiLoaded=-1;digiLoadedFrame=-1;sfxPlay(SFX_TAP);return;}}}
-  if(!digiPet.enabled){if(y>426)digiOpen=false;return;}
-  if(digiPet.egg){
-    if(x>=145&&x<=321&&y>=120&&y<=246){uiDigiEggTapAt=millis();uiDigiEggTapValid=true;sfxPlay(digiPet.tapEgg()?SFX_MEDAL:SFX_TAP);digiLoaded=-1;digiLoadedFrame=-1;return;}
-    if(y>=390&&y<=434){digiDexOpen=true;digiDexPage=0;digiDexDetail=-1;digiOpen=false;sfxPlay(SFX_TAP);return;}
-    if(y>434)digiOpen=false;return;
-  }
-  if(y>=292&&y<=354){int i=(x-38)/99;if(i>=0&&i<4){digiPet.train((DigiTrain)i);digiActionUntil=millis()+1500;sfxPlay(SFX_TAP);return;}}
-  if(y>=390&&y<=434&&x<=140){digiDexOpen=true;digiDexPage=0;digiDexDetail=-1;digiOpen=false;sfxPlay(SFX_TAP);return;}
-  if(y>=390&&y<=434&&x>=151){
-    bool de=digiPet.canEvolve(),dj=digiPet.canJogress(),ok=false;
-    if(de&&dj){if(x<=277)ok=digiPet.evolve();else if(x>=290)ok=digiPet.jogress();}
-    else if(de)ok=digiPet.evolve(); else if(dj)ok=digiPet.jogress();
-    sfxPlay(ok?SFX_MEDAL:SFX_DENY);digiLoaded=-1;digiLoadedFrame=-1;return;
-  }
-  if(y>434)digiOpen=false;
+static bool digiDexChooserTap(int16_t x,int16_t y){if(!digiDexChooser)return false;
+  if(y>=391){if(digiDexChooser==3)digiDexChooser=0;else if(digiDexChooser==2)digiDexChooser=1;else digiDexOpen=false;return true;}
+  if(digiDexChooser==1){int row=chooseRowAt(x,y,7);if(row==6){digiDexGroup=DIGI_DEVICE_SLOT_COUNT+1;digiDexChooser=0;digiDexPage=0;}else if(row==0){digiDexGroup=0;digiDexChooser=0;digiDexPage=0;}else if(row>0){digiDexFamily=row+1;digiDexChoosePage=0;digiDexChooser=2;}return true;}
+  if(digiDexChooser==2){int page=choosePageTap(x,y,347,digiDexChoosePage,(digiChooseCount()+5)/6);if(page>=0){digiDexChoosePage=page;return true;}int row=chooseRowAt(x,y,6);if(row>=0){int g=digiChooseAt(digiDexChoosePage*6+row);if(g>0){digiDexGroup=g;digiDexPage=0;digiDexChooser=0;}}return true;}
+  int row=chooseRowAt(x,y,4);if(row>=0){digiDexFilter=row;digiDexPage=0;digiDexChooser=0;}return true;
 }
-
+static bool digiDexMatches(uint16_t id) {
+  if (digiDexGroup && DIGI_SPECIES[id].version != (digiDexGroup==DIGI_DEVICE_SLOT_COUNT+1?0:digimonVersionFromSlot(digimonMenuSlot(digiDexGroup-1)))) return false;
+  if (digiDexFilter == 1) return !pet.isDigiRegistered(id);
+  if (digiDexFilter == 2) return pet.isDigiShinyRegistered(id);
+  if (digiDexFilter == 3) return pet.digiBest[id] > 0;
+  return true;
+}
+static int16_t digiDexFilteredAt(uint16_t ordinal) {
+  for (uint16_t i=0;i<DIGI_SPECIES_COUNT;++i) if (digiDexMatches(i)) { if (!ordinal) return (int16_t)i; --ordinal; }
+  return -1;
+}
+static uint8_t digiDexPages() {
+  uint16_t n=0; for (uint16_t i=0;i<DIGI_SPECIES_COUNT;++i) if(digiDexMatches(i)) ++n;
+  return (uint8_t)max(1,(int)(n+5)/6);
+}
+static int16_t digiGoalFindNext(uint16_t from,uint16_t to) {
+  if(DIGI_SPECIES_COUNT>DIGI_SPECIES_CAP||from>=DIGI_SPECIES_COUNT||to>=DIGI_SPECIES_COUNT)return -1;
+  if(from==to)return from;
+  static int16_t first[DIGI_SPECIES_CAP];static uint16_t queue[DIGI_SPECIES_CAP];
+  for(uint16_t i=0;i<DIGI_SPECIES_COUNT;++i)first[i]=-1;
+  uint16_t head=0,tail=0;first[from]=from;queue[tail++]=from;
+  while(head<tail){uint16_t cur=queue[head++];DigiGoalEdge edges[16];uint8_t count=digimonGoalEdges(cur,edges,16);
+    for(uint8_t k=0;k<count;k++){uint16_t n=edges[k].target;if(n>=DIGI_SPECIES_COUNT||first[n]>=0)continue;
+      first[n]=cur==from?n:first[cur];if(n==to)return first[n];queue[tail++]=n;}
+  }return -1;
+}
+static int16_t digiGoalNext(uint16_t from,uint16_t to){
+  static uint16_t lastFrom=0xffff,lastTo=0xffff;static int16_t next=-1;
+  if(from!=lastFrom||to!=lastTo){next=digiGoalFindNext(from,to);lastFrom=from;lastTo=to;}return next;
+}
+static void digiGoalHint(uint16_t cur,uint16_t target,char *line,size_t size,char *detail,size_t ds){
+  int16_t next=digiGoalNext(cur,target);if(next<0){snprintf(line,size,"현재 개체에서 이어지는 경로 없음");detail[0]=0;return;}
+  if(next==cur){snprintf(line,size,"목표 달성");detail[0]=0;return;}
+  DigiGoalEdge e[16];uint8_t n=digimonGoalEdges(cur,e,16);
+  for(uint8_t i=0;i<n;i++)if(e[i].target==next){auto &a=e[i];snprintf(line,size,"다음 %s · Lv.%u/%u",digimonNameKoShort(next),pet.level(),a.level);
+    uint16_t now=digimonEvolutionTarget(cur,pet.level(),pet.trAtk,pet.trDef,pet.trSpe,pet.trHp,pet.digiBest);
+    if(a.jogress)snprintf(detail,ds,"조그레스: %s",pet.jogressTarget()==next?"조건 충족":digiDexRule(next));
+    else if(now==next)snprintf(detail,ds,"진화 조건 충족");
+    else if(a.history)snprintf(detail,ds,"%s",digiDexRule(next));
+    else snprintf(detail,ds,"훈련 예시 A%u D%u S%u H%u",a.train[0],a.train[1],a.train[2],a.train[3]);
+    return;}
+  snprintf(line,size,"다음 %s",digimonNameKoShort(next));detail[0]=0;
+}
 void renderDigiDex(){
+  if(digiDexChooser){renderDigiChooser();return;}
   gfx->fillScreen(RGB565_BLACK);gfx->fillCircle(CX,CY,231,0xDFFF);gfx->setTextColor(UI_INK);
-  char head[48];snprintf(head,sizeof(head),"디지몬 도감 %u/%u",pet.digiRegisteredCount(),DIGI_SPECIES_COUNT);uiDrawCenteredFit(head,CX,24,410,3,2);
+  char head[48];snprintf(head,sizeof(head),"디지몬 도감 %u/%u",pet.digiRegisteredCount(),DIGI_SPECIES_COUNT);uiDrawCenteredFit(head,CX,29,230,2,1);
   if(digiDexDetail>=0&&digiDexDetail<DIGI_SPECIES_COUNT){
     uint16_t id=(uint16_t)digiDexDetail;char no[16];digiDexNumber(id,no,sizeof(no));bool seen=pet.isDigiRegistered(id);
-    gfx->fillRoundRect(36,72,394,318,18,UI_WHITE);gfx->drawRoundRect(36,72,394,318,18,UI_INK);
+    gfx->fillRoundRect(70,72,326,318,18,UI_WHITE);gfx->drawRoundRect(70,72,326,318,18,UI_INK);
     uiDrawCenteredFit(no,CX,92,350,2,1);
     char digiName[72];
-    if(seen||isDigiExtraSpecies(id))snprintf(digiName,sizeof(digiName),"%s%s",pet.isDigiShinyRegistered(id)?"*":"",digimonNameKoShort(id));
-    else snprintf(digiName,sizeof(digiName),"???");
+    snprintf(digiName,sizeof(digiName),"%s%s",pet.isDigiShinyRegistered(id)?"*":"",digimonNameKoShort(id));
     uiDrawCenteredFit(digiName,CX,132,350,3,2);
     uiDrawCenteredFit(isDigiFusionSpecies(id)?"융합체":(id==DIGI_CHAOSDRAMON?"상위 진화체":digiStageName(DIGI_SPECIES[id].stage)),CX,180,350,2,1);
     if(seen)drawInfoTypePair(creatureType1(makeDigimonId(id)),creatureType2(makeDigimonId(id)),CX,202);
     gfx->setTextColor(UI_TRACK);uiDrawCenteredFit("진화 조건",CX,228,330,2,1);gfx->setTextColor(UI_INK);uiDrawCenteredFit(digiDexRule(id),CX,264,350,2,1);
     if(isDigiExtraSpecies(id)){char lv[64];snprintf(lv,sizeof(lv),"현재 최고기록 %u",pet.digiBest[id]);uiDrawCenteredFit(lv,CX,324,330,1,1);}
+    if(pet.digiGoal==id && pet.currentIsDigimon()) {
+      char hint[112],cond[160];digiGoalHint(digimonIndex(pet.speciesId),id,hint,sizeof hint,cond,sizeof cond);
+      uiDrawCenteredFit(hint,CX,293,326,1,1);uiDrawCenteredFit(cond,CX,318,326,1,1);
+    }
+    gfx->fillRoundRect(128,346,210,34,9,UI_BG_DAY);
+    uiDrawCenteredFit(pet.digiGoal==id?"목표 해제":"진화 목표 지정",CX,354,190,2,1);
     uiDrawCenteredFit("목록으로",CX,410,140,2,1);gfx->flush();return;
   }
-  const uint8_t per=8;uint8_t pages=(uint8_t)((DIGI_SPECIES_COUNT+per-1)/per);
+  const uint8_t per=6;uint8_t pages=digiDexPages();
+  if(digiDexPage>=pages)digiDexPage=0;
+  
+  gfx->fillRoundRect(88,57,188,34,8,UI_WHITE);gfx->drawRoundRect(88,57,188,34,8,UI_INK);
+  gfx->fillRoundRect(284,57,94,34,8,UI_WHITE);gfx->drawRoundRect(284,57,94,34,8,UI_INK);
+  uiDrawCenteredFit(digiDexGroup==DIGI_DEVICE_SLOT_COUNT+1?"공통·특수 진화":digiDexGroup?digimonDeviceUiLabel(digimonVersionFromSlot(digimonMenuSlot(digiDexGroup-1))):"모든 기기",176,66,182,2,1);
+  uiDrawCenteredFit(dexFilters[digiDexFilter],331,66,88,2,1);
+  if(digiDexFilteredAt(0)<0)uiDrawCenteredFit("해당 항목 없음",CX,220,240,2,1);
   for(uint8_t row=0;row<per;row++){
-    uint16_t id=(uint16_t)digiDexPage*per+row;if(id>=DIGI_SPECIES_COUNT)break;int y=66+row*43;bool seen=pet.isDigiRegistered(id);
-    gfx->fillRoundRect(52,y,362,36,8,seen?UI_WHITE:UI_TRACK);gfx->drawRoundRect(52,y,362,36,8,seen?typeColor(digiPet.type1()):UI_INK);
+    int16_t found=digiDexFilteredAt((uint16_t)digiDexPage*per+row);if(found<0)break;uint16_t id=(uint16_t)found;int y=100+row*43;bool seen=pet.isDigiRegistered(id);
+    gfx->fillRoundRect(52,y,362,36,8,seen?UI_WHITE:UI_TRACK);gfx->drawRoundRect(52,y,362,36,8,seen?typeColor(creatureType1(makeDigimonId(id))):UI_INK);
     char no[16];digiDexNumber(id,no,sizeof(no));uiDrawLeftFit(no,64,y+10,76,1,1);
     char digiRowName[72];
     if(seen||isDigiExtraSpecies(id))snprintf(digiRowName,sizeof(digiRowName),"%s%s",pet.isDigiShinyRegistered(id)?"*":"",digimonNameKoShort(id));
     else snprintf(digiRowName,sizeof(digiRowName),"???");
     uiDrawLeftFit(digiRowName,145,y+8,158,2,1);uiDrawLeftFit(seen?(isDigiFusionSpecies(id)?"융합체":digiStageName(DIGI_SPECIES[id].stage)):"미등록",310,y+10,94,1,1);
   }
-  char page[32];snprintf(page,sizeof(page),"%u/%u  좌우 넘김",digiDexPage+1,pages);uiDrawCenteredFit(page,CX,418,260,1,1);uiDrawCenteredFit("닫기",CX,443,100,2,1);gfx->flush();
+  choosePager(digiDexPage,pages,367);chooseFoot("분류로");gfx->flush();
 }
-void digiDexTap(int16_t x,int16_t y){(void)x;if(digiDexDetail>=0){if(y>390){digiDexDetail=-1;sfxPlay(SFX_TAP);}return;}if(y>=66&&y<410){uint8_t row=(y-66)/43;uint16_t id=(uint16_t)digiDexPage*8+row;if(id<DIGI_SPECIES_COUNT){digiDexDetail=id;sfxPlay(SFX_TAP);return;}}if(y>426){digiDexOpen=false;digiOpen=false;sfxPlay(SFX_TAP);}}
+void digiDexTap(int16_t x,int16_t y){
+  if(digiDexChooserTap(x,y))return;
+  if(digiDexDetail>=0){
+    if(y>=346&&y<=380&&x>=128&&x<=338){sfxPlay(pet.setDigiGoal(pet.digiGoal==digiDexDetail?-1:digiDexDetail)?SFX_TAP:SFX_DENY);return;}
+    if(y>390){digiDexDetail=-1;sfxPlay(SFX_TAP);}return;
+  }
+  if(y>=57&&y<=91){
+    if(x>=88&&x<=276){digiDexChooser=1;sfxPlay(SFX_TAP);return;}
+    if(x>=284&&x<=378){digiDexChooser=3;sfxPlay(SFX_TAP);return;}
+  }
+  if(x>=52&&x<=414&&y>=100&&y<358&&(y-100)%43<=36){uint8_t row=(y-100)/43;int16_t id=digiDexFilteredAt((uint16_t)digiDexPage*6+row);if(id>=0){digiDexDetail=id;sfxPlay(SFX_TAP);return;}}
+  int page=choosePageTap(x,y,367,digiDexPage,digiDexPages());if(page>=0){digiDexPage=page;return;}
+  if(y>405){digiDexChooser=1;sfxPlay(SFX_TAP);}
+}
 
 // ---------- menu overlay ----------
 
@@ -10379,7 +10491,7 @@ static void finishVitality() {
   hpShinyBerryReward = grantTrainingShinyBerry(rewardReady);
   extras.endBatch(false);
   queueTrainingPersist();
-  sfxPlay(!hpScore ? SFX_TRAIN_MISS : (hpShinyBerryReward || hpIvRewardCount > 1 ? SFX_MEDAL : SFX_TRAIN_DONE));
+  sfxPlay(!hpScore ? SFX_DENY : (hpShinyBerryReward || hpIvRewardCount > 1 ? SFX_MEDAL : SFX_LEVEL));
   hpOverUntil = millis() + 3500UL;
 }
 
@@ -10413,6 +10525,7 @@ void vitalityTap(int16_t x, int16_t y) {
     hpScore += hpFeedback;
     startTrainingFx(CX, CY, hpFeedback);
   }
+  sfxPlay(hpFeedback == 3 ? SFX_MEDAL : hpFeedback == 2 ? SFX_LEVEL : hpFeedback == 1 ? SFX_PLAY : SFX_DENY);
   hpRound++;
   hpFeedbackUntil = now + 480UL;
   hpRoundStarted = now;
@@ -10528,37 +10641,26 @@ void renderTrain() {
 
 // ---------- the box ----------
 static const char *boxFilterKo(uint8_t f) {
-  static const char *const N[5] = { "전체", "포켓몬", "디지몬", "Shiny", "잠금" };
+  static const char *const N[5] = { "전체", "포켓몬", "디지몬", "Shiny", "즐겨찾기" };
   return N[f < 5 ? f : 0];
 }
 static uint8_t boxEffectiveFilter() { return boxSwapFrom ? 0 : (boxFilter < 5 ? boxFilter : 0); }
 static bool boxFilterMatch(const PartyMon &m, uint8_t f) {
-  if (f == 0) return true;            // ALL intentionally includes empty slots for deposits
-  if (m.empty()) return false;
+  if (m.empty()) return boxSwapFrom && f==0;
+  if (f == 0) return true;
   if (f == 1) return !isDigimonId(m.dex);
   if (f == 2) return isDigimonId(m.dex);
   if (f == 3) return m.shiny != 0;
-  return m.locked();
+  return m.favorite();
 }
-static uint8_t boxFilteredCount() {
-  uint8_t f = boxEffectiveFilter();
-  if (!f) return BOX_SLOTS;
-  uint8_t n = 0; for (uint8_t i=0;i<BOX_SLOTS;i++) if (boxFilterMatch(party.box[i],f)) n++;
-  return n;
+static uint16_t boxFilteredCount() {
+  uint16_t n=0;for(uint16_t i=0;i<party.storageCapacity();i++)if(boxFilterMatch(party.storageAt(i),boxEffectiveFilter()))n++;return n;
 }
-static int boxVisibleIndex(uint8_t displayIndex) {
-  uint8_t f = boxEffectiveFilter();
-  if (!f) return displayIndex < BOX_SLOTS ? displayIndex : -1;
-  uint8_t n = 0;
-  for (uint8_t i=0;i<BOX_SLOTS;i++) if (boxFilterMatch(party.box[i],f)) {
-    if (n++ == displayIndex) return i;
-  }
-  return -1;
+static int boxVisibleIndex(uint16_t displayIndex) {
+  uint16_t n=0;for(uint16_t i=0;i<party.storageCapacity();i++)if(boxFilterMatch(party.storageAt(i),boxEffectiveFilter())){if(n++==displayIndex)return i;}return -1;
 }
-static uint8_t boxPageCount() {
-  uint8_t n = boxFilteredCount();
-  uint8_t pages = (uint8_t)((n + BOX_PER_PAGE - 1) / BOX_PER_PAGE);
-  return pages ? pages : 1;
+static uint16_t boxPageCount() {
+  uint16_t pages=(boxFilteredCount()+BOX_PER_PAGE-1)/BOX_PER_PAGE;return pages?pages:1;
 }
 
 // Storage past the six that fight. A creature is moved by picking a party slot
@@ -10568,7 +10670,7 @@ void renderBox() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   char head[32];
-  snprintf(head, sizeof(head), T(S_BOX_FMT), party.boxCount(), BOX_SLOTS);
+  snprintf(head, sizeof(head), "보관소 %u/%u", party.storageCount(), party.storageCapacity());
   gfx->setTextColor(UI_INK);
   uiSetTextSize(2);
   uiSetCursor(CX - uiTextHalfWidth(head, 2), 40);
@@ -10585,14 +10687,14 @@ void renderBox() {
     gfx->fillRoundRect(148,58,170,28,9,UI_WHITE); gfx->drawRoundRect(148,58,170,28,9,UI_INK);
     gfx->setTextColor(UI_INK); uiDrawCenteredFit(fl,CX,65,148,1,1);
   }
-  uint8_t shownCount = boxFilteredCount();
+  uint16_t shownCount = boxFilteredCount();
   if (boxPage >= boxPageCount()) boxPage = 0;
   for (uint8_t i = 0; i < BOX_PER_PAGE; i++) {
-    uint8_t displayIdx = boxPage * BOX_PER_PAGE + i;
+    uint16_t displayIdx = boxPage * BOX_PER_PAGE + i;
     int actual = boxVisibleIndex(displayIdx);
     if (actual < 0) break;
-    uint8_t idx = (uint8_t)actual;
-    const PartyMon &m = party.box[idx];
+    uint16_t idx = (uint16_t)actual;
+    const PartyMon &m = party.storageAt(idx);
     int x = PARTY_GRID_X + (i % 2) * (PARTY_CELL_W + 10);
     int y = 96 + (i / 2) * (PARTY_CELL_H + 8);
     gfx->fillRoundRect(x, y, PARTY_CELL_W, PARTY_CELL_H, 10,
@@ -10613,19 +10715,18 @@ void renderBox() {
     char l[16];
     snprintf(l, sizeof(l), "Lv.%u%s", (unsigned)m.level, m.shiny ? " *" : "");
     uiDrawLeftFit(l, x + 52, y + 34, PARTY_CELL_W - 60, 2, 1);
-    if (m.locked()) { gfx->fillCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_BAR_WARN); gfx->drawCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_INK); }
+    if (idx<PARTY_SLOTS) uiDrawLeftFit("팀",x+8,y+4,30,1,1);
+    if (m.favorite()) { gfx->fillCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_BAR_WARN); gfx->drawCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_INK); }
   }
+  if(!party.storageWritable())uiDrawCenteredFit("SD 보관소 확인 필요 · 읽기 전용",CX,334,320,1,1);
   if (shownCount == 0) { gfx->setTextColor(UI_TRACK); uiDrawCenteredFit("조건에 맞는 개체가 없습니다",CX,218,280,2,1); }
-  uint8_t pages = boxPageCount();
-  for (uint8_t i = 0; i < pages; i++) {
-    int dx = CX - (pages - 1) * 13 + i * 26;
-    if (i == boxPage) gfx->fillCircle(dx, 366, 5, UI_INK);
-    else gfx->drawCircle(dx, 366, 4, UI_INK);
-  }
+  uint16_t pages = boxPageCount();
+  char pageLabel[24];snprintf(pageLabel,sizeof(pageLabel),"%u / %u",boxPage+1,pages);
+  uiDrawCenteredFit(pageLabel,CX,361,140,2,1);
+  uiGameButton(78,350,55,36,"<",UI_TRACK,true,2);uiGameButton(333,350,55,36,">",UI_TRACK,true,2);
   gfx->setTextColor(UI_TRACK);
   uiSetTextSize(2);
-  uiSetCursor(CX - uiTextHalfWidth(T(S_BACK), 2), 392);
-  gfx->print(T(S_BACK));
+  uiDrawCenteredFit("배틀팀 관리",CX,392,240,2,1);
   gfx->flush();
 }
 
@@ -10633,21 +10734,23 @@ void boxTap(int16_t x, int16_t y) {
   // The sheet is checked first and is modal in the same way the party's is.
   if (boxDetail) {
     if (releaseConfirm) { monSheetConfirmTap(x, y, true); return; }
-    if (monLockHit(x, y)) {
-      party.box[boxDetail - 1].flags ^= PMON_LOCKED;
-      party.save(); sfxPlay(SFX_TAP); return;
-    }
+    if(x>=90&&x<=154&&y>=41&&y<=75){sfxPlay(party.storageToggleFavorite(boxDetail-1)?SFX_TAP:SFX_DENY);return;}
+    if(monLockHit(x,y)){PartyMon&m=party.storageAt(boxDetail-1);m.flags^=PMON_LOCKED;if(!party.save()){m.flags^=PMON_LOCKED;sfxPlay(SFX_DENY);}else sfxPlay(SFX_TAP);return;}
     if (monSheetBtn(x, y, true)) {          // TO PARTY
+      if(!party.storageWritable()){sfxPlay(SFX_DENY);return;}
+      uint16_t idx=boxDetail-1;
+      if(pet.isEgg()&&!pet.awaitingStarter()){PartyMon m=party.storageAt(idx);if(m.locked()){sfxPlay(SFX_DENY);return;}pet.reviveFrom(m);if(!party.storageRelease(idx)){sfxPlay(SFX_DENY);}partyOpen=false;boxOpen=false;boxDetail=0;sfxPlay(SFX_HATCH);return;}
+      if(idx<PARTY_SLOTS){sfxPlay(SFX_DENY);return;}
       int free = party.firstFree();
-      if (free < 0) { sfxPlay(SFX_DENY); return; }
-      party.swapPartyBox((uint8_t)free, boxDetail - 1);
+      if (free < 0) {boxSel=boxDetail;boxDetail=0;boxOpen=false;sfxPlay(SFX_TAP);return;}
+      if(!party.storageSwapTeam((uint8_t)free, idx)){sfxPlay(SFX_DENY);return;}
       boxDetail = 0;
       boxSel = 0;
       sfxPlay(SFX_MEDAL);
       return;
     }
     if (monSheetBtn(x, y, false)) {         // RELEASE -- locked favourites refuse it
-      if (party.box[boxDetail - 1].locked()) { sfxPlay(SFX_DENY); return; }
+      if (party.storageAt(boxDetail - 1).locked()) { sfxPlay(SFX_DENY); return; }
       releaseConfirm = true;
       sfxPlay(SFX_TAP);
       return;
@@ -10657,23 +10760,24 @@ void boxTap(int16_t x, int16_t y) {
     sfxPlay(SFX_TAP);
     return;
   }
+  if(y>=350&&y<=386){uint16_t pages=boxPageCount();if(x<150)boxPage=(boxPage+pages-1)%pages;else if(x>316)boxPage=(boxPage+1)%pages;sfxPlay(SFX_TAP);return;}
   if (!boxSwapFrom && x >= 138 && x <= 328 && y >= 52 && y <= 92) {
     boxFilter = (uint8_t)((boxFilter + 1) % 5); boxPage = 0; sfxPlay(SFX_TAP); return;
   }
   for (uint8_t i = 0; i < BOX_PER_PAGE; i++) {
-    uint8_t displayIdx = boxPage * BOX_PER_PAGE + i;
+    uint16_t displayIdx = boxPage * BOX_PER_PAGE + i;
     int actual = boxVisibleIndex(displayIdx);
     if (actual < 0) break;
-    uint8_t idx = (uint8_t)actual;
+    uint16_t idx = (uint16_t)actual;
     int cx0 = PARTY_GRID_X + (i % 2) * (PARTY_CELL_W + 10);
     int cy0 = 96 + (i / 2) * (PARTY_CELL_H + 8);
     if (x < cx0 || x > cx0 + PARTY_CELL_W || y < cy0 || y > cy0 + PARTY_CELL_H) continue;
     if (boxSwapFrom) {           // a party slot is waiting: complete the trade
-      if (party.slots[boxSwapFrom - 1].empty() && party.box[idx].empty()) {
+      if (party.slots[boxSwapFrom - 1].empty() && party.storageAt(idx).empty()) {
         sfxPlay(SFX_DENY);
         return;
       }
-      party.swapPartyBox(boxSwapFrom - 1, idx);
+      if(!party.storageSwapTeam(boxSwapFrom - 1, idx)){sfxPlay(SFX_DENY);return;}
       boxSwapFrom = 0;
       boxSel = 0;
       sfxPlay(SFX_MEDAL);
@@ -10682,13 +10786,8 @@ void boxTap(int16_t x, int16_t y) {
     // Otherwise open its SHEET. It used to go straight to the party, which is a
     // lot to happen from one tap and left nowhere to put RELEASE; the sheet
     // offers TO PARTY explicitly and shows what you are about to move.
-    if (party.box[idx].empty()) { sfxPlay(SFX_DENY); return; }
-    if (party.firstFree() < 0) {
-      boxSel = idx + 1;          // party is full: go choose who steps out
-      boxOpen = false;
-      sfxPlay(SFX_TAP);
-      return;
-    }
+    if (party.storageAt(idx).empty()) { sfxPlay(SFX_DENY); return; }
+
     boxDetail = idx + 1;
     releaseConfirm = false;
     sfxPlay(SFX_TAP);
@@ -10755,7 +10854,7 @@ void renderParty() {
   // player knows there is anything in there without opening it
   if (!partyPick) {
     char bl[24];
-    snprintf(bl, sizeof(bl), T(S_BOX_FMT), party.boxCount(), BOX_SLOTS);
+    snprintf(bl, sizeof(bl), "보관소 %u/%u", party.storageCount(), party.storageCapacity());
     bool armed = boxSwapFrom != 0;
     gfx->fillRoundRect(BOXBTN_X, BOXBTN_Y, BOXBTN_W, BOXBTN_H, 10,
                        armed ? UI_BAR_WARN : UI_BG_DAY);
@@ -10767,7 +10866,7 @@ void renderParty() {
   }
 
   if (boxSel) {
-    const PartyMon &b = party.box[boxSel - 1];
+    const PartyMon &b = party.storageAt(boxSel - 1);
     char sw[80];
     snprintf(sw, sizeof(sw), T(S_BOX_SWAP),
              b.nick[0] ? b.nick : creatureName(b.dex));
@@ -10876,8 +10975,8 @@ void keyboardTap(int16_t x, int16_t y) {
 
 // ---------- galeria pokedex ----------
 
-#define GAL_X 73
-#define GAL_Y 84
+#define GAL_X 113
+#define GAL_Y 112
 #define GAL_CELL 80
 // v3.57.3 Pokedex Search button in detail view.
 #define HUNT_BTN_X 123
@@ -10908,7 +11007,20 @@ void drawThumb(const uint8_t *b, int x, int y, int s, bool sil) {
   }
 }
 
+static bool galleryMatches(int16_t d){if(d<1||!speciesHasArt(d)||regionOfDex(d)!=galleryRegion)return false;if(galleryFilter==1)return !pet.isRegistered(d);if(galleryFilter==2)return pet.isShinyRegistered(d);if(galleryFilter==3)return pet.isRegistered(d);return true;}
+static uint16_t galleryFilteredCount(){uint16_t n=0;for(int16_t i=1;i<=DEX_COUNT;i++)if(galleryMatches(i))n++;return n;}
+static int16_t galleryFilteredAt(uint16_t ordinal){for(int16_t d=1;d<=DEX_COUNT;d++){if(galleryMatches(d)){if(!ordinal)return d;--ordinal;}}return -1;}
+static int16_t pokeGoalFindNext(int16_t from,int16_t to){
+  if(from<1||from>DEX_COUNT||to<1||to>DEX_COUNT)return -1;if(from==to)return from;
+  static int16_t first[DEX_COUNT+1],queue[DEX_COUNT+1];
+  for(int16_t i=0;i<=DEX_COUNT;i++)first[i]=-1;
+  uint16_t head=0,tail=0;first[from]=from;queue[tail++]=from;
+  while(head<tail){int16_t cur=queue[head++],opts[MAX_EVO_OPTIONS];uint8_t n=pet.evolutionOptions(cur,opts,MAX_EVO_OPTIONS);for(uint8_t k=0;k<n;k++){int16_t t=opts[k];if(t<1||t>DEX_COUNT||first[t]>=0)continue;first[t]=cur==from?t:first[cur];if(t==to)return first[t];queue[tail++]=t;}}return -1;
+}
+static int16_t pokeGoalNext(int16_t f,int16_t t){static int16_t a=-1,b=-1,n=-1;if(f!=a||t!=b){a=f;b=t;n=pokeGoalFindNext(f,t);}return n;}
+static const char*const pokeFilters[]={"전체","미등록","이로치","등록"};
 void renderGallery() {
+  if(galleryFilterOpen){chooseBase("포켓몬 도감 필터");for(uint8_t i=0;i<4;i++)chooseRow(i,pokeFilters[i]);chooseFoot("목록으로");gfx->flush();return;}
   if (galleryDetail) {  // vista detalle: se redibuja siempre (animada)
     gfx->fillScreen(RGB565_BLACK);
     gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
@@ -10963,13 +11075,10 @@ void renderGallery() {
       uiDrawCenteredFit(curHunt, CX, 362, 420, 1, 1);
     }
 
-    gfx->setTextColor(UI_INK);
-    uiSetTextSize(2);
-    char rs[48];
-    if (reg) snprintf(rs, sizeof(rs), "연구도 Lv.%u/5  (%u/15)", extras.researchLevel(galleryDetail), extras.researchScore(galleryDetail));
-    else snprintf(rs, sizeof(rs), "연구도 ???");
-    uiSetCursor(CX - uiTextHalfWidth(rs, 2), 388);
-    gfx->print(rs);
+    if(pet.pokeGoal==galleryDetail&&!pet.isEgg()&&!pet.currentIsDigimon()){
+      char g[112];int16_t next=pokeGoalNext(pet.speciesId,galleryDetail);if(next==pet.speciesId)snprintf(g,sizeof g,"목표 달성");else if(next<1)snprintf(g,sizeof g,"현재 개체에서 이어지는 경로 없음");else snprintf(g,sizeof g,"다음 %s · Lv.%u/%u · 돌봄 40 이상",localizedSpeciesName(next),pet.level(),pet.goalEvolutionLevel(pet.speciesId,next));uiDrawCenteredFit(g,CX,373,310,1,1);
+    }
+    uiGameButton(120,387,226,29,pet.pokeGoal==galleryDetail?"진화 목표 해제":"진화 목표 지정",UI_BAR_OK,true,1);
     gfx->setTextColor(UI_TRACK);
     uiSetCursor(CX - uiTextHalfWidth(T(S_DETAIL_BACK), 2), 418);
     gfx->print(T(S_DETAIL_BACK));
@@ -10998,16 +11107,15 @@ void renderGallery() {
   char head[32];
   const RegionInfo &grg = REGIONS[galleryRegion % GAL_REGIONS];
   snprintf(head, sizeof(head), "%s %u/%u", localizedRegionName(galleryRegion % GAL_REGIONS),
-           pet.registeredCountRegion(galleryRegion % GAL_REGIONS), (unsigned)GAL_SPAN);
+           pet.registeredCountRegion(galleryRegion % GAL_REGIONS), (unsigned)regionDexCount(galleryRegion));
   gfx->setTextColor(UI_INK);
-  uiSetTextSize(3);
-  uiSetCursor(CX - uiTextHalfWidth(head, 3), 36);
-  gfx->print(head);
-
-  for (int r = 0; r < 4; r++) {
-    for (int c = 0; c < 4; c++) {
-      uint16_t ord = (uint16_t)galleryPage * GAL_PER_PAGE + r * 4 + c;
-      int16_t dex = regionDexAt(galleryRegion % GAL_REGIONS, ord);
+  uiDrawCenteredFit(head,CX,36,245,2,1);
+  gfx->drawRoundRect(92,65,140,34,8,UI_INK);gfx->drawRoundRect(242,65,132,34,8,UI_INK);uiDrawCenteredFit("지역 선택",162,74,126,2,1);uiDrawCenteredFit(pokeFilters[galleryFilter],308,74,118,2,1);
+  if(!GAL_SPAN)uiDrawCenteredFit("해당 항목 없음",CX,220,230,2,1);
+  for (int r = 0; r < 3; r++) {
+    for (int c = 0; c < 3; c++) {
+      uint16_t ord = (uint16_t)galleryPage * GAL_PER_PAGE + r * 3 + c;
+      int16_t dex = galleryFilteredAt(ord);
       if (dex < 1) break;
       int x = GAL_X + c * GAL_CELL, y = GAL_Y + r * GAL_CELL;
       const uint8_t *t = thumbs.get(dex);
@@ -11022,10 +11130,9 @@ void renderGallery() {
       } else {
         char num[6];
         snprintf(num, sizeof(num), "%d", dex);
-        gfx->setTextColor(UI_TRACK);
-        uiSetTextSize(2);
-        uiSetCursor(x + 24, y + 32);
-        gfx->print(num);
+        gfx->drawRoundRect(x+3,y+3,GAL_CELL-6,GAL_CELL-6,8,UI_INK);
+        gfx->setTextColor(UI_INK);uiDrawCenteredFit(num,x+GAL_CELL/2,y+20,68,2,1);
+        uiDrawCenteredFit("SD 없음",x+GAL_CELL/2,y+42,68,1,1);
       }
       if (pet.huntTargetDex() == dex) {
         // High-contrast hunt marker: the old 1px pale-yellow text disappeared
@@ -11038,34 +11145,19 @@ void renderGallery() {
       }
     }
   }
-  // A page number, not a row of dots. 25 dots do not fit across the bottom of
-  // a round panel -- the chord at that height is only ~228 px -- and counting
-  // them to find where you are is worse than reading the number.
-  if (pet.huntTargetDex() >= 1) {
-    char huntFoot[64];
-    int16_t hd = pet.huntTargetDex();
-    if (pet.isRegistered(hd))
-      snprintf(huntFoot, sizeof(huntFoot), "찾는 포켓몬: %s  %u/6", localizedSpeciesName(hd), pet.huntMisses());
-    else
-      snprintf(huntFoot, sizeof(huntFoot), "찾는 포켓몬: N.%03d  %u/6", hd, pet.huntMisses());
-    // Solid warning chip + dark text remains readable on the actual AMOLED.
-    gfx->fillRoundRect(62, 392, 342, 30, 9, UI_BAR_WARN);
-    gfx->drawRoundRect(62, 392, 342, 30, 9, UI_INK);
-    gfx->setTextColor(UI_INK);
-    uiDrawCenteredFit(huntFoot, CX, 400, 326, 2, 1);
+  if(pet.huntTargetDex()>=1){char huntFoot[64];int16_t hd=pet.huntTargetDex();
+    if(pet.isRegistered(hd))snprintf(huntFoot,sizeof(huntFoot),"찾는 포켓몬: %s  %u/6",localizedSpeciesName(hd),pet.huntMisses());
+    else snprintf(huntFoot,sizeof(huntFoot),"찾는 포켓몬: N.%03d  %u/6",hd,pet.huntMisses());
+    gfx->fillRoundRect(96,352,274,15,6,UI_BAR_WARN);gfx->setTextColor(UI_INK);uiDrawCenteredFit(huntFoot,CX,354,258,1,1);
   }
-
-  char pg[12];
-  snprintf(pg, sizeof(pg), "%d/%d", galleryPage + 1, (int)GAL_PAGES);
-  gfx->setTextColor(UI_TRACK);
-  uiSetTextSize(2);
-  uiSetCursor(CX - uiTextHalfWidth(pg, 2), 428);
-  gfx->print(pg);
+  choosePager(galleryPage,GAL_PAGES,367);chooseFoot("닫기");
   gfx->flush();
 }
 
 void galleryTap(int16_t x, int16_t y) {
+  if(galleryFilterOpen){int i=chooseRowAt(x,y,4);if(i>=0){galleryFilter=i;galleryPage=0;galleryFilterOpen=false;galleryDirty=true;}else if(y>=391){galleryFilterOpen=false;galleryDirty=true;}return;}
   if (galleryDetail) {
+    if(x>=120&&x<=346&&y>=387&&y<=416){sfxPlay(pet.setPokeGoal(pet.pokeGoal==galleryDetail?0:galleryDetail)?SFX_TAP:SFX_DENY);gGalleryPanelDex=-1;return;}
     if (x >= HUNT_BTN_X && x <= HUNT_BTN_X + HUNT_BTN_W &&
         y >= HUNT_BTN_Y && y <= HUNT_BTN_Y + HUNT_BTN_H) {
       if (pet.huntTargetDex() == galleryDetail || pet.huntCanTarget(galleryDetail)) {
@@ -11083,15 +11175,13 @@ void galleryTap(int16_t x, int16_t y) {
     galleryDirty = true;
     return;
   }
-  if (y < 72) {  // tocar la cabecera = salir
-    galleryOpen = false;
-    galleryPmd.unload();
-    return;
-  }
-  int c = (x - GAL_X) / GAL_CELL, r = (y - GAL_Y) / GAL_CELL;
-  if (c < 0 || c > 3 || r < 0 || r > 3) return;
-  uint16_t ord = (uint16_t)galleryPage * GAL_PER_PAGE + r * 4 + c;
-  int16_t dex = regionDexAt(galleryRegion % GAL_REGIONS, ord);
+  if(y>=65&&y<=99){if(x>=92&&x<=232){galleryPick=true;galleryPickFromList=true;rpickPage=0;}else if(x>=242&&x<=374){galleryFilterOpen=true;}return;}
+  int page=choosePageTap(x,y,367,galleryPage,GAL_PAGES);if(page>=0){galleryPage=page;galleryDirty=true;return;}
+  if(y>=405){galleryOpen=false;galleryPmd.unload();return;}
+  if(x<GAL_X||y<GAL_Y||x>=GAL_X+3*GAL_CELL||y>=GAL_Y+3*GAL_CELL)return;
+  int c=(x-GAL_X)/GAL_CELL,r=(y-GAL_Y)/GAL_CELL;
+  uint16_t ord=(uint16_t)galleryPage*GAL_PER_PAGE+r*3+c;
+  int16_t dex=galleryFilteredAt(ord);
   if (dex < 1 || dex > DEX_COUNT) return;
   galleryDetail = dex;
   galleryPmd.load(dex, pet.isShinyRegistered(dex));

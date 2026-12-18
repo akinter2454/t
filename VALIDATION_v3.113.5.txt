@@ -1,0 +1,175 @@
+PASS: workflow shell syntax (all run blocks)
+PASS: test -s data/digimon/dmx_routes.json
+PASS: test -s data/digimon/types.json
+PASS: test -s data/digimon/rom_expansion.json
+PASS: python3 tools/verify_growth_v31115.py
+PASS: test -s "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q '^#define FW_VERSION "[0-9]\+\.[0-9]\+\.[0-9]\+"' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -n '#define DEX_COUNT' "$GITHUB_WORKSPACE/dex.h" | head -1
+PASS: FW_SOURCE_VERSION="$(sed -n 's/^#define FW_VERSION "\([^"]*\)"/\1/p' "$GITHUB_WORKSPACE/TamaPoke.ino" | head -1)"
+PASS: python3 tools/verify_stability_v31114.py
+PASS: python3 tools/generate_digimon_types.py --check
+PASS: python3 tools/verify_digimon_catalog_v3930.py
+PASS: python3 tools/verify_simple_v31123.py
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_evolution_levels.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_featured_evolutions.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_release_storage_policy.py"
+PASS: python3 tools/verify_dmx_routes.py
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_base_pack_policy.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_sd_serial_protocol.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_behavior_declaration_order.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_runtime_stability.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_backup_fields.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_waveshare_battery_v3992.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_full_sd_bundle.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_save_compatibility.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battle_name_v3980.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_text_bounds_v3981.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_shiny_v3990.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_ui_geometry_declaration_order_v3991.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_care_slots_v3980.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_catalog_push_resilience.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_pokedex_hunt_target_ui.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_training_rewards.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battle_hub_v31000.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_firmware_source_fallback_v3953.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_learnset_expansion.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_nurture_events_v31000.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_wild_encounter_v31010.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_compact_items_v31000.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battle_ui_v31020.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_sprite_upgrade_v31040.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_sketch_prototypes.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_home_motion_audio_v31108.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_egg_motion_v31106.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_training_touch_v31124.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_audio_v31128.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/test_info_sprites.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battle_qol_v31060.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_feeding_v311210.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_motion_fx_v31050.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_integration_v31135.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_finish_polish_v31080.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battlehub_training_ui_v31082.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_collection_rarity_fx_v31070.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_hotfix_v31081.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_training_assets_v31084.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_instant_farewell.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_signature_moves.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_iv_candy_bag.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_card_evolution.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_training_user_v31088.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_vitality_training.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_normal_evolution_v31094.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_pokemon_branch_choice_v31093.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_roster_battle_picker.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_battle_team_picker_v31095.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_system.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_catalog_v3930.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_animation_evolution.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_moves.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_capacity.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/generate_digimon_types.py" --check
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_evolution_frame2.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_fusion_policy.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_type_variety.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_fixed_branches.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_dmul_branch_routes.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_dmul_sprite_species_replacements_v3951.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_jogress_choice_v3960.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_dmul_route_integrity_v3940.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_no_care_mistake_evolution.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_sprite_tool_catalog_v3962.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_dmul_sprite_downloader.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_imperial_omegax_v3950.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_digimon_name_qol_v3970.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_progress_card_readability_v3971.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_runtime_stabilization_v3962.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_progress_card_readability_v3972.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_local_includes.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_pendulum_color.py"
+PASS: grep -n 'APPROVED_MEGA_COUNT = 37' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -n 'MEGA_EVOLVE_LEVEL = 70' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -n 'SPECIAL_EVOLVE_LEVEL = 70' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -n 'effectiveEvolutionTargetLevel' "$GITHUB_WORKSPACE/pet.cpp"
+PASS: grep -n 'XITEM_IV_ATK' "$GITHUB_WORKSPACE/game_extras.h"
+PASS: grep -n 'XITEM_GOLD_CROWN' "$GITHUB_WORKSPACE/game_extras.h"
+PASS: grep -n 'XITEM_SHINY_BERRY' "$GITHUB_WORKSPACE/game_extras.h"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_casual_energy.py"
+PASS: grep -n 'uint16_t A = effStat(atk, SI_ATK)' "$GITHUB_WORKSPACE/battle.cpp"
+PASS: ! grep -q 'idx >= TRAINER_COUNT || pet.isEgg()' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'targetFrameMs = activeAnimated ? 85UL : 100UL' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q '#define TAMAPOKE_FRAME_DIAG 0' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'memcpy(dst, row0, rowBytes)' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'canvasFillRectFast' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'canvasPresentBand(0, 312)' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'static bool homeCrossBandActive()' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'gHomePanelValid = cleanHome;' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'if (cleanHome) gHomeBottomSig = sig;' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'frameL\[24\]' "$GITHUB_WORKSPACE/sdmon.h"
+PASS: grep -q 'memcmp(blob, "TPK3", 4)' "$GITHUB_WORKSPACE/sdmon.cpp"
+PASS: grep -q "f.write(b'TPK3')" "$GITHUB_WORKSPACE/tools/pack_pmd_catalog.py"
+PASS: grep -q 'crop the union of visible pixels' "$GITHUB_WORKSPACE/tools/pack_pmd_catalog.py"
+PASS: grep -q '#define GYM_REGIONS 9' "$GITHUB_WORKSPACE/trainers.h"
+PASS: grep -q 'TRAINERS_GALAR' "$GITHUB_WORKSPACE/trainers.h"
+PASS: grep -q 'TRAINERS_PALDEA' "$GITHUB_WORKSPACE/trainers.h"
+PASS: grep -q 'gymRegionDexRegion' "$GITHUB_WORKSPACE/trainers.h"
+PASS: grep -q 'if (screenOff) {' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'audioSetScreenAwake(!off)' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'Only the physical AXP2101 side button' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q 'safeElapsedMs(now, lastInteract)' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: grep -q '#define EVO_PENALTY_LEVELS ((uint8_t)0)' "$GITHUB_WORKSPACE/pet.h"
+PASS: grep -q 'effectiveEvolutionLevel' "$GITHUB_WORKSPACE/pet.cpp"
+PASS: grep -q 'evolutionTargetLevel' "$GITHUB_WORKSPACE/pet.cpp"
+PASS: grep -q 'approved Mega evolution' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -q 'regional-form descendant evolution' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -q 'PRESENTATION_VARIANT_WORDS' "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py"
+PASS: grep -q 'canonicalizeRetiredVariant' "$GITHUB_WORKSPACE/pet.cpp"
+PASS: grep -q 'now = millis();' "$GITHUB_WORKSPACE/TamaPoke.ino"
+PASS: test "$(grep -c 'screenOff = off;' "$GITHUB_WORKSPACE/TamaPoke.ino")" -eq 1
+PASS: if grep -q 'uint32_t idle = now - lastInteract' "$GITHUB_WORKSPACE/TamaPoke.ino"; then
+PASS: grep -q 'if (!gReady || !gScreenAwake || !gQ' "$GITHUB_WORKSPACE/audio.cpp"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_pendulum_sprite_import.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_dgi48_format.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_sd_digimon_isolation.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_reserved_species.py"
+PASS: python3 -m py_compile "$GITHUB_WORKSPACE/tools/pack_pmd_catalog.py"
+PASS: python3 - <<'PYREG'
+PASS: python3 -m py_compile "$GITHUB_WORKSPACE/tools/verify_sd_serial_protocol.py"
+PASS: python3 "$GITHUB_WORKSPACE/tools/verify_simple_v31123.py"
+PASS: cat "$GITHUB_WORKSPACE/tools/featured_evolutions_report.txt"
+PASS: cat "$GITHUB_WORKSPACE/tools/base_pack_policy_report.txt"
+DEFER: git ls-files --error-unmatch data/digimon/types.json data/digimon/dmx_routes.json data/digimon/rom_expansion.json (requires checked-out Git repository)
+DEFER: python3 "$GITHUB_WORKSPACE/tools/sync_pmd_catalog.py" (network synchronization is never performed offline)
+DEFER: cat "$GITHUB_WORKSPACE/tools/pmd_catalog_report.txt" (requires generated PMD catalog)
+DEFER: grep -n '#define REGION_COUNT 11' "$GITHUB_WORKSPACE/dex.h" (requires generated PMD catalog)
+DEFER: python3 "$GITHUB_WORKSPACE/tools/verify_regional_evolutions.py" (requires generated PMD catalog)
+DEFER: cat "$GITHUB_WORKSPACE/tools/regional_evolution_report.txt" (requires generated PMD catalog)
+DEFER: python3 "$GITHUB_WORKSPACE/tools/verify_canonical_forms.py" (requires generated PMD catalog)
+DEFER: cat "$GITHUB_WORKSPACE/tools/canonical_forms_report.txt" (requires generated PMD catalog)
+DEFER: test -s "$GITHUB_WORKSPACE/tools/sprite_audit.json" (requires generated PMD catalog)
+DEFER: test -s "$GITHUB_WORKSPACE/tools/sprite_mapping_report.txt" (requires generated PMD catalog)
+PASS=140 FAIL=0 DEFER=10 (offline source-validation commands only)
+NOT RUN: external sprite generation/packaging, ESP32 compile, release upload, Pages deployment, physical device
+
+FINAL FOLLOW-UP (after last full offline CI):
+PASS: production Party bank v1/raw migration, 48-slot roundtrip, locked replacement, failed write rollback, CRC recovery; PartyMon=32 bytes
+PASS: 5280 parked care/offline stat and fractional growth comparisons
+PASS: actual goal route function, external count, branching, cycle, unreachable, bounds
+PASS: integration routing source guards (not full UI execution)
+SAVE COMPAT OK: v1 -> v2 forward restore, 117 legacy fields unchanged, 144 current fields
+Backup serial cap=12288 bytes; catalog lock forms=354 max_id=1535 next=1536; Digimon namespace remains >=2000
+Growable research blob uses prefix-safe loading; raw party/box/care mirrors remain migration inputs after IMPORT.
+BACKUP VERIFY OK: 144 SAVE_FIELDS cover 134 literal tamapoke writes
+Portable mirrors cover party/box and all five care slots; A/B journals rebuild after import.
+PASS: Arduino-style early prototype regression, 4 local-type function signatures: adventureEntryButton, digiCacheFor, exploreRegionButton, nextChallenge
+DMUL v3.113.5 routes OK: 7 DigiTama, Ver.22 active, OmegaX final evolution and special/Jogress targets present
+SD/WebSerial protocol regression OK: fw=3.113.5 proto=4 framed exact-read + CRC + numbered retry ACK + atomic commit
+v3.109.5 roster picker OK: care slots 1..5 + party/box tabs; gym/boss/wild/tower/rival unified; LAN legacy preserved
+
+Audio host PCM validation:
+PASS: music clock unchanged across mixed effect blocks.
+PASS: original v3.112.16 square-wave button/training PCM at all 10 volumes; both partial-write paths, consecutive training and cold-start training
+PASS: exact PCM after short writes/zero retry, bounded failed writes, rapid consecutive complete taps, battle exit retains pending tap
+PASS: 110% battle tempo, two-channel cumulative timing over five loops, victory unchanged, exact feeding PCM reversal at all 10 volumes and cancellation
+PASS: full audio module host compile, every effect audible/non-clipping, mute independence, screen gate, priority interruption, music headroom

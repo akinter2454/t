@@ -14,9 +14,12 @@
 // and the length-based migration in begin() cannot tell a stride change from a
 // slot-count change, so an existing party would be read back misaligned. A new
 // key is purely additive and cannot corrupt anything.
-#define BOX_SLOTS 18
+#define LEGACY_BOX_SLOTS 18
+#define BOX_SLOTS 48
+#define STORAGE_SLOTS 2048
+#define STORAGE_EXTRA (STORAGE_SLOTS - PARTY_SLOTS - BOX_SLOTS)
 #define MOVE_SLOTS 4    // the same four every trainer gets in the real games
-enum : uint8_t { PMON_LOCKED = 0x01 };
+enum : uint8_t { PMON_LOCKED = 0x01, PMON_FAVORITE = 0x02 };
 
 // A retired pet. Its level is frozen at the moment it joined; it does not keep
 // ageing, and nothing about it can be trained any further.
@@ -41,6 +44,7 @@ struct PartyMon {
 
   bool empty() const { return dex < 1; }
   bool locked() const { return (flags & PMON_LOCKED) != 0; }
+  bool favorite() const { return (flags & PMON_FAVORITE) != 0; }
 };
 
 class Party {
@@ -48,22 +52,34 @@ public:
   PartyMon slots[PARTY_SLOTS];
   PartyMon box[BOX_SLOTS];
 
-  void begin();                 // load from NVS
+  void begin();
+  bool beginStorage(bool sdMounted);
+  bool storageReady() const { return _archive != nullptr && !_storageBlocked; }
+  bool storageWritable() const { return !_storageBlocked; }
+  uint16_t storageCapacity() const { return storageReady() ? STORAGE_SLOTS : PARTY_SLOTS + BOX_SLOTS; }
+  uint16_t storageCount() const;
+  PartyMon &storageAt(uint16_t i);
+  const PartyMon &storageAt(uint16_t i) const;
+  bool storageAdd(const PartyMon &m);
+  bool storageRelease(uint16_t i);
+  bool storageSwapTeam(uint8_t team, uint16_t index);
+  bool storageToggleFavorite(uint16_t index);
+  uint32_t storageSequence() const { return _archiveSeq; }                 // load from NVS
   uint8_t count() const;
   bool isFull() const { return count() >= PARTY_SLOTS; }
   int firstFree() const;        // index of the first empty slot, -1 if full
   bool add(const PartyMon &m);  // into the first free slot; false if full
-  void replaceAt(uint8_t i, const PartyMon &m);
-  void releaseAt(uint8_t i);    // free a slot again
-  void save();
+  bool replaceAt(uint8_t i, const PartyMon &m);
+  bool releaseAt(uint8_t i);    // free a slot again
+  bool save();
   uint8_t boxCount() const;
   int boxFirstFree() const;
   bool boxAdd(const PartyMon &m);     // into the first free box slot
-  void boxReleaseAt(uint8_t i);
+  bool boxReleaseAt(uint8_t i);
   void boxSave();
   // Swaps a party slot with a box slot. Either may be empty, so this doubles as
   // deposit and withdraw rather than needing three separate operations.
-  void swapPartyBox(uint8_t partyIdx, uint8_t boxIdx);
+  bool swapPartyBox(uint8_t partyIdx, uint8_t boxIdx);
 
   // combat stats of a party member, same formula as the live pet's
   uint16_t atkOf(const PartyMon &m) const;
@@ -75,6 +91,10 @@ public:
 
 private:
   Preferences prefs;
+  PartyMon *_archive = nullptr;
+  uint32_t _archiveSeq = 0;
+  bool _storageBlocked = false;
+  bool saveStorage();
 };
 
 extern Party party;

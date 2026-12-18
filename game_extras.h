@@ -79,6 +79,8 @@ public:
   const char *itemNameKo(uint8_t id) const;
   const char *itemEffectKo(uint8_t id) const;
   bool useItem(uint8_t id, Pet &pet, uint8_t option = 0xFF);
+  uint8_t useExperienceCandy(Pet &pet, uint8_t limit);
+  uint8_t useItems(uint8_t id, Pet &pet, uint8_t option, uint8_t limit);
   void giveItem(uint8_t id, uint8_t count = 1);
   void giveTm(uint8_t type, uint8_t count = 1);
   bool consumeTm(uint8_t type);
@@ -188,6 +190,7 @@ public:
   uint8_t researchLevel(int16_t dex) const;
 
 private:
+  bool applyItem(uint8_t id,Pet &pet,uint8_t option);
   Preferences prefs;
   uint8_t _items[XITEM_COUNT] = {0};
   uint8_t _tms[TYPE_COUNT] = {0};

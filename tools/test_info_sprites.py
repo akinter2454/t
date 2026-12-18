@@ -86,6 +86,7 @@ uint32_t bathUntil=0,feedMenuUntil=0,confirmUntil=0,evolveResultUntil=0,itemFxUn
 uint8_t choiceKind=0;bool gymHard=false;
 bool battleHubOpen=false,battleHubChallenges=false,wildOpen=false,gymOpen=false,gymPick=false;
 bool exploreOpen=false,exploreChoosingType=false,bossOpen=false,towerOpen=false,rivalOpen=false;
+uint8_t wildScopeMode=0;int16_t wildScope=-1;
 uint8_t wildMode=0,gymPage=0,rpickPage=0,explorePage=0,treasureFxChest=0;
 uint32_t treasureFxUntil=0;
 enum {SFX_TAP,SFX_MEDAL,SFX_DENY};
@@ -153,13 +154,18 @@ enum {PICK_BOSS=100,PICK_RIVAL,PICK_TOWER,RIVSPEC_GIFT,CER_NONE=0,REWARD_ITEM=1,
 #define TRAINER_TEAM_MAX 5
 uint8_t pickRegion=0,gymRegion=0,pickMode=255,pickCap=0;bool pickHard=false; unsigned rosterCount=3;
 unsigned localRosterAvailable(){return rosterCount;}
+uint64_t squadMask=0;bool pickOpen=false,battleOpen=false;
+constexpr uint8_t PICK_PARTY_BASE=5,PICK_BOX_BASE=11,PICK_LOCAL_COUNT=59;
+bool localPickExists(uint8_t i){return i<rosterCount;}
+void startBossBattle(){battleOpen=true;}void startRivalBattle(){battleOpen=true;}void startTowerBattle(){battleOpen=true;}void startTrainerBattle(uint8_t,bool){battleOpen=true;}
+
 void openLocalBattlePicker(uint8_t mode,uint8_t cap){pickMode=mode;pickCap=cap;}
 uint8_t squadCapForRegion(uint8_t,uint8_t,bool){return 3;}
 void extraRewardLabel(char*out,size_t n,uint8_t,uint8_t,uint8_t){snprintf(out,n,"회복사탕 x1");}
 '''
 for name in ['uiSetTextSize','uiSetCursor','utf8GlyphCount','uiTextWidth','uiTextHalfWidth','uiFitTextSize','uiEllipsize','uiRoundTextWidth','uiDrawCenteredFit','uiDrawLeftFit','uiFxActive','lerp565','drawInfoSprite','drawUiSprite4bpp','startTreasureFx','drawTreasureRevealFx','drawHomeInfoEmote','infoTypeChipWidth','drawTypeChip','drawInfoTypePair','drawBattleInfoIcons','uiGamePageBase','uiGameCard','uiGameButton','uiGameBackHint','eventSpriteFor','renderRandomEvent','btlHpBar']:
  base+=function(name)+'\n'
-base+=s[s.index('struct AdventureButton {'):s.index('static uint16_t wildRemainingPokemon()')]
+base+=s[s.index('struct AdventureButton {'):s.index('static bool wildScopeMatches(')]
 base+=s[s.index('static constexpr AdventureButton EXPLORE_COLLECT'):s.index('void renderBoss() {')]
 btl=function('btlSide');base+=btl[:btl.index('  // A small shadow')]+'}\n'
 base+=r'''
@@ -190,11 +196,11 @@ int main(){
  renderBattleHub();saveTrace("hub");
  battleHubTap(220,100);assert(wildOpen&&!battleHubOpen);
  wildOpen=false;openBattleHub();
- battleHubTap(220,170);assert(pickMode==0&&pickCap==3&&!battleHubOpen);
+ battleHubTap(220,170);assert(pickMode==0&&pickCap==3&&!battleHubOpen&&battleOpen&&squadMask==7);
  extras.stage=2;openBattleHub();renderBattleHub();saveTrace("hub_challenges");
  battleHubTap(220,170);assert(pickMode==PICK_RIVAL&&!battleHubOpen);
  extras.stage=4;openBattleHub();battleHubTap(220,170);assert(pickMode==PICK_BOSS&&!battleHubOpen);
- extras.stage=0;pet.allBadges=true;openBattleHub();battleHubTap(220,170);assert(pickMode==PICK_TOWER&&pickCap==TRAINER_TEAM_MAX&&!battleHubOpen);pet.allBadges=false;
+ extras.stage=0;pet.allBadges=true;openBattleHub();battleHubTap(220,170);assert(pickMode==PICK_TOWER&&pickCap==3&&!battleHubOpen);pet.allBadges=false;
  rosterCount=0;openBattleHub();battleHubTap(220,170);assert(battleHubOpen);rosterCount=3;
  battleHubTap(220,235);assert(exploreOpen&&!battleHubOpen);
  renderExplore();saveTrace("explore_regions");

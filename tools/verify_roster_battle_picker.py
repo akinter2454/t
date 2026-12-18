@@ -46,7 +46,7 @@ on_tap = body("void onTap(int16_t x, int16_t y) {")
 
 checks = {
     "five care slots still declared": "#define CARE_SLOT_COUNT 5" in (ROOT / "care_slots.h").read_text(encoding="utf-8"),
-    "32-bit selection mask": "uint32_t squadMask" in SRC and "1UL <<" in SRC,
+    "64-bit selection mask": "uint64_t squadMask" in SRC and "1ULL <<" in SRC,
     "local roster bit layout": all(x in SRC for x in ("PICK_CARE_BASE", "PICK_PARTY_BASE", "PICK_BOX_BASE", "PICK_LOCAL_COUNT")),
     "care candidates": "n < CARE_SLOT_COUNT" in local_exists and "careSlotDex(n)" in local_exists,
     "party candidates preserved": "party.slots[p]" in local_exists,

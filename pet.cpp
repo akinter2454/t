@@ -247,6 +247,9 @@ void Pet::begin() {
   }
   // Independent player-wide search state. Never part of creature snapshots.
   loadHuntState();
+  pokeGoal=prefs.getShort("pkgoal",0);if(pokeGoal<0||pokeGoal>DEX_COUNT)pokeGoal=0;
+  digiGoal=prefs.getShort("dggoal",-1);
+  if(digiGoal<0||digiGoal>=DIGI_SPECIES_COUNT)digiGoal=-1;
 
   uint8_t activeSlot = prefs.getUChar("carea", 0);
   // If a care-slot transaction was interrupted, scalar pet keys and carea may
@@ -670,6 +673,14 @@ static const uint32_t HUNT_MAGIC_MASK = 0xFFFF0000UL;
 static const uint16_t HUNT_DEX_MASK = 0x03FFU;   // enough for dex 1..809
 static const uint8_t HUNT_PITY_CAP = 5;          // 5 misses -> 6th eligible guaranteed
 
+bool Pet::setPokeGoal(int16_t id){if(!persistenceReady||id<0||id>DEX_COUNT)return false;if(prefs.putShort("pkgoal",id)!=sizeof(int16_t))return false;pokeGoal=id;return true;}
+
+bool Pet::setDigiGoal(int16_t id) {
+  if(!persistenceReady||id< -1||id>=DIGI_SPECIES_COUNT)return false;
+  if(prefs.putShort("dggoal",id)!=sizeof(int16_t))return false;
+  digiGoal=id;return true;
+}
+
 void Pet::saveHuntState() {
   if (!persistenceReady) return;
   uint16_t d = (huntTarget >= 1 && huntTarget <= DEX_COUNT) ? (uint16_t)huntTarget : 0;
@@ -966,6 +977,8 @@ static uint8_t effectiveEvolutionTargetLevel(int16_t base, int16_t target, uint8
   return (uint8_t)need;
 }
 
+uint8_t Pet::goalEvolutionLevel(int16_t from,int16_t target) const{return effectiveEvolutionTargetLevel(from,target,careMistakes,evoPen);}
+
 uint8_t nextAvailableRegion(uint8_t from) {
   for (uint8_t i = 1; i <= REGION_COUNT; i++) {
     uint8_t r = (uint8_t)((from + i) % REGION_COUNT);
@@ -1106,14 +1119,16 @@ void Pet::setRegion(uint8_t r) {
   // hiding it outright is how Johto and Hoenn once came to look absent when
   // they were built and reachable all along.
   if (!regionAvailable(r)) return;
-  if (r == region) return;
+  if (r == region && eggSource < REGION_COUNT) return;
   uint8_t old = region;
+  bool oldPokemon = eggSource < REGION_COUNT && !isDigimonId(eggTarget);
+  uint8_t rarity = oldPokemon ? eggRarity() : R_COMUN;
   region = r;
   eggSource = r;
   if (isEgg() && eggTarget >= 1) {
-    if (old < REGION_COUNT) eggByRegion[old] = eggTarget;
+    if (oldPokemon && old < REGION_COUNT) eggByRegion[old] = eggTarget;
     int16_t known = eggByRegion[r];
-    eggTarget = known >= 1 ? known : rollInRegion(r, eggRarity());
+    eggTarget = known >= 1 && !isDigimonId(known) ? known : rollInRegion(r, rarity);
     eggByRegion[r] = eggTarget;
   }
   save();
@@ -1763,7 +1778,8 @@ void Pet::feedBerry(uint8_t color) {
   eatUntil = millis() + EAT_ANIM_MS;
   registerCare();
   extras.recordDailyCare(*this);
-  save();
+  if (!careSaveDue) careSaveDue = millis() + 1000UL;
+  pendingSave = true;
 }
 
 void Pet::itemEatReaction() {
@@ -1900,7 +1916,8 @@ void Pet::play() {
   heartUntil = millis() + HEART_MS;
   addBond(2);
   registerCare();
-  save();
+  if (!careSaveDue) careSaveDue = millis() + 1000UL;
+  pendingSave = true;
 }
 
 // The hour off the RTC, the same source the scene uses. With no clock at all
@@ -1972,7 +1989,8 @@ void Pet::clean() {
   addBond(1);
   registerCare();
   extras.recordDailyCare(*this);
-  save();
+  if (!careSaveDue) careSaveDue = millis() + 1000UL;
+  pendingSave = true;
 }
 
 void Pet::caress() {

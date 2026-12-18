@@ -23,7 +23,7 @@ need('const uint8_t page0[4] = { XITEM_TRAIN, XITEM_CARE, XITEM_IV, XITEM_GOLD_C
 need('const uint8_t page1[4] = { XITEM_SHINY, XITEM_SHINY_BERRY, XITEM_EXP, XITEM_COUNT }' in ino,
      'compact bag page 2 mapping missing')
 need('bagCompactChoice==1?XITEM_TRAIN:XITEM_IV' in ino, 'stat selector does not use consolidated items')
-need('uint8_t pages = bagTab == 0 ? 2 : 5;' in ino, 'earned item bag was not reduced to two pages')
+need('uint8_t pages = bagTab == 0 ? 2 : bagTmPages();' in ino, 'earned item bag was not reduced to two pages')
 need('uint8_t id = XITEM_IV;' in ino and 'count = random(100) < 30 ? 9 : 5;' in ino,
      'training does not award compact IV berries')
 need('{ "xitem", SK_BYTES }' in save, 'inventory blob missing from backup whitelist')

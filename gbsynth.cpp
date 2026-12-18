@@ -61,12 +61,12 @@ bool GbSynth::busy() const {
   return false;
 }
 
-void GbSynth::render(int16_t *out, size_t n, uint8_t master) {
+void GbSynth::render(int16_t *out, size_t n, uint8_t master, uint16_t gain) {
   if (master > 10) master = 10;
   // Headroom for three voices at once: each can reach 15, and the sum is
-  // divided so a full chord cannot clip. 100 per unit of master keeps a single
+  // divided so a full chord cannot clip. 100 (current) or 150 (legacy) per unit of master keeps a single
   // voice comfortably audible without the mix distorting.
-  const int32_t scale = (int32_t)master * 100;
+  const int32_t scale = (int32_t)master * gain;
   for (size_t i = 0; i < n; i++) {
     int32_t mix = 0;
     for (int c = 0; c < GB_VOICES; c++) {

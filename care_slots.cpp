@@ -157,6 +157,7 @@ bool CareSlots::writeSlot(uint8_t slot) {
 
   // Keep the old raw key as a downgrade/export mirror, but it is no longer the
   // authoritative copy once the safe records exist.
+  if(!safeOk){Serial.println("SAVE ERROR: care slot A/B write failed");return false;}
   bool legacyOk = prefs.putBytes(keyFor(slot), &_slots[slot], sizeof(CareSnapshot)) == sizeof(CareSnapshot);
   if (!safeOk || !legacyOk)
     Serial.printf("SAVE ERROR: care slot %u write failed (safe=%d legacy=%d)\n", slot, safeOk, legacyOk);
@@ -325,4 +326,55 @@ bool CareSlots::switchTo(uint8_t slot, Pet &pet, uint32_t nowEpoch) {
   clearSwitchTxn();
   prefs.putUChar("carev", CARE_SLOT_VERSION);
   return true;
+}
+
+// Parked hatched pets use the same forgiving time rules as Pet::applyOfflineMinutes.
+// Never hatch or advance frozen/invalid-clock snapshots from a bulk button.
+static uint8_t parkedDrop(uint8_t v,uint8_t floor) {return v>floor?v-1:v;}
+static void advanceParkedCare(CareSnapshot &s,uint32_t mins) {
+  if(mins>GROWTH_OFFLINE_LIMIT)mins=GROWTH_OFFLINE_LIMIT;
+  if(s.levelMinutes==LEVEL_MINUTES_UNSET)s.levelMinutes=Pet::migrateLegacyLevelMinutes(s.ageMinutes);
+  uint8_t frac=GrowthClock::decode(s.sleepLevelRemainder);
+  GrowthClock::advance(s.levelMinutes,frac,mins,s.sleeping!=0);
+  s.sleepLevelRemainder=GrowthClock::encode(frac);
+  for(uint32_t i=0;i<mins;++i){++s.ageMinutes;
+    if(s.sleeping){s.energy=s.energy>100-ENERGY_SLEEP_RECOVERY?100:s.energy+ENERGY_SLEEP_RECOVERY;
+      if(s.ageMinutes%6==0){s.fullness=parkedDrop(s.fullness,30);s.joy=parkedDrop(s.joy,35);}
+      if(s.ageMinutes%8==0)s.hygiene=parkedDrop(s.hygiene,45);
+    }else{
+      if(s.ageMinutes%2==0)s.fullness=parkedDrop(s.fullness,15);
+      if(s.ageMinutes%ENERGY_AWAKE_DECAY_MINUTES==0)s.energy=parkedDrop(s.energy,20);
+      if(s.ageMinutes%3==0){s.hygiene=parkedDrop(s.hygiene,15);s.joy=parkedDrop(s.joy,15);if(s.weight>0){
+        // Overweight decay uses weight before this minute's natural weight loss.
+        if(s.weight>50&&s.ageMinutes%ENERGY_OVERWEIGHT_DECAY_MINUTES==0)s.energy=parkedDrop(s.energy,20);
+        --s.weight;}}
+    }
+  }
+  if(!s.sleeping){uint32_t p=s.poops+mins/240UL;s.poops=p>3?3:p;}
+}
+uint8_t CareSlots::applyAllCare(Pet &pet,uint32_t nowEpoch,uint8_t action){
+  if(!_ready||action>4||pet.ceremony!=CER_NONE)return 0;
+  uint8_t changed=0;
+  if(action>=3&&!pet.isEgg()&&pet.frozen!=(action==3)){pet.frozen=action==3;pet.saveNow();++changed;}
+  if(action<3&&!pet.isEgg()&&!pet.frozen){
+    if(action==0&&(pet.poops||pet.hygiene<100)){pet.clean();++changed;}
+    else if(action!=0&&pet.sleeping!=(action==1)){pet.toggleLight();++changed;}
+  }
+  for(uint8_t i=0;i<CARE_SLOT_COUNT;++i){
+    if(i==_active||!_valid[i])continue;
+    CareSnapshot &s=_slots[i];
+    if(s.speciesId<1||s.starterPick||!nowEpoch||!s.parkedEpoch||nowEpoch<s.parkedEpoch)continue;
+    if(action<3&&s.frozen)continue;
+    if(action>=3&&s.frozen==(action==3))continue;
+    // Don't repeatedly award care or write unchanged parked creatures.
+    CareSnapshot next=s;uint32_t mins=(nowEpoch-s.parkedEpoch)/60UL;
+    if(!next.frozen)advanceParkedCare(next,mins);
+    if(action>=3)next.frozen=action==3;
+    else if(action==0){if(!next.poops&&next.hygiene==100)continue;next.poops=0;next.hygiene=100;}
+    else {if(next.sleeping==(action==1))continue;next.sleeping=action==1;next.sleepAuto=SLEEP_PLAYER;}
+    next.parkedEpoch=nowEpoch;
+    CareSnapshot old=s;s=next;
+    if(writeSlot(i))++changed;else s=old;
+  }
+  return changed;
 }

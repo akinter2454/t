@@ -55,7 +55,7 @@ need('btlLeaveResultToHub();' in btap,'battle: result branch does not use shared
 need('audioMusic(MUS_NONE);' in leave,'battle: BGM not stopped on result exit')
 need('btlTower || btlBoss || btlRival' in leave and 'openBattleHub();' in leave,'challenge result does not return to unified hub')
 
-need('if (playing != MUS_NONE) gSyn.allOff();' in audio,
+need('if (musicPlaying != MUS_NONE) resetMusicMixer(MUS_NONE);' in audio,
      'audio: NONE transition does not silence existing synth envelope')
 
 # Training: rendered/touch screen order must agree so a level-up learn offer

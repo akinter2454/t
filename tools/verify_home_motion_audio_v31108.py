@@ -25,7 +25,7 @@ assert 'if (++eggTaps >= 3) { hatch(); sfxPlay(SFX_HATCH); }' in p
 assert 'if (gUiActionSound ||' in a and 'gUiTapResolving && gVol) gUiActionSound = true' in a
 assert 'xQueueCreate(1, sizeof(AudioCue))' in a
 assert 'gSyn.allOff();\n        if (!gAmpOn)' in a
-assert 'gSyn.allOff();\n        if (gScreenAwake) pump(24, 0)' in a
+assert 'gSyn.allOff();\n        if (gScreenAwake && id==SFX_EAT) pump(24, 0)' in a
 assert 'if (!gScreenAwake || !cueFresh(cue,millis())) continue;' in a
 assert 'audioMusic(btlWon ? MUS_VICTORY' not in s
 assert 'if (pmd.has(opposite)) { act=opposite; mirror=true; }' in s

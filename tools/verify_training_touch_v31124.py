@@ -13,7 +13,8 @@ def fn(name):
 router=s[s.index('  if (gameOpen || sackOpen || spdOpen || hpOpen || trainingGesture) {'):s.index('  if (pressed && !wasPressed) {  // empieza el gesto')]
 assert s.index('updateTrainingState(millis());')<s.index('  handleTouch();')
 assert 'trainingPersistSafe = trainingClosed && !wasPressed && !trainingGesture' in s
-assert 'playRawSquare(940, 42, effectVol)' in a
+assert 'playUiChirpDirect(effectVol)' in a
+assert router.index('audioUiGestureStart();') < router.index('gameTap(x, y);') < router.index('audioTrainingPress();')
 assert 'if (!gReady || !gScreenAwake || !gQ || !gBtnOn || !gBtnVol) return;' in a
 assert (r/'firmware_source/TamaPoke.ino').read_text()==s
 src=r'''#include <cstdint>
@@ -25,9 +26,10 @@ static int clicks,hits[4],grants[4],reacts,homeInputs,queued,ivGrants,shinyGrant
 static uint16_t sackHits=1,spdHits=1;
 static uint8_t sackGain,spdGain,sackIvReward,spdIvReward,sackIvRewardCount,spdIvRewardCount;
 static bool sackNewHi,spdNewHi,sackShinyBerryReward,spdShinyBerryReward;
-static const int SFX_MEDAL=1,SFX_PLAY=2,SFX_TRAIN_DONE=3,SFX_TRAIN_MISS=4,DIGI_ANIM_TRAIN=1;
+static const int SFX_MEDAL=1,SFX_PLAY=2,SFX_LEVEL=3,SFX_DENY=4,DIGI_ANIM_TRAIN=1;
 static uint32_t millis(){return clockMs;}
 static void digiReact(int){++reacts;}
+static void audioUiGestureStart(){}
 static void audioTrainingPress(){++clicks;}
 static void sfxPlay(int){}
 static void queueTrainingPersist(){++queued;}

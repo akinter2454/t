@@ -522,6 +522,12 @@ public:
   // PartyMon/CareSnapshot: changing a search target must never resize or alter
   // creature save records. The target is the desired dex entry; huntBaseFor()
   // resolves it to the hatchable ancestor (Dragonite -> Dratini, etc.).
+  // One player-wide Digimon goal, independent of the five care snapshots.
+  int16_t digiGoal = -1;
+  int16_t pokeGoal = 0;
+  bool setPokeGoal(int16_t id);
+  uint8_t goalEvolutionLevel(int16_t from,int16_t target) const;
+  bool setDigiGoal(int16_t id);
   int16_t huntTargetDex() const { return huntTarget; }
   uint8_t huntMisses() const { return huntPity; }
   int16_t huntBaseFor(int16_t target) const;

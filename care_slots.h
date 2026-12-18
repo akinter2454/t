@@ -26,6 +26,8 @@ public:
   // the slot snapshot into a recovery point instead of something refreshed
   // only when the user changes tabs.
   void checkpointActive(const Pet &pet, uint32_t nowEpoch);
+  // 0 clean, 1 sleep, 2 wake, 3 freeze, 4 thaw; skip eggs and invalid timestamps.
+  uint8_t applyAllCare(Pet &pet, uint32_t nowEpoch, uint8_t action);
   bool ready() const { return _ready; }
 
 private:

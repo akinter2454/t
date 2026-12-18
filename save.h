@@ -26,7 +26,7 @@
 #define SAVE_HDR 8
 // Serial EXPORT/IMPORT working buffer. 8 KiB leaves headroom for the generated
 // extended Pokedex/research blobs plus Digimon progress on ESP32-S3 builds.
-#define SAVE_SERIAL_CAP 8192
+#define SAVE_SERIAL_CAP 12288
 
 enum SaveKind : uint8_t {
   SK_U8 = 1, SK_I8, SK_BOOL, SK_U16, SK_I16, SK_U32, SK_BYTES, SK_STR,

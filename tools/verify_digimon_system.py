@@ -22,7 +22,8 @@ assert 'setDigimonVersion' in pet and 'eggSource' in pet and 'eggShiny = (random
 assert 'digimonEvolutionTarget' in pet and 'trAtk,trDef,trSpe,trHp' in pet
 assert 'creatureBaseAtk' in party and 'isCreatureId(m.dex)' in party
 assert 'creatureHasArt(pet.speciesId)' in ino
-assert 'else if (i == 4) { digiDexOpen = true' in ino
+assert 'else if (i == 4) { openDigiDex(); }' in ino
+assert 'static void openDigiDex(){digiDexOpen=true;' in ino and 'digiDexChooser=1;' in ino
 assert 'digiPet.begin();' not in ino and 'digiPet.update(now);' not in ino
 assert 'pet.digiRegisteredCount()' in ino and 'D%02u-%02u' in ino
 assert '"/digimon/d%03u.dgi"' in ino and 'dgi3=!memcmp(h,"DGI3",4)' in (r/'digi_sprite_format.h').read_text()

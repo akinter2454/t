@@ -60,7 +60,7 @@ class GbSynth {
   bool busy() const;
 
   // Fills `n` MONO samples. Master is 0..10, matching the settings screen.
-  void render(int16_t *out, size_t n, uint8_t master);
+  void render(int16_t *out, size_t n, uint8_t master, uint16_t gain = 100);
 
  private:
   GbVoice v[GB_VOICES];

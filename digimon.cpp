@@ -2122,3 +2122,32 @@ uint16_t digimonEvolutionTarget(uint16_t i,uint8_t lv,uint8_t a,uint8_t d,uint8_
   uint8_t bestStat=0;for(uint8_t x=0;x<4;x++)if(tr[x]==high){bestStat=x;break;}
   return branches[bestStat];
 }
+
+
+uint8_t digimonGoalEdges(uint16_t i,DigiGoalEdge*out,uint8_t cap){
+ if(!out||!cap||i>=DIGI_SPECIES_COUNT)return 0;
+ uint8_t count=0;
+ static uint8_t allBest[DIGI_SPECIES_CAP];static bool init=false;
+ if(!init){memset(allBest,100,sizeof allBest);init=true;}
+ auto add=[&](uint16_t t,uint8_t lv,const uint8_t *tr,bool jog,bool hist){
+   if(t>=DIGI_SPECIES_COUNT||t==i)return;
+   for(uint8_t k=0;k<count;k++)if(out[k].target==t&&out[k].jogress==jog){
+     if(lv>=out[k].level)return;
+     out[k].level=lv;memcpy(out[k].train,tr,4);out[k].history=hist;return;
+   }
+   if(count<cap){DigiGoalEdge&e=out[count++];e.target=t;e.level=lv;memcpy(e.train,tr,4);e.jogress=jog;e.history=hist;}
+ };
+ // Dominant stat, tied natural style, balanced branch, and explicit special
+ // gate profiles. Every candidate is evaluated by the unchanged engine.
+ static const uint8_t profiles[][4]={{0,0,0,0},{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1},{1,1,1,1},{3,0,3,0},{8,0,0,0},{0,8,0,0},{0,0,8,0},{0,0,0,8},{80,60,0,0},{80,0,0,0},{40,0,40,0},{45,0,45,0},{30,0,30,0},{50,0,50,0},{45,0,0,45},{20,20,20,20},{70,0,0,0}};
+ uint8_t levels[]={digimonEvolutionLevel(i),2,5,12,25,45,55,60,70,100};
+ if(digimonHasNormalEvolutionPotential(i)){
+   for(uint8_t lv:levels)if(lv)for(const auto&tr:profiles){
+     uint16_t t=digimonEvolutionTarget(i,lv,tr[0],tr[1],tr[2],tr[3],allBest);
+     bool hist=t!=digimonEvolutionTarget(i,lv,tr[0],tr[1],tr[2],tr[3],nullptr);
+     add(t,lv,tr,false,hist);
+   }
+ }
+ if(digimonHasJogressPotential(i)){uint8_t tr[4]={0,0,0,0};uint8_t lv=digimonJogressLevel(i);uint16_t t=digimonJogressTarget(i,lv,0,0,0,0,allBest,nullptr);add(t,lv,tr,true,true);}
+ return count;
+}

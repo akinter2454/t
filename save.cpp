@@ -1,6 +1,8 @@
 #include "save.h"
+#include "party.h"
 #include <Arduino.h>
 #include <Preferences.h>
+#include <SD_MMC.h>
 #include <string.h>
 
 // Every key the firmware persists. Adding one here is the whole job of adding
@@ -30,7 +32,8 @@ const SaveField SAVE_FIELDS[] = {
   { "badh", SK_U16 },   { "dexreg", SK_BYTES }, { "dexsh", SK_BYTES },
   { "digreg", SK_BYTES }, { "digshy", SK_BYTES }, { "digbest", SK_BYTES }, { "digmat", SK_BYTES },
   { "strk", SK_U16 },   { "bstrk", SK_U16 },  { "cday", SK_U32 },
-  { "hunt", SK_U32 },
+  { "hunt", SK_U32 }, { "dggoal", SK_I16 }, { "pkgoal", SK_I16 },
+  { "archiveSD", SK_BOOL }, { "archseq", SK_U32 },
   { "medal", SK_U16 },  { "tmedal", SK_U16 }, { "mstone", SK_U16 },
   { "ghi", SK_U16 },    { "shi", SK_U16 },    { "qhi", SK_U16 },
   // v3.17 game extras: missions, earned items/TMs, research and battle tower
@@ -155,7 +158,7 @@ size_t saveExportSize() {
 }
 
 size_t saveExport(uint8_t *out, size_t cap) {
-  if (cap < SAVE_HDR + 2) return 0;
+  if (cap < SAVE_HDR + 2 || !party.storageWritable()) return 0;
   Preferences p;
   p.begin("tamapoke", true);
   size_t at = SAVE_HDR;
@@ -163,7 +166,13 @@ size_t saveExport(uint8_t *out, size_t cap) {
   uint8_t val[MAX_VAL];
   for (uint16_t i = 0; i < SAVE_FIELD_COUNT; i++) {
     const SaveField &f = SAVE_FIELDS[i];
-    int n = readField(p, f, val);
+    int n;
+    if(!strcmp(f.key,"archseq")) {if(!party.storageReady())continue; uint32_t seq=party.storageSequence();n=4;memcpy(val,&seq,4);}
+    else if(!strcmp(f.key,"party")) {static_assert(sizeof(party.slots)<=MAX_VAL,"party backup too large");n=sizeof(party.slots);memcpy(val,party.slots,n);}
+    else if(!strcmp(f.key,"box")) {static_assert(sizeof(party.box)<=MAX_VAL,"box backup too large");
+      size_t count=LEGACY_BOX_SLOTS;for(size_t j=LEGACY_BOX_SLOTS;j<BOX_SLOTS;++j)if(!party.box[j].empty()){count=BOX_SLOTS;break;}
+      n=count*sizeof(PartyMon);memcpy(val,party.box,n);}
+    else n = readField(p, f, val);
     if (n < 0) continue;             // absent: nothing to back up
     size_t klen = strlen(f.key);
     if (klen > 15) continue;         // NVS keys cannot be longer anyway
@@ -226,6 +235,18 @@ bool saveImport(const uint8_t *in, size_t n) {
     seen++;
   }
   if (at != n - 2 || seen != count) return false;
+
+  // An older serial-only backup must not overwrite the active SD archive.
+  bool importArchive=false; uint32_t importSeq=0; at=SAVE_HDR;
+  while(at+4<=n-2){uint8_t k=in[at];size_t v=at+1+k;uint16_t len=in[v+1]|((uint16_t)in[v+2]<<8);if(k==9&&!memcmp(in+at+1,"archiveSD",9)&&len==1&&in[v+3])importArchive=true;if(k==7&&!memcmp(in+at+1,"archseq",7)&&len==4)memcpy(&importSeq,in+v+3,4);at=v+3+len;}
+  if(!party.storageWritable())return false;
+  if(importArchive&&(!party.storageReady()||!importSeq||importSeq!=party.storageSequence()))return false;
+  if(!importArchive&&party.storageReady()){
+    if(party.storageCount())return false;
+    const char *paths[]={"/tamapoke-bank-a.dat","/tamapoke-bank-b.dat"};
+    for(const char *path : paths)
+      if(SD_MMC.exists(path)&&!SD_MMC.remove(path))return false;
+  }
 
   // PASS TWO: it parses, so commit. Cleared first, or keys the backup does not
   // contain would survive from whatever save happened to be on the device.

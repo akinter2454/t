@@ -75,6 +75,11 @@ int main(){
      else {assert(fresh.itemCount(XITEM_SHINY)==(r<25&&r%10==0));assert(fresh.totalTmCount()==(r<25&&r%10!=0));}
    }
  }
+ Preferences::data.clear(); GameExtras batch;batch.begin();Pet bp;bp.speciesId=1;bp.levelMinutes=190;bp.sleepLevelRemainder=17;bp.lastSeenEpoch=100*86400UL;batch.giveItem(XITEM_EXP,12);
+ assert(batch.useExperienceCandy(bp,5)==4&&bp.level()==100&&batch.itemCount(XITEM_EXP)==8);
+ assert(batch.useExperienceCandy(bp,255)==0);bp.levelMinutes=0;assert(batch.useExperienceCandy(bp,255)==8&&bp.level()==9);
+ roll=99;assert(batch.startExploration(0,bp));bp.lastSeenEpoch+=900;batch.update(bp,true);assert(batch.itemCount(XITEM_EXP)==1&&!batch.claimExploration(bp));
+ printf("PASS: batch XP cap, maximum use, auto exploration and no double reward.\n");
  printf("PASS: all 300 region/initial reward rolls, guaranteed EXP and no double claim.\n");
  printf("PASS: actual GameExtras legacy record migration, candy +1 and blocked states, all three expeditions and bonus, unified streak, generic TM, visual weather, two events/day and reboot persistence.\n");
 }'''
