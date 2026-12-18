@@ -39,6 +39,8 @@ jobs:
           python3 tools/verify_stability_v31114.py
           python3 tools/verify_growth_v31115.py
           python3 tools/verify_simple_v31123.py
+          # Fail fast on a firmware/installer version mismatch, before any network catalog work.
+          python3 tools/verify_sd_serial_protocol.py
 
       - name: Install Python sprite tools
         run: |
