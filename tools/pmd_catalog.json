@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_utc": "2026-12-14T18:36:34Z",
+  "generated_utc": "2026-12-18T14:46:50Z",
   "source": "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/tracker.json",
   "national_dex_max": 1025,
   "dex_count": 1536,
@@ -959,20 +959,20 @@
       "lock_key": null,
       "form_key": null,
       "form_name": null,
-      "pmd_path": null,
+      "pmd_path": "0838",
       "shiny_path": null,
       "name": "탄차곤",
       "region": 7,
       "kind": "base",
-      "enabled": false,
+      "enabled": true,
       "mega": false,
       "special_evo": null,
       "featured_evo": false,
       "shiny_required": false,
       "strict_behavior": false,
       "disabled_reason": null,
-      "sprite_status": "SKIP 856 탄차곤: tracker has no behavior sprite",
-      "preview": null
+      "sprite_status": "OK 856 탄차곤 [0838] | 0:Idle:4f@32x40->21x26, 1:Walk:4f@32x40->27x27, 2:Walk:4f@32x40->27x27, 3:Sleep:2f@24x32->24x25, 5:Hurt:2f@40x48->22x27, 6:Attack:10f@64x80->22x48, 8:Hop:10f@32x88->21x49 | shiny: same animated normal (no separate shiny behavior sprite)",
+      "preview": "previews/p856.png"
     },
     {
       "id": 857,
@@ -2441,7 +2441,7 @@
       "shiny_required": false,
       "strict_behavior": false,
       "disabled_reason": null,
-      "sprite_status": "OK 926 마스카나 [0908] | 0:Idle:9f@40x56->34x33, 1:Walk:4f@40x64->30x35, 2:Walk:4f@40x64->29x35, 3:Sleep:2f@40x40->30x27, 5:Hurt:2f@48x64->29x36, 6:Attack:13f@88x88->34x56, 8:Hop:10f@40x104->34x58 | shiny: PMDCollab shiny [0908/0000/0001]",
+      "sprite_status": "OK 926 마스카나 [0908] | 0:Idle:9f@40x56->34x33, 1:Walk:4f@40x64->30x35, 2:Walk:4f@40x64->29x35, 3:Sleep:2f@40x40->30x27, 4:Eat:4f@40x48->30x30, 5:Hurt:2f@48x64->29x36, 6:Attack:13f@88x88->34x56, 7:Pose:3f@40x56->30x32, 8:Hop:10f@40x104->34x58, 9:Nod:3f@40x56->30x31, 10:DeepBreath:9f@40x48->33x30, 11:Sit:3f@40x48->32x31 | shiny: PMDCollab shiny [0908/0000/0001]",
       "preview": "previews/p926.png"
     },
     {
@@ -15750,6 +15750,12 @@
       "base": 853,
       "target": 854,
       "level": 25,
+      "reason": "National-Dex evolution"
+    },
+    {
+      "base": 855,
+      "target": 856,
+      "level": 18,
       "reason": "National-Dex evolution"
     },
     {
