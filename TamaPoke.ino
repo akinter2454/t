@@ -25,6 +25,7 @@
 #include "moves.h"
 #include "battle.h"
 #include "enemy_balance.h"
+#include "battle_ui_stability.h"
 #include "party_thumbnail.h"
 #include "trainers.h"
 #include "link.h"
@@ -62,7 +63,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.113.9"
+#define FW_VERSION "3.113.13"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -915,6 +916,7 @@ void renderBattleHub();
 void battleHubTap(int16_t x, int16_t y);
 static void openBattleHub(bool challenges = false);
 static void backBattleHub();
+static void startUnifiedChallenge();
 void renderWildEncounter();
 void wildEncounterTap(int16_t x, int16_t y);
 void startWildBattle(int16_t dex, uint8_t lvl);
@@ -939,6 +941,7 @@ void startBossBattle();
 void pickDefault(uint8_t cap);
 static void openLocalBattlePicker(uint8_t mode, uint8_t cap);
 static void returnFromPicker();
+static void drawDigiListIcon(uint16_t dex, bool shiny, uint8_t slot, int x, int y);
 static void stepDefenseGauge(uint32_t now);
 static void updateTrainingState(uint32_t now);
 static void finishSack(uint32_t now);
@@ -1014,7 +1017,7 @@ Combatant btlYou, btlFoe;
 bool btlOver = false;
 bool btlWon = false;
 bool btlNewBadge = false;
-uint32_t btlWinUntil = 0;   // the win screen is up
+uint32_t btlWinUntil = 0;   // nonzero holds the result until explicit action
 // A trainer fight is a run of 1v1s: both sides queue their squad and the next
 // one steps up when the current one faints. This is the whole difficulty curve
 // -- no gating, just attrition, so one strong creature sweeps Brock and dies
@@ -1194,6 +1197,7 @@ static void lanOffer(bool host);
 uint8_t pickTrainer = 0;
 uint8_t pickRegion = 0;      // region latched when a gym leader opens the team picker
 bool pickHard = false;
+bool pickUnifiedChallenge = false;
 bool lanWantHost = true;   // which button opened the picker
 uint64_t squadMask = UINT64_MAX;   // everything, until the player says otherwise
 uint8_t pickPage = 0;
@@ -2321,6 +2325,8 @@ void onSwipeV(int dir) {
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
   if (uiCurrentScreen() == SCR_DEXPICK || uiCurrentScreen() == SCR_GYMPICK)
     return;                 // on the chooser, vertical does nothing: pick a row
+  if (battleOpen) return;   // no swiping out of a fight
+  if (pickOpen) { returnFromPicker(); return; }
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
   if (digiDexOpen) { if(digiDexDetail>=0)digiDexDetail=-1;else if(digiDexChooser==3)digiDexChooser=0;else if(digiDexChooser==2)digiDexChooser=1;else if(!digiDexChooser)digiDexChooser=1;else {digiDexOpen=false;} return; }
   if (bagOpen) { if(bagCompactChoice){bagCompactChoice=0;return;} bagOpen = false; tmPendingType = T_NONE; tmPendingMove = 0; return; }
@@ -2330,8 +2336,6 @@ void onSwipeV(int dir) {
   if (rivalOpen) { rivalOpen = false; openBattleHub(true); return; }
   if (wildOpen) { if(wildScopeMode){wildScopeMode=0;return;} galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
   if (battleHubOpen) { backBattleHub(); return; }
-  if (battleOpen) return;   // no swiping out of a fight
-  if (pickOpen) { returnFromPicker(); return; }
   if (lanOpen) { lanLeave(); lanOpen = false; openBattleHub(); return; }
   if (gymOpen) {
     // Same gesture as the Pokedex: vertical changes region, horizontal pages.
@@ -2692,6 +2696,18 @@ void onSwipe(int dir) {
   // screen by closing it is the bug this project shipped four times.
   if (rpickSwipe(dir)) return;
   if (pet.awaitingStarter()) return;  // bloqueado durante la eleccion de inicial
+  if (battleOpen) return;   // no swiping out of a fight
+  if (pickOpen) {   // horizontal pages the candidates, as everywhere else
+    uint8_t pages = (pickCandidates() + PICK_PER_PAGE - 1) / PICK_PER_PAGE;
+    if (!pages) pages = 1;
+    int p = (int)pickPage + (dir > 0 ? -1 : 1);
+    if (p >= 0 && p < pages) pickPage = (uint8_t)p;
+    else if (pickTrainer != PICK_LAN) {
+      int tab = (int)pickSourceTab + (dir > 0 ? -1 : 1);
+      if (tab >= 0 && tab <= 2) { pickSourceTab = (uint8_t)tab; pickPage = 0; }
+    }
+    return;
+  }
   if (menuOpen) { menuOpen = false; return; }   // any swipe closes the menu
   if (digiDexOpen) {
     if(digiDexChooser){return;}
@@ -2722,15 +2738,6 @@ void onSwipe(int dir) {
   if (rivalOpen) { rivalOpen = false; openBattleHub(true); return; }
   if (wildOpen) { if(wildScopeMode){wildScopeMode=0;return;} galleryPmd.unload(); wildOpen = false; openBattleHub(); return; }
   if (battleHubOpen) { backBattleHub(); return; }
-  if (battleOpen) return;   // no swiping out of a fight
-  if (pickOpen) {   // horizontal pages the candidates, as everywhere else
-    uint8_t pages = (pickCandidates() + PICK_PER_PAGE - 1) / PICK_PER_PAGE;
-    if (!pages) pages = 1;
-    int p = (int)pickPage + (dir > 0 ? -1 : 1);
-    if (p < 0 || p >= pages) returnFromPicker();
-    else pickPage = (uint8_t)p;
-    return;
-  }
   if (gymOpen) {   // horizontal pages the ladder; vertical backs out
     uint8_t pages = (TRAINER_COUNT + GYM_ROWS - 1) / GYM_ROWS;
     int p = (int)gymPage + (dir > 0 ? -1 : 1);
@@ -2926,12 +2933,11 @@ void onTap(int16_t x, int16_t y) {
       pickHard = gymHard;
       pickPage = 0;
       pickSourceTab = 0;
-      pickDefault(squadCapForRegion(pickRegion, idx, gymHard));
-      partyOpen = false; boxOpen = false; bossOpen = false;
-      pickOpen = true;
+      openLocalBattlePicker(idx, squadCapForRegion(pickRegion, idx, gymHard));
+      pickHard = gymHard;
+      squadMask = 0;
       return;
     }
-    gymOpen = false;
     return;
   }
   // Training UI has visual priority over a move-learning offer. Keep touch
@@ -4173,6 +4179,7 @@ uint8_t uiCurrentScreen() {
   if (pet.awaitingStarter()) return starterRegionDone ? SCR_STARTER : SCR_REGION;
   // Team selection is a modal overlay. It must win over stale source-screen
   // flags (party/box, boss or gym), otherwise those screens hide the picker.
+  if (battleOpen) return btlWinUntil ? SCR_WIN : SCR_BATTLE;
   if (pickOpen) return SCR_PICK;
   if (digiDexOpen) return SCR_MENU;
   if (bagOpen || battleHubOpen || wildOpen || exploreOpen || bossOpen || towerOpen || rivalOpen) return SCR_MENU;
@@ -4183,8 +4190,6 @@ uint8_t uiCurrentScreen() {
   if (cardOpen) return SCR_CARD;
   if (playerOpen) return SCR_PLAYER;
   if (clockOpen) return SCR_CLOCK;
-  if (btlWinUntil) return SCR_WIN;
-  if (battleOpen) return SCR_BATTLE;
   if (lanOpen) return SCR_LAN;
   if (gymOpen) return gymPick ? SCR_GYMPICK : SCR_GYM;
   // Match render()/touch priority exactly. A level-up move offer can appear
@@ -4322,6 +4327,7 @@ void render() {
   }
   // Modal team picker first: a stale party/box or hub flag may never paint on
   // top of gym/boss selection.
+  if (battleOpen) { btlLinkPoll(); renderBattle(); return; }
   if (pickOpen) { renderPick(); return; }
   if (digiDexOpen) { renderDigiDex(); return; }
   if (bagOpen) { renderBag(); return; }
@@ -4374,11 +4380,6 @@ void render() {
   }
   if (clockOpen) {
     renderClock();
-    return;
-  }
-  if (battleOpen) {
-    btlLinkPoll();
-    renderBattle();
     return;
   }
   if (lanOpen) {
@@ -6048,24 +6049,24 @@ static void triggerBossPhase2() {
   if (!btlBoss || btlBossPhase2 || btlFoe.fainted() || btlFoe.hp * 2U > btlFoe.maxHp) return;
   btlBossPhase2 = true;
   switch (btlBossType) {
-    case T_NORMAL: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],120); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],120); break;
-    case T_FIRE: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],130); break;
-    case T_WATER: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/7)); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],122); break;
-    case T_ELECTRIC: btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],135); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],118); break;
-    case T_GRASS: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/6)); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],118); break;
-    case T_ICE: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],130); break;
-    case T_FIGHTING: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],135); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],110); break;
-    case T_POISON: if(btlYou.ailment==AIL_NONE)btlYou.ailment=AIL_POISON; btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],125); break;
-    case T_GROUND: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],128); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],118); break;
-    case T_FLYING: btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],135); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],112); break;
-    case T_PSYCHIC: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],130); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],125); break;
-    case T_BUG: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],125); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],125); break;
-    case T_ROCK: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],140); break;
-    case T_GHOST: btlYou.confuseTurns=max<uint8_t>(btlYou.confuseTurns,3); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],125); break;
-    case T_DRAGON: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],115); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],115); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],115); break;
-    case T_DARK: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],125); break;
-    case T_STEEL: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],135); break;
-    case T_FAIRY: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/8)); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],122); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],118); break;
+    case T_NORMAL: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],112); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],112); break;
+    case T_FIRE: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],118); break;
+    case T_WATER: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/10)); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],113); break;
+    case T_ELECTRIC: btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],121); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],110); break;
+    case T_GRASS: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/9)); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],110); break;
+    case T_ICE: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],118); break;
+    case T_FIGHTING: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],121); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],106); break;
+    case T_POISON: if(btlYou.ailment==AIL_NONE)btlYou.ailment=AIL_POISON; btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],115); break;
+    case T_GROUND: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],116); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],110); break;
+    case T_FLYING: btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],121); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],107); break;
+    case T_PSYCHIC: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],118); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],115); break;
+    case T_BUG: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],115); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],115); break;
+    case T_ROCK: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],124); break;
+    case T_GHOST: btlYou.confuseTurns=max<uint8_t>(btlYou.confuseTurns,2); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],115); break;
+    case T_DRAGON: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],109); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],109); btlFoe.base[SI_SPE]=pctStat(btlFoe.base[SI_SPE],109); break;
+    case T_DARK: btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],115); break;
+    case T_STEEL: btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],121); break;
+    case T_FAIRY: btlFoe.hp=min<uint16_t>(btlFoe.maxHp,(uint16_t)(btlFoe.hp+btlFoe.maxHp/12)); btlFoe.base[SI_ATK]=pctStat(btlFoe.base[SI_ATK],113); btlFoe.base[SI_DEF]=pctStat(btlFoe.base[SI_DEF],110); break;
   }
   btlFoe.base[SI_SPA] = btlFoe.base[SI_ATK];
   btlFoe.base[SI_SPD] = btlFoe.base[SI_DEF];
@@ -6165,6 +6166,7 @@ uint8_t squadCap(uint8_t idx, bool hard) {
 // A fight against another device. The squads are already exchanged; the host
 // owns resolution and the guest renders what it is sent.
 void startLinkBattle() {
+  btlTower = false; btlPetIn = false;
   btlWild = false; btlWildDex = 0;
   btlBoss = false;
   btlRival = false;
@@ -6208,6 +6210,7 @@ void startLinkBattle() {
 }
 
 void startTrainerBattle(uint8_t idx, bool hard) {
+  btlLink = false; btlLinkHost = false;
   btlWild = false; btlWildDex = 0;
   btlTower = false;
   btlBoss = false;
@@ -6229,10 +6232,6 @@ void startTrainerBattle(uint8_t idx, bool hard) {
   btlTrainerBase = 1; btlTrainerTop = top;
   for (uint8_t i = 0; i < btlSquadN; ++i)
     if (btlSquad[i].level > btlTrainerBase) btlTrainerBase = btlSquad[i].level;
-  if (!EnemyBalance::scaledGym(hard, btlTrainerBase)) {
-    buildLocalSquad(top, hard ? tr.count : TRAINER_TEAM_MAX, squadMask);
-    if (!btlSquadN) return;
-  }
   btlSetCurrentWeather();
   btlApplyWeatherToPlayerSquad();
   btlTrainer = (int8_t)idx;
@@ -6261,6 +6260,7 @@ void startTrainerBattle(uint8_t idx, bool hard) {
 }
 
 void startBattle(int16_t dex, uint8_t lvl) {
+  btlLink = false; btlLinkHost = false;
   btlWild = false; btlWildDex = 0;
   btlTower = false;
   btlBoss = false;
@@ -6274,7 +6274,8 @@ void startBattle(int16_t dex, uint8_t lvl) {
   if (!btlSquadN) return;
   btlSetCurrentWeather();
   btlApplyWeatherToPlayerSquad();
-  foeFromSpecies(btlFoe, dex, lvl, 20);
+  btlHard = false; btlFoeAt = 0; btlFoeSquadN = 0;
+  foeFromSpecies(btlFoe, dex, lvl, 14);
   extras.applyWeatherToCombatant(btlFoe, btlWeather);
   btlMsgCount = 0;
   btlOver = false;
@@ -6428,7 +6429,7 @@ static void btlResolve(uint8_t yourMove) {
     }
     lan.pendingAct = 0;
   } else {
-    foeMove = aiChooseMove(btlFoe, btlYou, btlHard);
+    foeMove = aiChooseMove(btlFoe, btlYou, btlHard && random(100) < 65);
   }
   (void)foeSwitched;
 
@@ -6470,29 +6471,26 @@ static void btlResolve(uint8_t yourMove) {
   // Someone went down. The replacement is NOT swapped in here -- that made the
   // change instant and read as a jump cut. Flag it, let the sprite drop out of
   // frame, and swap when the player dismisses the message.
-  if (btlFoe.fainted() && btlRival && btlFoeAt + 1 < btlFoeSquadN) {
+  const bool foeDown = btlFoe.fainted(), youDown = btlYou.fainted();
+  const bool foeReserve = (btlRival || btlLink) ?
+      BattleUi::otherReady(btlFoeSquad, btlFoeSquadN, btlFoeAt) >= 0 :
+      (btlTrainer >= 0 && btlFoeAt + 1 < BTL_TRAINERS[btlTrainer].count);
+  const bool playerReserve = BattleUi::otherReady(btlSquad, btlSquadN, btlSquadAt) >= 0;
+  if (foeDown && foeReserve && (!youDown || playerReserve)) {
     btlFaintUntil[1] = millis() + BTL_FAINT_MS;
     btlSwapWho = 1;
+    if (!btlMsgCount) btlSay(T(S_BTL_FAINT), btlDisplayName(btlFoe));
     return;
   }
-  if (btlFoe.fainted() && btlLink && btlFoeAt + 1 < btlFoeSquadN) {
-    btlFaintUntil[1] = millis() + BTL_FAINT_MS;
-    btlSwapWho = 1;
-    return;
-  }
-  if (btlFoe.fainted() && btlTrainer >= 0 && btlFoeAt + 1 < BTL_TRAINERS[btlTrainer].count) {
-    btlFaintUntil[1] = millis() + BTL_FAINT_MS;
-    btlSwapWho = 1;
-    return;
-  }
-  if (btlYou.fainted() && btlSquadAt + 1 < btlSquadN) {
+  if (youDown && playerReserve && (!foeDown || foeReserve)) {
     btlFaintUntil[0] = millis() + BTL_FAINT_MS;
     btlSwapWho = 0;
+    if (!btlMsgCount) btlSay(T(S_BTL_FAINT), btlDisplayName(btlYou));
     return;
   }
-  if (btlFoe.fainted() || btlYou.fainted()) {
+  if (foeDown || youDown) {
     btlOver = true;
-    btlWon = btlFoe.fainted();
+    btlWon = foeDown && !foeReserve;
     btlNewBadge = false;
     btlTrainGain = 0; btlExpCandy = 0;
     const uint16_t previousStreak=extras.towerStreak();
@@ -6600,7 +6598,8 @@ static void btlResolve(uint8_t yourMove) {
     // other device sits on a battle that will never take another turn.
     if (btlLink && btlLinkHost) lan.sendEnd(btlWon);
     if (btlLink) { btlSay("%s", btlWon ? T(S_BTL_WIN) : T(S_BTL_LOSE)); return; }
-    if (btlWon && btlTrainer >= 0) { btlWinUntil = millis() + 60000; return; }
+    if (btlWon && btlTrainer >= 0) { btlWinUntil = 1; return; }
+    btlMsgCount = 0;
     btlSay("%s", T(S_BTL_LOSE));
   }
 }
@@ -6809,6 +6808,7 @@ static void btlEaseBars() {
 
 // The moment the ladder builds toward. It used to be one more line in the same
 // message box as "It's super effective!", with the badge awarded silently.
+static void drawBattleResultButton(const BattleResultRect &r, const char *label, uint16_t color);
 void renderWin() {
   const Trainer &t = BTL_TRAINERS[btlTrainer];
   gfx->fillScreen(RGB565_BLACK);
@@ -6875,39 +6875,39 @@ void renderWin() {
     snprintf(l, sizeof(l), T(S_WIN_TRAIN_FMT),
              T(NAMES[btlTrainWhich % 3]), btlTrainGain);
     gfx->setTextColor(UI_BAR_OK);
-    uiDrawCenteredFit(l, CX, 344, 350, 2, 1);
+    uiDrawCenteredFit(l, CX, 337, 350, 2, 1);
   } else if (btlPetIn && btlTrainer >= 0) {
     gfx->setTextColor(UI_TRACK);
     uiSetTextSize(1);
-    uiSetCursor(CX - uiTextHalfWidth(T(S_WIN_MAXED), 1), 348);
+    uiSetCursor(CX - uiTextHalfWidth(T(S_WIN_MAXED), 1), 339);
     gfx->print(T(S_WIN_MAXED));
   }
 
-  gfx->fillRoundRect(72, 372, 150, 48, 12, C565(0xdb,0x58,0x43));
-  gfx->drawRoundRect(72, 372, 150, 48, 12, UI_INK);
-  gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("다음 도전",147,386,120,2,1);
-  gfx->fillRoundRect(244, 372, 150, 48, 12, C565(0x35,0x7f,0xb5));
-  gfx->drawRoundRect(244, 372, 150, 48, 12, UI_INK);
-  gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("허브로",319,386,120,2,1);
+  drawBattleResultButton(BattleUi::WIN_NEXT, "다음 도전", C565(0xdb,0x58,0x43));
+  drawBattleResultButton(BattleUi::WIN_HUB, "허브로", C565(0x35,0x7f,0xb5));
   gfx->flush();
 }
 
 static bool btlCanRetryNow() {
-  if (!btlOver || btlLink || btlRival || (btlWon && !btlWild)) return false;
+  if (!btlOver || btlLink || btlRival) return false;
   if (btlWild) return !btlWon && isCreatureId(btlWildDex);
-  if (btlBoss || btlTower) return true;
-  return btlTrainer >= 0;
+  if (btlTower) return true;
+  if (btlWon) return false;
+  return btlBoss || btlTrainer >= 0;
 }
 
 static void btlLeaveResultToHub() {
   btlFreeSprites();
   audioMusic(MUS_NONE);
   battleOpen = false;
+  btlWinUntil = btlDexNewUntil = 0;
+  btlMsgCount = 0;
+  btlSwapWho = -1;
   btlMenu = 0;
   btlBossPhase2 = false;
-  if (btlTower || btlBoss || btlRival) { btlTower=btlBoss=btlRival=false; btlRivalSpecial=RIVSPEC_NONE; openBattleHub(); return; }
-  if (btlWild) { btlWild = false; btlWildDex = 0; wildOpen = true; return; }
-  if (btlLink) { btlLink = false; lanOpen = true; return; }
+  btlTower = btlBoss = btlRival = btlWild = false;
+  btlWildDex = 0; btlRivalSpecial = RIVSPEC_NONE;
+  if (btlLink) { btlLink = false; btlLinkHost = false; lanOpen = true; return; }
   openBattleHub();
 }
 
@@ -6916,30 +6916,23 @@ static void btlRetryCurrent() {
   int8_t trainer = btlTrainer;
   uint8_t region = btlRegion;
   bool hard = btlHard;
-  bool wild = btlWild;
+  bool wild = btlWild, boss = btlBoss, tower = btlTower;
   int16_t wildDex = btlWildDex;
   uint8_t wildLv = wildCandidateLevel;
-  bool boss = btlBoss;
-  bool tower = btlTower;
-  btlFreeSprites();
-  audioMusic(MUS_NONE);
-  btlDexNewUntil = 0;
-  battleOpen = false;
-  // Reuse the previous selection; open the picker only if it no longer works.
+  btlLeaveResultToHub();
   if (wild) {
     wildCandidate = wildDex; wildCandidateLevel = wildLv;
-    if (squadMask) { startWildBattle(wildDex,wildLv); if (battleOpen) return; }
     openLocalBattlePicker(PICK_WILD, 3);
     return;
   }
-  if (boss) {startBossBattle();if(!battleOpen)openLocalBattlePicker(PICK_BOSS,3);return;}
-  if (tower) {startTowerBattle();if(!battleOpen)openLocalBattlePicker(PICK_TOWER,3);return;}
+  if (boss) { openLocalBattlePicker(PICK_BOSS, 3); return; }
+  if (tower) { openLocalBattlePicker(PICK_TOWER, TRAINER_TEAM_MAX); return; }
   if (trainer >= 0) {
-    pickTrainer = (uint8_t)trainer;
     pickRegion = region;
+    openLocalBattlePicker((uint8_t)trainer, squadCapForRegion(region, trainer, hard));
     pickHard = hard;
-    pickPage = 0; pickSourceTab = 0;
-    startTrainerBattle(pickTrainer,pickHard);if(!battleOpen){pickDefault(squadCapForRegion(pickRegion,pickTrainer,pickHard));pickOpen=true;}
+    pickUnifiedChallenge = true;
+    squadMask = 0;
   }
 }
 
@@ -6948,21 +6941,18 @@ static const char *btlRetryLabel() {
   return "재도전";
 }
 
+static void drawBattleResultButton(const BattleResultRect &r, const char *label, uint16_t color) {
+  gfx->fillRoundRect(r.x, r.y, r.w, r.h, 12, color);
+  gfx->drawRoundRect(r.x, r.y, r.w, r.h, 12, UI_WHITE);
+  gfx->setTextColor(UI_WHITE);
+  uiDrawCenteredFit(label, r.x + r.w / 2, r.y + 13, r.w - 16, 2, 1);
+}
+
 static void drawBattleResultButtons() {
-  bool retry = btlCanRetryNow();
-  int y = BTL_GRID_Y + 14;
-  if (retry) {
-    gfx->fillRoundRect(75, y, 150, 52, 12, BTL_CMD_FIGHT);
-    gfx->drawRoundRect(75, y, 150, 52, 12, UI_WHITE);
-    gfx->setTextColor(UI_WHITE); uiDrawCenteredFit(btlRetryLabel(),150,y+16,120,2,1);
-    gfx->fillRoundRect(241, y, 150, 52, 12, BTL_CMD_SWITCH);
-    gfx->drawRoundRect(241, y, 150, 52, 12, UI_WHITE);
-    gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("허브로",316,y+16,120,2,1);
-  } else {
-    gfx->fillRoundRect(133, y, 200, 52, 12, BTL_CMD_SWITCH);
-    gfx->drawRoundRect(133, y, 200, 52, 12, UI_WHITE);
-    gfx->setTextColor(UI_WHITE); uiDrawCenteredFit("허브로",CX,y+16,160,2,1);
-  }
+  if (btlCanRetryNow()) {
+    drawBattleResultButton(BattleUi::RETRY, btlRetryLabel(), BTL_CMD_FIGHT);
+    drawBattleResultButton(BattleUi::HUB, "허브로", BTL_CMD_SWITCH);
+  } else drawBattleResultButton(BattleUi::HUB_ONLY, "허브로", BTL_CMD_SWITCH);
 }
 
 void renderBattle() {
@@ -7022,24 +7012,26 @@ void renderBattle() {
     gfx->setTextColor(UI_WHITE);
     const char *w = T(S_LAN_WAITFOE);
     uiDrawCenteredFit(w, CX, BTL_GRID_Y + 36, 300, 2, 1);
-  } else if (btlMsgCount) {            // narration takes over the menu area
-    gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 8, 12, BTL_HUD_MID);
-    gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 8, 12, UI_WHITE);
-    gfx->setTextColor(UI_WHITE);
-    for (uint8_t i = 0; i < btlMsgCount && i < 4; i++) {
-      // Battle narration is essential feedback. Prefer size 2 for short and
-      // medium Korean sentences; long names/messages safely fall back to 1.
-      uiDrawCenteredFit(btlMsg[i], CX, BTL_GRID_Y + 8 + i * 19,
-                        306, 2, 1);
-    }
-    gfx->setTextColor(BTL_HUD_MUTED);
-    uiDrawCenteredFit("터치 >", CX, BTL_GRID_Y + 84, 100, 1, 1);
   } else if (btlOver) {
-    gfx->fillRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 8, 12, BTL_HUD_MID);
-    gfx->drawRoundRect(BTL_GRID_X, BTL_GRID_Y, 328, BTL_CELL_H * 2 + 8, 12, btlWon ? UI_BAR_OK : UI_BAR_BAD);
+    const BattleResultRect &r = BattleUi::RESULT_PANEL;
+    gfx->fillRoundRect(r.x, r.y, r.w, r.h, 12, BTL_HUD_MID);
+    gfx->drawRoundRect(r.x, r.y, r.w, r.h, 12, btlWon ? UI_BAR_OK : UI_BAR_BAD);
     gfx->setTextColor(btlWon ? UI_BAR_OK : UI_BAR_BAD);
-    uiDrawCenteredFit(btlWon ? "승리!" : "도전 종료", CX, BTL_GRID_Y + 2, 170, 2, 1);
+    uiDrawCenteredFit(btlWon ? "승리!" : "도전 종료", CX, 267, 180, 2, 1);
+    gfx->setTextColor(UI_WHITE);
+    uint8_t first = btlMsgCount > 3 ? btlMsgCount - 3 : 0;
+    for (uint8_t i = first; i < btlMsgCount; ++i)
+      uiDrawCenteredFit(btlMsg[i], CX, 289 + (i - first) * 20, 290, 2, 1);
     drawBattleResultButtons();
+  } else if (btlMsgCount) {
+    const BattleResultRect &r = BattleUi::RESULT_PANEL;
+    gfx->fillRoundRect(r.x,r.y,r.w,r.h,12,BTL_HUD_MID);
+    gfx->drawRoundRect(r.x,r.y,r.w,r.h,12,UI_WHITE);
+    gfx->setTextColor(UI_WHITE);
+    for (uint8_t i = 0; i < btlMsgCount && i < 6; ++i)
+      uiDrawCenteredFit(btlMsg[i], CX, 266 + i * 19, 290, 2, 1);
+    gfx->setTextColor(BTL_HUD_MUTED);
+    uiDrawCenteredFit("터치 >", CX, 385, 100, 1, 1);
   } else if (btlMenu == 0) {
     // FIGHT across the top, then POKEMON and RUN side by side. Three full-width
     // rows do not fit: the panel is round, and at that depth the chord is only
@@ -7064,17 +7056,18 @@ void renderBattle() {
   } else if (btlMenu == 2) {
     drawBtlBack();
     // who to bring on instead; the current one and anything fainted is inert
-    for (uint8_t i = 0; i < btlSquadN && i < 4; i++) {
-      int x = BTL_CELL_X(i), y = BTL_CELL_Y(i);
+    for (uint8_t i = 0; i < btlSquadN && i < TRAINER_TEAM_MAX; i++) {
+      const BattleResultRect r = BattleUi::switchCell(i);
+      int x = r.x, y = r.y;
       const Combatant &m = (i == btlSquadAt) ? btlYou : btlSquad[i];
       bool usable = (i != btlSquadAt) && !m.fainted();
       uint16_t edge = usable && isCreatureId(m.dex) ? typeColor(creatureType1(m.dex)) : BTL_HUD_MUTED;
-      gfx->fillRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, usable ? BTL_HUD_MID : C565(0x1a,0x20,0x27));
-      gfx->drawRoundRect(x, y, BTL_CELL_W, BTL_CELL_H, 10, edge);
+      gfx->fillRoundRect(x, y, r.w, r.h, 8, usable ? BTL_HUD_MID : C565(0x1a,0x20,0x27));
+      gfx->drawRoundRect(x, y, r.w, r.h, 8, edge);
       gfx->setTextColor(usable ? UI_WHITE : BTL_HUD_MUTED);
       uiDrawLeftFit(btlDisplayName(m), x + 10, y + 4,
-                    BTL_CELL_W - 20, 2, 1);
-      btlHpBar(x + 10, y + 26, BTL_CELL_W - 20, m, m.hp);
+                    r.w - 20, 1, 1);
+      btlHpBar(x + 10, y + 19, r.w - 20, m, m.hp);
     }
   } else {
     drawBtlBack();
@@ -7110,9 +7103,8 @@ static void btlDoSwap() {
   if (btlSwapWho == 1 && btlLink) {
     btlFoeSquad[btlFoeAt] = btlFoe;
     // the next one still standing, not simply the next index
-    uint8_t nxt = btlFoeAt;
-    while (++nxt < btlFoeSquadN && btlFoeSquad[nxt].fainted()) {}
-    if (nxt >= btlFoeSquadN) { btlSwapWho = -1; return; }
+    int8_t nxt = BattleUi::otherReady(btlFoeSquad,btlFoeSquadN,btlFoeAt);
+    if (nxt < 0) { btlSwapWho = -1; return; }
     btlFoeAt = nxt;
     btlFoe = btlFoeSquad[btlFoeAt];
     btlHpShown[1] = btlFoe.hp;
@@ -7145,7 +7137,9 @@ static void btlDoSwap() {
     btlSay(T(S_BTL_SENDS), t.name, btlDisplayName(btlFoe));
   } else if (btlSwapWho == 0) {
     btlSquad[btlSquadAt] = btlYou;     // remember how battered it was
-    btlSquadAt++;
+    int8_t nxt = BattleUi::otherReady(btlSquad,btlSquadN,btlSquadAt);
+    if (nxt < 0) { btlSwapWho = -1; return; }
+    btlSquadAt = (uint8_t)nxt;
     btlYou = btlSquad[btlSquadAt];
     btlHpShown[0] = btlYou.hp;
     btlSyncSprite(0, btlYou);
@@ -7153,13 +7147,16 @@ static void btlDoSwap() {
     btlEnterUntil[0] = now + BTL_ENTER_MS;
     btlSay(T(S_BTL_GO), btlDisplayName(btlYou));
   }
-  btlSwapWho = -1;
+  // Both may faint on a recoil/status turn. If both teams have reserves,
+  // replace the foe first and the player after its entrance message.
+  btlSwapWho = btlYou.fainted() &&
+      BattleUi::otherReady(btlSquad,btlSquadN,btlSquadAt) >= 0 ? 0 : -1;
 }
 
 // Switching spends your turn: the opponent still acts. That is what stops it
 // being a free look at the matchup every round.
 static void btlSwitchTo(uint8_t i) {
-  if (i >= btlSquadN || i == btlSquadAt) return;
+  if (i >= btlSquadN || i == btlSquadAt || btlSquad[i].fainted()) return;
   btlSquad[btlSquadAt] = btlYou;
   btlSquadAt = i;
   btlYou = btlSquad[i];
@@ -7216,48 +7213,34 @@ static void btlRun() {
 }
 
 void battleTap(int16_t x, int16_t y) {
-  if (btlDexNewUntil && (int32_t)(btlDexNewUntil - millis()) > 0) {
+  if (btlDexNewUntil && (int32_t)(btlDexNewUntil - millis()) > 0 && y < 255) {
     btlDexNewUntil = 0;
     sfxPlay(SFX_TAP);
     return;
   }
-  if (btlWinUntil) {          // gym result sheet: explicit retry or battle hub
-    if (y >= 366 && y <= 428 && x >= 58 && x <= 230) {
-      btlWinUntil = 0;
-      btlFreeSprites(); audioMusic(MUS_NONE); battleOpen=false; openBattleHub();
-      sfxPlay(SFX_TAP);
-      return;
+  if (btlWinUntil) {
+    if (BattleUi::WIN_NEXT.contains(x,y)) {
+      btlLeaveResultToHub(); startUnifiedChallenge(); sfxPlay(SFX_TAP);
+    } else if (BattleUi::WIN_HUB.contains(x,y)) {
+      btlLeaveResultToHub(); sfxPlay(SFX_TAP);
     }
-    if (y >= 366 && y <= 428 && x >= 236 && x <= 408) {
-      btlWinUntil = 0;
-      btlFreeSprites(); audioMusic(MUS_NONE); battleOpen = false; openBattleHub();
-      sfxPlay(SFX_TAP);
-      return;
-    }
-    return;
-  }
-  if (btlMsgCount) {          // a tap clears the narration and returns the menu
-    btlMsgCount = 0;
-    if (btlOver) {
-      // Keep the battlefield visible and show explicit retry/hub controls.
-      // This avoids forcing the player through the hub between repeated runs.
-      btlMenu = 0;
-      return;
-    }
-    if (btlSwapWho >= 0) btlDoSwap();   // the replacement arrives on this beat
     return;
   }
   if (btlOver) {
     bool retry = btlCanRetryNow();
-    if (retry && y >= BTL_GRID_Y + 8 && y <= BTL_GRID_Y + 78 && x >= 62 && x <= 230) {
-      sfxPlay(SFX_TAP); btlRetryCurrent(); return;
-    }
-    if (y >= BTL_GRID_Y + 8 && y <= BTL_GRID_Y + 78 &&
-        ((!retry && x >= 120 && x <= 346) || (retry && x >= 236 && x <= 404))) {
-      sfxPlay(SFX_TAP); btlLeaveResultToHub(); return;
+    if (retry && BattleUi::RETRY.contains(x,y)) {
+      sfxPlay(SFX_TAP); btlRetryCurrent();
+    } else if ((retry ? BattleUi::HUB : BattleUi::HUB_ONLY).contains(x,y)) {
+      sfxPlay(SFX_TAP); btlLeaveResultToHub();
     }
     return;
   }
+  if (btlMsgCount) {
+    btlMsgCount = 0;
+    if (btlSwapWho >= 0) btlDoSwap();
+    return;
+  }
+  if (btlLink && (btlLinkHost ? (btlMyAct && !lan.hasPeerAct()) : (lan.state == LINK_WAITING))) return;
   if (btlMenu == 0) {
     if (x >= BTL_GRID_X - BTL_HIT_PAD && x <= BTL_GRID_X + 328 + BTL_HIT_PAD &&
         y >= BTL_HIT_Y0(0) && y <= BTL_HIT_Y1(0)) {
@@ -7271,8 +7254,8 @@ void battleTap(int16_t x, int16_t y) {
   }
   if (btlMenu == 2) {
     if (btlBackTap(x, y)) return;
-    for (uint8_t i = 0; i < btlSquadN && i < 4; i++) {
-      if (!btlCellHit(i, x, y)) continue;
+    for (uint8_t i = 0; i < btlSquadN && i < TRAINER_TEAM_MAX; i++) {
+      if (!BattleUi::switchCell(i).contains(x,y)) continue;
       const Combatant &m = (i == btlSquadAt) ? btlYou : btlSquad[i];
       if (i == btlSquadAt || m.fainted()) { sfxPlay(SFX_DENY); return; }
       sfxPlay(SFX_TAP);
@@ -7851,17 +7834,19 @@ void pickDefault(uint8_t cap) {
 
 static void openLocalBattlePicker(uint8_t mode, uint8_t cap) {
   pickTrainer = mode;
+  pickUnifiedChallenge = false;
   pickHard = false;
   pickPage = 0;
   pickSourceTab = 0;  // raising slots first; all five fit on one page
   pickDefault(cap);
   partyOpen = false; boxOpen = false; gymOpen = false; bossOpen = false;
   towerOpen = false; rivalOpen = false; wildOpen = false;
+  lanOpen = false; menuOpen = false;
   battleHubOpen = false;
   pickOpen = true;
 }
 
-static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
+static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl, uint8_t visibleSlot) {
   bool on = (squadMask & (1ULL << n)) != 0;
   int16_t dex = -1; uint16_t lvl = 1; const char *nm = ""; bool shiny = false;
   char source[16] = "";
@@ -7907,7 +7892,10 @@ static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
   if (capLvl && lvl > capLvl) lvl = capLvl;
   gfx->fillRoundRect(x, y, PICK_CELL_W, PICK_CELL_H, 10, on ? UI_BG_DAY : UI_TRACK);
   gfx->drawRoundRect(x, y, PICK_CELL_W, PICK_CELL_H, 10, on ? UI_INK : 0x8410);
-  if (!isDigimonId(dex)) drawPartyPokemonIcon(dex, x + 5, y + 5, 46, 46, !on);
+  if (isDigimonId(dex)) drawDigiListIcon(dex, shiny, visibleSlot, x+12, y+10);
+  else if (!drawPartyPokemonIcon(dex, x + 5, y + 5, 46, 46, !on)) {
+    gfx->setTextColor(UI_INK); uiDrawCenteredFit("?",x+28,y+20,34,2,1);
+  }
   gfx->setTextColor(on ? UI_BAR_OK : 0x8410);
   uiSetTextSize(1);
   uiSetCursor(x + 6, y + PICK_CELL_H - 13);
@@ -7954,6 +7942,9 @@ void renderPick() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
   uint8_t cap = pickCap();
+  const uint8_t pagesNow = (pickCandidates() + PICK_PER_PAGE - 1) / PICK_PER_PAGE;
+  if (!pagesNow) pickPage = 0;
+  else if (pickPage >= pagesNow) pickPage = pagesNow - 1;
   uint8_t top = 0;
   char head[48];
   if (pickTrainer == PICK_BOSS) snprintf(head, sizeof(head), "타입 보스 출전 멤버");
@@ -7968,7 +7959,7 @@ void renderPick() {
     uint8_t base = selectedLocalHighest();
     const uint8_t enemyTop = EnemyBalance::gymLevel(top, top, base, pickHard);
     snprintf(head, sizeof(head), "%s  Lv.%u x%u", t.name, enemyTop, t.count);
-    if (EnemyBalance::scaledGym(pickHard, base)) top = 0; // no player-level cap
+    top = 0; // selected members retain their actual levels
   }
   if (pickTrainer == PICK_BOSS || pickTrainer == PICK_WILD || pickTrainer == PICK_TOWER || pickTrainer == PICK_RIVAL) {
     uint8_t base = selectedLocalHighest();
@@ -7979,9 +7970,10 @@ void renderPick() {
   }
   gfx->setTextColor(UI_INK);
   uiSetTextSize(2);
-  uiDrawCenteredFit(head, CX, 28, 350, 2, 1);
+  uiDrawCenteredFit(head, CX, 30, 350, 2, 1);
   char sub[28];
-  snprintf(sub, sizeof(sub), T(S_PICK_FMT), pickChosen(), cap);
+  if (!pickChosen()) snprintf(sub, sizeof(sub), "멤버를 선택하세요");
+  else snprintf(sub, sizeof(sub), T(S_PICK_FMT), pickChosen(), cap);
   uiSetTextSize(1);
   gfx->setTextColor(pickChosen() > cap ? UI_BAR_BAD : UI_TRACK);
   uiSetCursor(CX - uiTextHalfWidth(sub, 1), 54);
@@ -8006,9 +7998,10 @@ void renderPick() {
     if (!pickVisible(n)) continue;
     if (seen++ < pickPage * PICK_PER_PAGE) continue;
     if (drawn >= PICK_PER_PAGE) break;
-    drawPickCell(n, PICK_X(drawn), PICK_Y(drawn), top);
+    drawPickCell(n, PICK_X(drawn), PICK_Y(drawn), top, drawn);
     drawn++;
   }
+  if (!drawn) { gfx->setTextColor(UI_INK); uiDrawCenteredFit("이 탭에는 출전 가능한 멤버가 없습니다", CX, 204, 300, 1, 1); }
   uint8_t pages = (pickCandidates() + PICK_PER_PAGE - 1) / PICK_PER_PAGE;
   if (!pages) pages = 1;
   for (uint8_t i = 0; i < pages && pages > 1; i++) {
@@ -8037,7 +8030,10 @@ static void returnFromPicker() {
   pickOpen = false;
   if (pickTrainer == PICK_LAN) lanOpen = true;
   else if (pickTrainer == PICK_WILD) wildOpen = true;
-  else openBattleHub();
+  else if (pickTrainer < TRAINER_COUNT && !pickUnifiedChallenge) {
+    gymRegion = pickRegion; gymHard = pickHard; gymOpen = true; gymPick = false;
+  } else openBattleHub();
+  pickUnifiedChallenge = false;
 }
 
 void pickTap(int16_t x, int16_t y) {
@@ -8065,13 +8061,20 @@ void pickTap(int16_t x, int16_t y) {
     if (pickTrainer == PICK_BOSS) startBossBattle();
     else if (pickTrainer == PICK_WILD) startWildBattle(wildCandidate, wildCandidateLevel);
     else if (pickTrainer == PICK_TOWER) startTowerBattle();
-    else if (pickTrainer == PICK_RIVAL) startRivalBattle();
+    else if (pickTrainer == PICK_RIVAL) {
+      if (pickUnifiedChallenge && extras.rivalReady(pet) && pet.ceremony == CER_NONE) {
+        if (extras.rivalSpecial() == RIVSPEC_GIFT) extras.claimRivalGift();
+        else if (extras.rivalSpecial() != RIVSPEC_TREASURE_RACE) extras.dismissRivalSpecial();
+      }
+      startRivalBattle();
+    }
     else if (pickTrainer == PICK_LAN) {
       lanOffer(lanWantHost);
       lanOpen = true;
       return;
     } else startTrainerBattle(pickTrainer, pickHard);
     if (!battleOpen) { pickOpen = true; sfxPlay(SFX_DENY); }
+    else pickUnifiedChallenge = false;
     return;
   }
   uint8_t seen = 0, drawn = 0;
@@ -8082,6 +8085,7 @@ void pickTap(int16_t x, int16_t y) {
     int cx0 = PICK_X(drawn), cy0 = PICK_Y(drawn);
     drawn++;
     if (x < cx0 || x > cx0 + PICK_CELL_W || y < cy0 || y > cy0 + PICK_CELL_H) continue;
+    if (!(squadMask & (1ULL << n)) && pickChosen() >= pickCap()) { sfxPlay(SFX_DENY); return; }
     squadMask ^= (1ULL << n);
     sfxPlay(SFX_TAP);
     return;
@@ -9375,6 +9379,7 @@ static int16_t pickBossDex(uint8_t type) {
 }
 
 void startBossBattle() {
+  btlLink = false; btlLinkHost = false;
   btlWild = false; btlWildDex = 0;
   if (pet.ceremony != CER_NONE) { sfxPlay(SFX_DENY); return; }
   // The boss now uses the same explicit roster selection as gyms. Nothing is
@@ -9390,13 +9395,13 @@ void startBossBattle() {
   btlBossType = extras.bossType(pet);
   int16_t dex = pickBossDex(btlBossType);
   uint8_t lvl = EnemyBalance::bossLevel(maxLv);
-  foeFromSpecies(btlFoe, dex, lvl, 27);
+  foeFromSpecies(btlFoe, dex, lvl, 20);
   // One large boss against three companions: sturdier than a normal foe but
   // not three full teams' worth of HP, so switching and type coverage matter.
-  btlFoe.maxHp = (uint16_t)min<uint32_t>(65535UL, (uint32_t)btlFoe.maxHp * 210UL / 100UL);
+  btlFoe.maxHp = (uint16_t)min<uint32_t>(65535UL, (uint32_t)btlFoe.maxHp * 165UL / 100UL);
   btlFoe.hp = btlFoe.maxHp;
   for (uint8_t i = 0; i < SI_COUNT; i++)
-    btlFoe.base[i] = (uint16_t)min<uint32_t>(65535UL, (uint32_t)btlFoe.base[i] * 112UL / 100UL);
+    btlFoe.base[i] = (uint16_t)min<uint32_t>(65535UL, (uint32_t)btlFoe.base[i] * 104UL / 100UL);
   extras.applyWeatherToCombatant(btlFoe, btlWeather);
   btlTrainer = -1; btlTower = false; btlBoss = true; btlRival = false; btlHard = true;
   btlBossPhase2 = false; btlRivalSpecial = RIVSPEC_NONE;
@@ -9458,22 +9463,15 @@ static ChallengeRoute nextChallenge() {
   return {PICK_TOWER,0,0,false};
 }
 static void startUnifiedChallenge() {
-  if(!localRosterAvailable() || pet.ceremony!=CER_NONE) {sfxPlay(SFX_DENY);openBattleHub();return;}
-  ChallengeRoute c=nextChallenge();
-  uint8_t cap=c.mode==PICK_BOSS||c.mode==PICK_RIVAL?3:c.mode==PICK_TOWER?3:min<uint8_t>(3,squadCapForRegion(c.region,c.trainer,c.hard));
-  pickRegion=c.region;gymRegion=c.region;gymHard=c.hard;
-  openLocalBattlePicker(c.mode,cap);pickHard=c.hard;
-  squadMask=0;uint8_t taken=0;
-  uint8_t active=careSlots.active();if(localPickExists(active)){squadMask|=1ULL<<active;++taken;}
-  for(uint8_t i=PICK_PARTY_BASE;i<PICK_BOX_BASE&&taken<cap;++i)if(localPickExists(i)){squadMask|=1ULL<<i;++taken;}
-  for(uint8_t i=0;i<PICK_LOCAL_COUNT&&taken<cap;++i)if(!(squadMask&(1ULL<<i))&&localPickExists(i)){squadMask|=1ULL<<i;++taken;}
-  if(!taken||(c.mode==PICK_BOSS&&taken<3))return;
-  pickOpen=false;
-  if(c.mode==PICK_BOSS)startBossBattle();
-  else if(c.mode==PICK_RIVAL){if(extras.rivalSpecial()==RIVSPEC_GIFT)extras.claimRivalGift();else extras.dismissRivalSpecial();startRivalBattle();}
-  else if(c.mode==PICK_TOWER)startTowerBattle();
-  else startTrainerBattle(c.trainer,c.hard);
-  if(!battleOpen){pickOpen=true;sfxPlay(SFX_DENY);}
+  if (!localRosterAvailable() || pet.ceremony != CER_NONE) { sfxPlay(SFX_DENY); openBattleHub(); return; }
+  ChallengeRoute c = nextChallenge();
+  uint8_t cap = c.mode == PICK_BOSS || c.mode == PICK_RIVAL ? 3 :
+                c.mode == PICK_TOWER ? TRAINER_TEAM_MAX : squadCapForRegion(c.region,c.trainer,c.hard);
+  pickRegion = c.region; gymRegion = c.region; gymHard = c.hard;
+  openLocalBattlePicker(c.mode, cap);
+  pickHard = c.hard;
+  pickUnifiedChallenge = true;
+  squadMask = 0;  // wait for the player to choose and press Fight
 }
 
 static AdventureButton adventureEntryButton(uint8_t row);
@@ -9482,6 +9480,8 @@ static AdventureButton adventureEntryButton(uint8_t row) {
 }
 
 static void openBattleHub(bool challenges) {
+  pickOpen = gymOpen = gymPick = bossOpen = towerOpen = rivalOpen = wildOpen = exploreOpen = lanOpen = false;
+  menuOpen = false;
   battleHubOpen = true;
   (void)challenges; battleHubChallenges = false;
 }
@@ -9732,6 +9732,7 @@ void wildEncounterTap(int16_t x,int16_t y){
 }
 
 void startWildBattle(int16_t dex,uint8_t lvl){
+  btlLink = false; btlLinkHost = false;
   if(!isCreatureId(dex)||pet.ceremony!=CER_NONE)return;
   wildCandidateRarity=wildRarityForDex(dex);
   buildLocalSquad(0,3,squadMask); if(!btlSquadN)return;
@@ -9741,8 +9742,8 @@ void startWildBattle(int16_t dex,uint8_t lvl){
   lvl=EnemyBalance::rebaseWild(lvl,wildCandidateBase,base,wildCandidateRarity);
   btlSetCurrentWeather(); btlApplyWeatherToPlayerSquad();
   btlTower=false;btlBoss=false;btlRival=false;btlBossPhase2=false;btlRivalSpecial=RIVSPEC_NONE;btlTrainer=-1;
-  btlWild=true;btlWildDex=dex;btlHard=(lvl>=110&&wildCandidateRarity>0);btlFoeAt=0;btlFoeSquadN=0;
-  foeFromSpecies(btlFoe,dex,lvl,22); extras.applyWeatherToCombatant(btlFoe,btlWeather);
+  btlWild=true;btlWildDex=dex;btlHard=(lvl>=110&&wildCandidateRarity==2);btlFoeAt=0;btlFoeSquadN=0;
+  foeFromSpecies(btlFoe,dex,lvl,12); extras.applyWeatherToCombatant(btlFoe,btlWeather);
   btlMsgCount=0;btlOver=false;btlWon=false;btlMenu=0;btlWinUntil=0;btlSwapWho=-1;
   btlFaintUntil[0]=btlFaintUntil[1]=0;btlEnterUntil[0]=btlEnterUntil[1]=0;
   btlHpShown[0]=btlYou.maxHp;btlHpShown[1]=btlFoe.maxHp;
@@ -9863,7 +9864,7 @@ void startTowerBattle() {
   btlTower = true;
   btlBoss = false;
   btlRival = false;
-  btlHard = extras.towerStreak() >= 4 || lvl > MAX_LEVEL;
+  btlHard = extras.towerStreak() >= 8 || lvl > 110;
 }
 
 void renderTower() {
@@ -9938,6 +9939,7 @@ static int16_t rivalDexFor(uint8_t slot, uint8_t stage) {
 }
 
 void startRivalBattle() {
+  btlLink = false; btlLinkHost = false;
   btlWild = false; btlWildDex = 0;
   if (!extras.rivalReady(pet) || pet.ceremony != CER_NONE) { sfxPlay(SFX_DENY); return; }
   if (extras.rivalHasSpecial() && extras.rivalSpecial() != RIVSPEC_TREASURE_RACE) { sfxPlay(SFX_DENY); return; }
@@ -9951,14 +9953,14 @@ void startRivalBattle() {
   uint8_t stage=extras.rivalStage(pet);
   uint8_t foeN=btlSquadN>3?3:btlSquadN;
   btlFoeSquadN=0; btlFoeAt=0;
-  uint8_t iv=(uint8_t)min<int>(31,18+stage);
+  uint8_t iv=(uint8_t)min<int>(24,12+stage);
   for(uint8_t i=0;i<foeN;i++){
     foeFromSpecies(btlFoeSquad[btlFoeSquadN],rivalDexFor(i,stage),EnemyBalance::rivalLevel(maxLv,stage,i),iv);
     extras.applyWeatherToCombatant(btlFoeSquad[btlFoeSquadN], btlWeather);
     btlFoeSquadN++;
   }
   btlFoe=btlFoeSquad[0];
-  btlTrainer=-1; btlTower=false; btlBoss=false; btlRival=true; btlHard=stage>=2 || btlFoe.level>MAX_LEVEL;
+  btlTrainer=-1; btlTower=false; btlBoss=false; btlRival=true; btlHard=stage>=5 || btlFoe.level>110;
   btlBossPhase2=false; btlRivalSpecial=extras.rivalSpecial();
   btlMsgCount=0;btlOver=false;btlWon=false;btlMenu=0;btlWinUntil=0;btlSwapWho=-1;
   btlFaintUntil[0]=btlFaintUntil[1]=0;btlEnterUntil[0]=btlEnterUntil[1]=0;

@@ -38,16 +38,16 @@ assert 'pickDefault(cap);' in op and 'pickSourceTab = 0' in op
 assert 'squadMask = 0;' in fn('void pickDefault(uint8_t cap) {')
 retry=fn('static void btlRetryCurrent() {')
 assert 'openLocalBattlePicker(PICK_WILD, 3)' in retry
-assert 'startBossBattle();if(!battleOpen)openLocalBattlePicker(PICK_BOSS,3)' in retry
-assert 'startTowerBattle();if(!battleOpen)openLocalBattlePicker(PICK_TOWER,3)' in retry
-assert 'pickDefault(squadCapForRegion' in retry
+assert 'openLocalBattlePicker(PICK_BOSS, 3)' in retry
+assert 'openLocalBattlePicker(PICK_TOWER, TRAINER_TEAM_MAX)' in retry
+assert 'openLocalBattlePicker((uint8_t)trainer, squadCapForRegion' in retry and 'squadMask = 0;' in retry
 
 # User-facing local battle modes all enter the same picker.
 assert 'openLocalBattlePicker(PICK_WILD,3)' in fn('void wildEncounterTap(int16_t x,int16_t y){')
 assert 'openLocalBattlePicker(PICK_BOSS,3)' in fn('void bossTap(int16_t x,int16_t y){')
 assert 'openLocalBattlePicker(PICK_TOWER,TRAINER_TEAM_MAX)' in fn('void towerTap(int16_t x, int16_t y) {')
 assert 'openLocalBattlePicker(PICK_RIVAL,3)' in fn('void rivalTap(int16_t x,int16_t y){')
-assert 'pickDefault(squadCapForRegion' in ino, 'gym picker no longer initializes selection'
+assert 'openLocalBattlePicker(idx, squadCapForRegion' in ino, 'gym picker no longer initializes selection'
 
 # Selected care slots become temporary combatants; storage is never switched/moved.
 build=fn('static void buildLocalSquad(uint8_t maxLvl')

@@ -304,5 +304,5 @@ static inline uint8_t gymRegionDexRegion(uint8_t gymRegion) {
 
 // Hard mode reruns the same ladder with perfect IVs and a smarter AI, so the
 // teams need no second table -- only the difficulty flag changes.
-#define HARD_IV 31
-#define EASY_IV 16
+#define HARD_IV 24
+#define EASY_IV 10

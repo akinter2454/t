@@ -27,7 +27,7 @@ checks={
  'jogress keeps touch boxes':all(k in src for k in ['CONFIRM_B1_Y','CONFIRM_B2_Y','uiConfirmRects']),
  'battle retry helper':all(k in src for k in ['btlCanRetryNow','btlRetryCurrent','drawBattleResultButtons','"재도전"','"허브로"']),
  'wild retry only after loss':'if (btlWild) return !btlWon && isCreatureId(btlWildDex);' in src,
- 'shared result hub exit':all(k in leave for k in ['btlFreeSprites();','audioMusic(MUS_NONE);','battleOpen = false;','btlTower=btlBoss=btlRival=false;','openBattleHub();','wildOpen = true;','lanOpen = true;']) and 'bossOpen = true;' not in leave and 'towerOpen = true;' not in leave,
+ 'shared result hub exit':all(k in leave for k in ['btlFreeSprites();','audioMusic(MUS_NONE);','battleOpen = false;','btlTower = btlBoss = btlRival = btlWild = false;','openBattleHub();','lanOpen = true;']) and 'bossOpen = true;' not in leave and 'towerOpen = true;' not in leave,
  'protection marker portable': '{ "pmflgv", SK_U8 }' in (ROOT/'save.cpp').read_text(encoding='utf-8'),
  'save schema unchanged':'#define SAVE_VERSION 2' in saveh,
  'source mirror exact':src==mir,

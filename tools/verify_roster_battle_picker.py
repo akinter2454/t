@@ -57,7 +57,7 @@ checks = {
     "care labels 1..5": 'snprintf(source, sizeof(source), "육성%u"' in draw,
     "three local tabs": all(x in render for x in ('"육성"', '"파티"', '"박스"')) and "i < 3" in render,
     "care first on fresh entry": "pickSourceTab = 0" in open_picker and "pickDefault(cap)" in open_picker,
-    "gym uses selected local roster": "buildLocalSquad(top" in trainer_start,
+    "gym uses selected local roster": "buildLocalSquad(0, hard ? tr.count : TRAINER_TEAM_MAX, squadMask)" in trainer_start,
     "boss picker mode": "#define PICK_BOSS" in SRC and "PICK_BOSS,3" in boss_tap,
     "boss exact-three rule": "pickChosen() == 3" in render and "pickChosen() != 3" in tap,
     "boss uses selected local roster": "buildLocalSquad(0, 3, squadMask)" in boss_start,

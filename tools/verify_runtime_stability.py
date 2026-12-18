@@ -53,7 +53,7 @@ leave=body(ino,'btlLeaveResultToHub')
 need('if (btlOver)' in btap,'battle: btlOver result branch missing')
 need('btlLeaveResultToHub();' in btap,'battle: result branch does not use shared hub exit')
 need('audioMusic(MUS_NONE);' in leave,'battle: BGM not stopped on result exit')
-need('btlTower || btlBoss || btlRival' in leave and 'openBattleHub();' in leave,'challenge result does not return to unified hub')
+need('btlTower = btlBoss = btlRival = btlWild = false;' in leave and 'openBattleHub();' in leave,'challenge result does not return to unified hub')
 
 need('if (musicPlaying != MUS_NONE) resetMusicMixer(MUS_NONE);' in audio,
      'audio: NONE transition does not silence existing synth envelope')
