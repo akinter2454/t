@@ -1386,6 +1386,12 @@
       "label": "Pa_U",
       "natdex": 741
     },
+    "0741/0003": {
+      "form_key": "0003",
+      "id": 1536,
+      "label": "Sensu",
+      "natdex": 741
+    },
     "0745/0001": {
       "form_key": "0001",
       "id": 1410,
@@ -1989,13 +1995,13 @@
     "0888/0001": {
       "form_key": "0001",
       "id": 1534,
-      "label": "Crowned Sword",
+      "label": "Crowned_Sword",
       "natdex": 888
     },
     "0889/0001": {
       "form_key": "0001",
       "id": 1535,
-      "label": "Crowned Shield",
+      "label": "Crowned_Shield",
       "natdex": 889
     },
     "0892/0001": {
@@ -2125,6 +2131,6 @@
       "natdex": 1017
     }
   },
-  "next_form_id": 1536,
+  "next_form_id": 1537,
   "schema": 1
 }
