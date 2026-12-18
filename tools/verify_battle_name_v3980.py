@@ -30,7 +30,11 @@ assert 'DEX_TBL[c.dex].name' not in body, "old canonical-name comparison path re
 # Gym and generic mission/adventure/tower opponents all funnel through the
 # corrected constructors, so both battle entry paths inherit the fix.
 assert 'foeFromSpecies(btlFoe' in ino
-assert 'combatantFromPet(btlFoe, foe);' in ino
-assert 'combatantFromPet(c, foe);' in ino
+# v3.113.9 NPCs use an unsaved PartyMon; the existing nickname-only
+# constructor is still the final step, including levels above the player cap.
+assert 'combatantFromEnemy(c, dex, lvl, iv);' in ino
+enemy = battle[battle.index('void combatantFromEnemy('):battle.index('// ---------- stat stages ----------')]
+assert 'PartyMon m;' in enemy and 'combatantFromParty(c, m);' in enemy
+assert 'creatureName(' not in enemy and 'm.nick' not in enemy
 
 print(f'v{fw} battle-name regression OK: canonical Korean names stay dex-derived; Combatant.name is nickname-only')

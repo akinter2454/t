@@ -1,4 +1,5 @@
 #include "battle.h"
+#include "enemy_balance.h"
 #include "dex.h"
 #include "types.h"
 #include "digimon.h"
@@ -40,6 +41,28 @@ void combatantFromParty(Combatant &c, const PartyMon &m) {
   c.shiny = m.shiny != 0;
   if (m.nick[0]) snprintf(c.name, sizeof(c.name), "%s", m.nick);
   else c.name[0] = 0;
+}
+
+// Use a transient, unsaved PartyMon for the same stat formula at the real
+// enemy level, and a temporary Pet only for its legal level-100 learnset.
+// Do not hatch/register the opponent or change any player-save fields.
+void combatantFromEnemy(Combatant &c, int16_t dex, int32_t level, uint8_t iv) {
+  if (!isCreatureId(dex)) { c = Combatant(); return; }
+  const uint8_t lvl = EnemyBalance::clampLevel(level);
+  if (iv > 31) iv = 31;
+  Pet foe;
+  foe.speciesId = dex;
+  foe.ivAtk = foe.ivDef = foe.ivSpe = foe.ivHp = iv;
+  uint8_t learnLvl = lvl > MAX_LEVEL ? MAX_LEVEL : lvl;
+  foe.ageMinutes = foe.levelMinutes = (uint32_t)(learnLvl - 1) * MINUTES_PER_LEVEL;
+  foe.relearnFromLevel();
+  PartyMon m;
+  m.dex = dex;
+  m.level = lvl;
+  m.ivAtk = m.ivDef = m.ivSpe = m.ivHp = iv;
+  m.trAtk = m.trDef = m.trSpe = m.trHp = EnemyBalance::training(lvl, Pet::trMaxFor(iv));
+  for (uint8_t i = 0; i < MOVE_SLOTS; ++i) m.moves[i] = foe.moves[i];
+  combatantFromParty(c, m);
 }
 
 // ---------- stat stages ----------

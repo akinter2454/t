@@ -24,6 +24,8 @@
 #include "types.h"
 #include "moves.h"
 #include "battle.h"
+#include "enemy_balance.h"
+#include "party_thumbnail.h"
 #include "trainers.h"
 #include "link.h"
 #include "linknow.h"
@@ -60,7 +62,7 @@
 
 // Version del firmware. Subir este numero en cada release (y manifest.json para
 // el instalador web). Se muestra en la pantalla de ajustes y por serie al arrancar.
-#define FW_VERSION "3.113.8"
+#define FW_VERSION "3.113.9"
 static_assert(EGG_THEME_COUNT == 11 + DIGI_DEVICE_SLOT_COUNT, "Every Digimon device needs an egg theme");
 // Round 466x466 panel center. These geometry constants must be declared before
 // the text fitting helpers below; GitHub Actions compiles in strict C++ order.
@@ -511,6 +513,11 @@ static uint8_t uiDrawLeftFit(const char *s, int16_t x, int16_t y,
 
 // Shared page chrome is defined in the render section after lerp565(), but
 // detail sheets live earlier in this single-file sketch and need declarations.
+static bool drawPartyPokemonIcon(int16_t dex, int x, int y, int w, int h, bool sil = false) {
+  return drawFittedPartyThumbnail(thumbs.get(dex), x, y, w, h, sil, 0x18C4,
+    [](int px, int py, int pw, int ph, uint16_t color) { gfx->fillRect(px, py, pw, ph, color); });
+}
+
 static void uiGamePageBase(const char *title, const char *subtitle, uint16_t accent);
 static void uiGameCard(int x, int y, int w, int h, uint16_t accent, bool strong);
 static void uiGameButton(int x, int y, int w, int h, const char *label,
@@ -732,6 +739,7 @@ uint8_t wildScopeMode=0,wildScopePage=0; int16_t wildScope=-1;
 uint8_t wildMode = 0;          // 0 chooser, 1 Pokemon, 2 Digimon
 int16_t wildCandidate = 0;
 uint8_t wildCandidateLevel = 1;
+uint8_t wildCandidateBase = 1; // base at the time of encounter reveal
 uint8_t wildCandidateRarity = 0; // 0 common, 1 rare, 2 very rare
 bool exploreOpen = false;
 bool exploreChoosingType = false;
@@ -1216,6 +1224,7 @@ uint8_t playerPage = 0;
 uint8_t gymPage = 0;
 #define GYM_ROWS 5
 #define GYM_ROW_Y(i) (110 + (i) * 50)
+uint8_t btlTrainerBase = 1, btlTrainerTop = 1; // frozen throughout the match
 int8_t btlTrainer = -1;      // index into TRAINERS, -1 = a one-off fight
 bool btlHard = false;
 Combatant btlSquad[TRAINER_TEAM_MAX + 1];
@@ -2030,7 +2039,7 @@ void handleSerial() {
     int dex = 0, lvl = 0;
     int n = sscanf(line.c_str() + 6, "%d %d", &dex, &lvl);
     if (n >= 1 && dex >= 1 && dex <= DEX_COUNT) {
-      startBattle(dex, lvl > 0 ? (uint8_t)lvl : pet.level());
+      startBattle(dex, EnemyBalance::clampLevel(lvl > 0 ? lvl : pet.level()));
       Serial.printf("battle vs %s Lv.%u\n", DEX_TBL[dex].name, btlFoe.level);
     } else {
       Serial.println("uso: BATTLE <dex> [nivel]");
@@ -5993,8 +6002,7 @@ static void btlDrawDexNewCard() {
   }
 }
 
-// Builds one opponent through Pet, so it gets the same stat formula and the
-// same learnset-driven moveset the player's creatures do.
+// Resolve trainer artwork before building the battle-only opponent.
 static int16_t trainerDexWithArt(int16_t dex, uint8_t type) {
   if (dex >= 1 && dex <= DEX_COUNT && speciesHasArt(dex)) return dex;
   // A modern roster may reference a Pokemon whose PMDCollab behavior sheet is
@@ -6007,13 +6015,7 @@ static int16_t trainerDexWithArt(int16_t dex, uint8_t type) {
 }
 
 static void foeFromSpecies(Combatant &c, int16_t dex, uint8_t lvl, uint8_t iv) {
-  Pet foe;
-  foe.dbgHatchAs(dex, false);
-  foe.ivAtk = foe.ivDef = foe.ivSpe = foe.ivHp = iv;
-  foe.ageMinutes = (uint32_t)(lvl ? lvl - 1 : 0) * MINUTES_PER_LEVEL;
-  foe.levelMinutes = foe.ageMinutes;
-  foe.relearnFromLevel();
-  combatantFromPet(c, foe);
+  combatantFromEnemy(c, dex, lvl, iv);
 }
 
 
@@ -6075,10 +6077,9 @@ static void triggerBossPhase2() {
 
 // Your side: the live pet first, then the banked party.
 //
-// Both ladders cap your LEVEL to the leader's best, so a gym is always fought
-// on its own terms and grinding is never the answer -- the type chart, the
-// movesets and the choices are. Hard additionally caps your team SIZE to the
-// leader's, so Brock is two-on-two. The caps are applied while BUILDING the
+// Early gyms cap your level; high-level gyms use the actual
+// chosen team and scales the opposing roster. Hard still caps team size.
+// The caps are applied while BUILDING the
 // combatants, so nothing is ever written back to the stored creature, exactly
 // like ailments.
 static void buildSquad(uint8_t maxLvl, uint8_t maxCount, uint64_t mask) {
@@ -6222,18 +6223,23 @@ void startTrainerBattle(uint8_t idx, bool hard) {
   uint8_t top = 0;
   for (int k = 0; k < tr.count; k++)
     if (tr.team[k].level > top) top = tr.team[k].level;
-  // BOTH ladders cap your level to the leader's best. Without it a L73 team
-  // walks every trainer at 100% and the type chart never matters. Hard adds the
-  // size cap on top, plus a smarter AI and better opposing IVs.
-  buildLocalSquad(top, hard ? tr.count : TRAINER_TEAM_MAX, squadMask);
+  // Discover the actual selected roster before applying the early-gym cap.
+  buildLocalSquad(0, hard ? tr.count : TRAINER_TEAM_MAX, squadMask);
   if (!btlSquadN) return;
+  btlTrainerBase = 1; btlTrainerTop = top;
+  for (uint8_t i = 0; i < btlSquadN; ++i)
+    if (btlSquad[i].level > btlTrainerBase) btlTrainerBase = btlSquad[i].level;
+  if (!EnemyBalance::scaledGym(hard, btlTrainerBase)) {
+    buildLocalSquad(top, hard ? tr.count : TRAINER_TEAM_MAX, squadMask);
+    if (!btlSquadN) return;
+  }
   btlSetCurrentWeather();
   btlApplyWeatherToPlayerSquad();
   btlTrainer = (int8_t)idx;
   btlHard = hard;
   btlFoeAt = 0;
   const Trainer &t = BTL_TRAINERS[idx];
-  foeFromSpecies(btlFoe, trainerDexWithArt(t.team[0].dex, t.type), t.team[0].level, hard ? HARD_IV : EASY_IV);
+  foeFromSpecies(btlFoe, trainerDexWithArt(t.team[0].dex, t.type), EnemyBalance::gymLevel(t.team[0].level, btlTrainerTop, btlTrainerBase, hard), hard ? HARD_IV : EASY_IV);
   extras.applyWeatherToCombatant(btlFoe, btlWeather);
   btlMsgCount = 0;
   btlOver = false;
@@ -6268,16 +6274,7 @@ void startBattle(int16_t dex, uint8_t lvl) {
   if (!btlSquadN) return;
   btlSetCurrentWeather();
   btlApplyWeatherToPlayerSquad();
-  // The opponent is built through Pet so it gets the same stat formula and the
-  // same learnset-driven moveset the player's creature does -- no special-cased
-  // "enemy" maths that could quietly diverge.
-  Pet foe;
-  foe.dbgHatchAs(dex, false);
-  foe.ivAtk = foe.ivDef = foe.ivSpe = foe.ivHp = 20;
-  foe.ageMinutes = (uint32_t)(lvl ? lvl - 1 : 0) * MINUTES_PER_LEVEL;
-  foe.levelMinutes = foe.ageMinutes;
-  foe.relearnFromLevel();
-  combatantFromPet(btlFoe, foe);
+  foeFromSpecies(btlFoe, dex, lvl, 20);
   extras.applyWeatherToCombatant(btlFoe, btlWeather);
   btlMsgCount = 0;
   btlOver = false;
@@ -7138,7 +7135,7 @@ static void btlDoSwap() {
   } else if (btlSwapWho == 1) {
     const Trainer &t = BTL_TRAINERS[btlTrainer];
     btlFoeAt++;
-    foeFromSpecies(btlFoe, trainerDexWithArt(t.team[btlFoeAt].dex, t.type), t.team[btlFoeAt].level,
+    foeFromSpecies(btlFoe, trainerDexWithArt(t.team[btlFoeAt].dex, t.type), EnemyBalance::gymLevel(t.team[btlFoeAt].level, btlTrainerTop, btlTrainerBase, btlHard),
                    btlHard ? HARD_IV : EASY_IV);
     extras.applyWeatherToCombatant(btlFoe, btlWeather);
     btlHpShown[1] = btlFoe.maxHp;
@@ -7910,8 +7907,7 @@ static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
   if (capLvl && lvl > capLvl) lvl = capLvl;
   gfx->fillRoundRect(x, y, PICK_CELL_W, PICK_CELL_H, 10, on ? UI_BG_DAY : UI_TRACK);
   gfx->drawRoundRect(x, y, PICK_CELL_W, PICK_CELL_H, 10, on ? UI_INK : 0x8410);
-  const uint8_t *th = thumbs.get(dex);
-  if (th) drawThumb(th, x - 12, y - 6, 2, !on);
+  if (!isDigimonId(dex)) drawPartyPokemonIcon(dex, x + 5, y + 5, 46, 46, !on);
   gfx->setTextColor(on ? UI_BAR_OK : 0x8410);
   uiSetTextSize(1);
   uiSetCursor(x + 6, y + PICK_CELL_H - 13);
@@ -7938,6 +7934,22 @@ static void drawPickCell(uint8_t n, int x, int y, uint8_t capLvl) {
   }
 }
 
+static uint8_t selectedLocalHighest() {
+  uint8_t highest = 1;
+  uint32_t epoch = rtcEpoch(); if (!epoch) epoch = pet.lastSeenEpoch;
+  for (uint8_t n = 0; n < PICK_LOCAL_COUNT; ++n) {
+    if (!(squadMask & (1ULL << n)) || !localPickExists(n)) continue;
+    uint16_t level = 1;
+    if (n < CARE_SLOT_COUNT) {
+      if (n == careSlots.active()) level = pet.level();
+      else { const CareSnapshot *cs = careSlots.snapshot(n); if (cs) level = careSnapshotLevel(*cs, epoch); }
+    } else if (n < PICK_BOX_BASE) level = party.slots[n - PICK_PARTY_BASE].level;
+    else level = party.box[n - PICK_BOX_BASE].level;
+    if (level > highest) highest = (uint8_t)min<uint16_t>(level, MAX_LEVEL);
+  }
+  return highest;
+}
+
 void renderPick() {
   gfx->fillScreen(RGB565_BLACK);
   gfx->fillCircle(CX, CY, 231, UI_BG_DAY);
@@ -7953,7 +7965,17 @@ void renderPick() {
   } else {
     const Trainer &t = TRAINER_SETS[pickRegion % GYM_REGIONS].list[pickTrainer];
     for (int k = 0; k < t.count; k++) if (t.team[k].level > top) top = t.team[k].level;
-    snprintf(head, sizeof(head), "%s  Lv.%u x%u", t.name, top, t.count);
+    uint8_t base = selectedLocalHighest();
+    const uint8_t enemyTop = EnemyBalance::gymLevel(top, top, base, pickHard);
+    snprintf(head, sizeof(head), "%s  Lv.%u x%u", t.name, enemyTop, t.count);
+    if (EnemyBalance::scaledGym(pickHard, base)) top = 0; // no player-level cap
+  }
+  if (pickTrainer == PICK_BOSS || pickTrainer == PICK_WILD || pickTrainer == PICK_TOWER || pickTrainer == PICK_RIVAL) {
+    uint8_t base = selectedLocalHighest();
+    if (pickTrainer == PICK_BOSS) snprintf(head,sizeof(head),"타입 보스 Lv.%u",EnemyBalance::bossLevel(base));
+    else if (pickTrainer == PICK_WILD) snprintf(head,sizeof(head),"야생 대면 Lv.%u",EnemyBalance::rebaseWild(wildCandidateLevel,wildCandidateBase,base,wildCandidateRarity));
+    else if (pickTrainer == PICK_TOWER) snprintf(head,sizeof(head),"배틀 타워 Lv.%u",EnemyBalance::towerLevel(base,extras.towerStreak()));
+    else snprintf(head,sizeof(head),"라이벌 Lv.%u",EnemyBalance::rivalLevel(base,extras.rivalStage(pet),0));
   }
   gfx->setTextColor(UI_INK);
   uiSetTextSize(2);
@@ -8232,8 +8254,7 @@ void renderGyms() {
   // The badge count used to sit here, directly behind the difficulty pill. The
   // region chooser already shows it per region, which is where you are choosing
   // from, so it was both redundant and in the way.
-  // difficulty pill: hard caps YOUR team to the leader's size and level, so it
-  // is a different ladder with its own badges rather than a damage multiplier
+  // Normal scales foes for Lv.90+ teams, Hard for Lv.70+; picker shows the exact level.
   const char *dif = T(gymHard ? S_HARD : S_EASY);
   int dw = uiTextWidth(dif, 2) + 48;      // wider as well as taller
   if (dw < 120) dw = 120;
@@ -8266,7 +8287,7 @@ void renderGyms() {
     for (int k = 0; k < t.count; k++)
       if (t.team[k].level > top) top = t.team[k].level;
     char lv[16];
-    snprintf(lv, sizeof(lv), "Lv.%u x%u", top, t.count);
+    snprintf(lv, sizeof(lv), "Lv.%u+ x%u", top, t.count);
     gfx->setTextColor(done ? UI_BAR_OK : (open_ ? UI_INK : UI_TRACK));
     uiSetCursor(384 - uiTextWidth(lv, 1), y + 28);
     gfx->print(lv);
@@ -9368,7 +9389,7 @@ void startBossBattle() {
   btlYou = btlSquad[0];
   btlBossType = extras.bossType(pet);
   int16_t dex = pickBossDex(btlBossType);
-  uint8_t lvl = maxLv + 6 > MAX_LEVEL ? MAX_LEVEL : maxLv + 6;
+  uint8_t lvl = EnemyBalance::bossLevel(maxLv);
   foeFromSpecies(btlFoe, dex, lvl, 27);
   // One large boss against three companions: sturdier than a normal foe but
   // not three full teams' worth of HP, so switching and type coverage matter.
@@ -9603,14 +9624,14 @@ static uint8_t wildBattleBaseLevel() {
   return !pet.isEgg() && creatureHasArt(pet.speciesId) ? pet.level() : 1;
 }
 static uint8_t rollWildLevel(int16_t dex) {
-  uint8_t tier=wildRarityForDex(dex);
-  int lv=(int)wildBattleBaseLevel()+random(-2,4)+(int)tier*2;
-  if(isDigimonId(dex)){
-    uint8_t st=DIGI_SPECIES[digimonIndex(dex)].stage;
-    if(st>=DIGI_PERFECT) lv+=1;
-    if(st>=DIGI_ULTIMATE) lv+=1;
+  uint8_t tier = wildRarityForDex(dex), stageBonus = 0;
+  wildCandidateBase = wildBattleBaseLevel();
+  if (isDigimonId(dex)) {
+    uint8_t st = DIGI_SPECIES[digimonIndex(dex)].stage;
+    if (st >= DIGI_PERFECT) ++stageBonus;
+    if (st >= DIGI_ULTIMATE) ++stageBonus;
   }
-  if(lv<3)lv=3; if(lv>MAX_LEVEL)lv=MAX_LEVEL; return (uint8_t)lv;
+  return EnemyBalance::wildLevel(wildCandidateBase, tier, (int8_t)random(-2,4), stageBonus);
 }
 
 static uint8_t wildScopeCount(){return wildScopeMode==1?REGION_COUNT:DIGI_DEVICE_SLOT_COUNT+2;}
@@ -9717,11 +9738,10 @@ void startWildBattle(int16_t dex,uint8_t lvl){
   // Preserve the encounter's rarity/random offset but use the actual selected roster level.
   uint8_t base=1;
   for (uint8_t i=0;i<btlSquadN;++i) base=max<uint8_t>(base,btlSquad[i].level);
-  int scaled=(int)lvl-(int)wildBattleBaseLevel()+base;
-  lvl=(uint8_t)max(3,min((int)MAX_LEVEL,scaled));
+  lvl=EnemyBalance::rebaseWild(lvl,wildCandidateBase,base,wildCandidateRarity);
   btlSetCurrentWeather(); btlApplyWeatherToPlayerSquad();
   btlTower=false;btlBoss=false;btlRival=false;btlBossPhase2=false;btlRivalSpecial=RIVSPEC_NONE;btlTrainer=-1;
-  btlWild=true;btlWildDex=dex;btlHard=false;btlFoeAt=0;btlFoeSquadN=0;
+  btlWild=true;btlWildDex=dex;btlHard=(lvl>=110&&wildCandidateRarity>0);btlFoeAt=0;btlFoeSquadN=0;
   foeFromSpecies(btlFoe,dex,lvl,22); extras.applyWeatherToCombatant(btlFoe,btlWeather);
   btlMsgCount=0;btlOver=false;btlWon=false;btlMenu=0;btlWinUntil=0;btlSwapWho=-1;
   btlFaintUntil[0]=btlFaintUntil[1]=0;btlEnterUntil[0]=btlEnterUntil[1]=0;
@@ -9828,8 +9848,7 @@ void startTowerBattle() {
     else dex=btlSquad[0].dex;
   }
   uint16_t highest=1;for(uint8_t i=0;i<btlSquadN;++i)highest=max<uint16_t>(highest,btlSquad[i].level);
-  uint16_t lvl = highest + extras.towerStreak() * 2 / 3;
-  if (lvl > MAX_LEVEL) lvl = MAX_LEVEL;
+  uint8_t lvl = EnemyBalance::towerLevel((uint8_t)highest, extras.towerStreak());
   startBattle(dex, (uint8_t)lvl);
   if (!battleOpen) return;
   // render() gives towerOpen priority over battleOpen. Leaving this true meant
@@ -9844,7 +9863,7 @@ void startTowerBattle() {
   btlTower = true;
   btlBoss = false;
   btlRival = false;
-  btlHard = extras.towerStreak() >= 4;
+  btlHard = extras.towerStreak() >= 4 || lvl > MAX_LEVEL;
 }
 
 void renderTower() {
@@ -9932,15 +9951,14 @@ void startRivalBattle() {
   uint8_t stage=extras.rivalStage(pet);
   uint8_t foeN=btlSquadN>3?3:btlSquadN;
   btlFoeSquadN=0; btlFoeAt=0;
-  uint8_t lvl=(uint8_t)min<int>(MAX_LEVEL,(int)maxLv+1+(int)stage/3);
   uint8_t iv=(uint8_t)min<int>(31,18+stage);
   for(uint8_t i=0;i<foeN;i++){
-    foeFromSpecies(btlFoeSquad[btlFoeSquadN],rivalDexFor(i,stage),lvl+(i==2&&lvl<MAX_LEVEL?1:0),iv);
+    foeFromSpecies(btlFoeSquad[btlFoeSquadN],rivalDexFor(i,stage),EnemyBalance::rivalLevel(maxLv,stage,i),iv);
     extras.applyWeatherToCombatant(btlFoeSquad[btlFoeSquadN], btlWeather);
     btlFoeSquadN++;
   }
   btlFoe=btlFoeSquad[0];
-  btlTrainer=-1; btlTower=false; btlBoss=false; btlRival=true; btlHard=stage>=2;
+  btlTrainer=-1; btlTower=false; btlBoss=false; btlRival=true; btlHard=stage>=2 || btlFoe.level>MAX_LEVEL;
   btlBossPhase2=false; btlRivalSpecial=extras.rivalSpecial();
   btlMsgCount=0;btlOver=false;btlWon=false;btlMenu=0;btlWinUntil=0;btlSwapWho=-1;
   btlFaintUntil[0]=btlFaintUntil[1]=0;btlEnterUntil[0]=btlEnterUntil[1]=0;
@@ -10707,15 +10725,16 @@ void renderBox() {
       continue;
     }
     if (isDigimonId(m.dex)) drawDigiListIcon(m.dex,m.shiny,i,x+10,y+19);
-    else { const uint8_t *th = thumbs.get(m.dex);
-      if (th) drawThumb(th, x - 14, y - 4, 2, false); }
+    else if (!drawPartyPokemonIcon(m.dex, x + 5, y + 7, 56, 56)) {
+      gfx->setTextColor(UI_TRACK); uiDrawCenteredFit("?", x + 33, y + 26, 38, 2, 1);
+    }
     gfx->setTextColor(UI_INK);
     const char *boxName = m.nick[0] ? m.nick : creatureName(m.dex);
-    uiDrawLeftFit(boxName, x + 52, y + 10, PARTY_CELL_W - 60, 2, 1);
+    uiDrawLeftFit(boxName, x + 65, y + 13, PARTY_CELL_W - 86, 2, 1);
     char l[16];
     snprintf(l, sizeof(l), "Lv.%u%s", (unsigned)m.level, m.shiny ? " *" : "");
-    uiDrawLeftFit(l, x + 52, y + 34, PARTY_CELL_W - 60, 2, 1);
-    if (idx<PARTY_SLOTS) uiDrawLeftFit("팀",x+8,y+4,30,1,1);
+    uiDrawLeftFit(l, x + 65, y + 36, PARTY_CELL_W - 73, 2, 1);
+    if (idx<PARTY_SLOTS) uiDrawLeftFit("팀",x+65,y+55,35,1,1);
     if (m.favorite()) { gfx->fillCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_BAR_WARN); gfx->drawCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_INK); }
   }
   if(!party.storageWritable())uiDrawCenteredFit("SD 보관소 확인 필요 · 읽기 전용",CX,334,320,1,1);
@@ -10815,28 +10834,20 @@ void drawPartySlot(int i, int x, int y) {
     return;
   }
   if (isDigimonId(m.dex)) drawDigiListIcon(m.dex,m.shiny,(uint8_t)i,x+14,y+19);
-  else { const uint8_t *th = thumbs.get(m.dex);
-    if (th) drawThumb(th, x - 6, y - 3, 1, false); }
+  else if (!drawPartyPokemonIcon(m.dex, x + 5, y + 7, 56, 56)) {
+    gfx->setTextColor(UI_TRACK); uiDrawCenteredFit("?", x + 33, y + 26, 38, 2, 1);
+  }
   const char *nm = m.nick[0] ? m.nick : creatureName(m.dex);
   gfx->setTextColor(RGB565_BLACK);
-  uiSetTextSize(1);
-  uiSetCursor(x + 62, y + 18);
-  gfx->print(nm);
-  if (m.shiny) {
-    gfx->setTextColor(UI_BAR_WARN);
-    uiSetCursor(x + 62 + uiTextWidth(nm, 1) + 3, y + 18);
-    gfx->print("*");
-  }
+  uiDrawLeftFit(nm, x + 65, y + 17, PARTY_CELL_W - 86, 2, 1);
   if (m.locked()) {
     gfx->fillCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_BAR_WARN);
     gfx->drawCircle(x + PARTY_CELL_W - 12, y + 12, 7, UI_INK);
   }
-  char lv[12];
-  snprintf(lv, sizeof(lv), T(S_LVL_FMT), (unsigned)m.level);
+  char lv[16];
+  snprintf(lv, sizeof(lv), "Lv.%u%s", (unsigned)m.level, m.shiny ? " *" : "");
   gfx->setTextColor(UI_INK);
-  uiSetTextSize(2);
-  uiSetCursor(x + 62, y + 36);
-  gfx->print(lv);
+  uiDrawLeftFit(lv, x + 65, y + 36, PARTY_CELL_W - 73, 2, 1);
 }
 
 void renderParty() {
